@@ -23,10 +23,8 @@ export default function Login({ status, canResetPassword }: Props) {
         <>
             <Head title="Log in" />
 
-            <div className="flex min-h-screen items-center justify-center bg-scholarly-blue-white px-4 py-12 sm:px-6 lg:px-8">
-                <PasskeyVerify />
-
-                <div className="w-full max-w-md space-y-8">
+            <div className="flex min-h-svh items-center justify-center bg-scholarly-blue-white px-4 py-8 text-scholarly-navy sm:px-6 sm:py-12">
+                <div className="w-full max-w-md rounded-2xl border border-scholarly-border bg-white p-6 shadow-xl shadow-scholarly-navy/5 sm:p-8">
                     <div className="text-center">
                         <div className="flex justify-center">
                             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-scholarly-blue text-white shadow-lg">
@@ -36,12 +34,17 @@ export default function Login({ status, canResetPassword }: Props) {
                         <h2 className="mt-6 text-2xl font-bold tracking-tight text-scholarly-navy">
                             Welcome back
                         </h2>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                        <p className="mt-2 text-sm text-scholarly-slate">
                             Sign in to your account to continue
                         </p>
                     </div>
 
-                    <div className="mt-8 space-y-1">
+                    <div className="mt-8 space-y-6">
+                        <PasskeyVerify
+                            label="Sign in with a passkey"
+                            separator="Or sign in with email"
+                        />
+
                         {status && (
                             <div className="mb-4 text-center text-sm font-medium text-green-600">
                                 {status}
@@ -51,12 +54,15 @@ export default function Login({ status, canResetPassword }: Props) {
                         <Form
                             {...store.form()}
                             resetOnSuccess={['password']}
-                            className="space-y-6"
+                            className="space-y-5"
                         >
                             {({ processing, errors }) => (
                                 <>
                                     <div className="grid gap-2">
-                                        <Label htmlFor="email">
+                                        <Label
+                                            htmlFor="email"
+                                            className="text-scholarly-navy"
+                                        >
                                             Email address
                                         </Label>
                                         <Input
@@ -68,13 +74,17 @@ export default function Login({ status, canResetPassword }: Props) {
                                             tabIndex={1}
                                             autoComplete="email"
                                             placeholder="email@example.com"
+                                            className="bg-white text-scholarly-navy placeholder:text-scholarly-slate-light"
                                         />
                                         <InputError message={errors.email} />
                                     </div>
 
                                     <div className="grid gap-2">
                                         <div className="flex items-center justify-between">
-                                            <Label htmlFor="password">
+                                            <Label
+                                                htmlFor="password"
+                                                className="text-scholarly-navy"
+                                            >
                                                 Password
                                             </Label>
                                             {canResetPassword && (
@@ -94,6 +104,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                             tabIndex={2}
                                             autoComplete="current-password"
                                             placeholder="••••••••"
+                                            className="bg-white text-scholarly-navy placeholder:text-scholarly-slate-light"
                                         />
                                         <InputError message={errors.password} />
                                     </div>
@@ -124,7 +135,7 @@ export default function Login({ status, canResetPassword }: Props) {
                             )}
                         </Form>
 
-                        <div className="text-center text-sm text-muted-foreground">
+                        <div className="text-center text-sm text-scholarly-slate">
                             Don't have an account?{' '}
                             <TextLink
                                 href={register.url()}

@@ -1,10 +1,13 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Save, Trash2 } from 'lucide-react';
+import { ArrowLeft, CheckCheck, Search, Save, Trash2, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { Checkbox } from '@/components/ui/checkbox';
 import type {
     AdminScholarshipFormProps,
     AdminScholarshipFormValues,
+    ScholarshipOption,
 } from '@/types/domain';
 
 const emptyForm: AdminScholarshipFormValues = {
@@ -24,6 +27,228 @@ const emptyForm: AdminScholarshipFormValues = {
     field_of_study_ids: [],
     eligible_country_ids: [],
 };
+
+type MultiSelectListProps = {
+    title: string;
+    description: string;
+    options: ScholarshipOption[];
+    selectedValues: string[];
+    onToggle: (value: string) => void;
+    error?: string;
+    optional?: boolean;
+};
+
+function MultiSelectList({
+    title,
+    description,
+    options,
+    selectedValues,
+    onToggle,
+    error,
+    optional = false,
+}: MultiSelectListProps) {
+    const errorId = `${title.toLowerCase().replaceAll(' ', '-')}-error`;
+
+    return (
+        <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+            <fieldset aria-describedby={error ? errorId : undefined}>
+                <legend className="text-lg font-bold">{title}</legend>
+                <p className="mt-1 text-xs text-scholarly-slate">
+                    {description}
+                </p>
+                {options.length > 0 ? (
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                        {options.map((option) => {
+                            const inputId = `${errorId}-${option.value}`;
+
+                            return (
+                                <label
+                                    key={option.value}
+                                    htmlFor={inputId}
+                                    className="flex cursor-pointer items-center gap-3 rounded-xl border border-scholarly-border bg-scholarly-blue-white px-3 py-2.5 text-sm font-semibold transition hover:border-scholarly-blue hover:bg-scholarly-blue-soft has-[:focus-visible]:border-scholarly-blue has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-scholarly-blue-soft"
+                                >
+                                    <Checkbox
+                                        id={inputId}
+                                        checked={selectedValues.includes(
+                                            option.value,
+                                        )}
+                                        onCheckedChange={() =>
+                                            onToggle(option.value)
+                                        }
+                                    />
+                                    <span>{option.label}</span>
+                                </label>
+                            );
+                        })}
+                    </div>
+                ) : (
+                    <p className="mt-4 rounded-xl border border-dashed border-scholarly-border-strong bg-scholarly-blue-white px-4 py-3 text-sm text-scholarly-slate">
+                        No {title.toLowerCase()} are available yet. Add the
+                        reference data before creating a scholarship.
+                    </p>
+                )}
+                {optional && (
+                    <p className="mt-3 text-xs text-scholarly-slate">
+                        Optional — leave every option unchecked when this
+                        scholarship has no restriction.
+                    </p>
+                )}
+                {error && (
+                    <p
+                        id={errorId}
+                        className="mt-2 text-xs text-scholarly-coral-dark"
+                    >
+                        {error}
+                    </p>
+                )}
+            </fieldset>
+        </section>
+    );
+}
+
+const countryRegions = ['Africa', 'America', 'Asia', 'Europe', 'Oceania'] as const;
+
+type CountryMultiSelectProps = {
+    options: ScholarshipOption[];
+    selectedValues: string[];
+    onToggle: (value: string) => void;
+    onSetSelected: (values: string[]) => void;
+};
+
+function CountryMultiSelect({
+    options,
+    selectedValues,
+    onToggle,
+    onSetSelected,
+}: CountryMultiSelectProps) {
+    const [query, setQuery] = useState('');
+    const [region, setRegion] = useState<(typeof countryRegions)[number] | 'All'>('All');
+
+    const filteredOptions = useMemo(() => {
+        const normalizedQuery = query.trim().toLowerCase();
+
+        return options.filter((option) => {
+            const matchesRegion = region === 'All' || option.region === region;
+            const matchesQuery =
+                normalizedQuery === '' ||
+                option.label.toLowerCase().includes(normalizedQuery);
+
+            return matchesRegion && matchesQuery;
+        });
+    }, [options, query, region]);
+
+    const selectVisible = () => {
+        onSetSelected([
+            ...new Set([
+                ...selectedValues,
+                ...filteredOptions.map((option) => option.value),
+            ]),
+        ]);
+    };
+
+    const clearAll = () => {
+        onSetSelected([]);
+    };
+
+    return (
+        <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+            <fieldset>
+                <legend className="text-lg font-bold">
+                    Eligible applicant countries
+                </legend>
+                <p className="mt-1 text-xs text-scholarly-slate">
+                    Search countries or select a region. You can still choose individual countries.
+                </p>
+
+                <div className="mt-4 flex flex-col gap-3 lg:flex-row">
+                    <label className="relative block flex-1">
+                        <span className="sr-only">Search countries</span>
+                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-scholarly-slate-light" />
+                        <input
+                            value={query}
+                            onChange={(event) => setQuery(event.target.value)}
+                            placeholder="Search countries…"
+                            className="h-11 w-full rounded-lg border border-scholarly-border bg-scholarly-blue-white pr-3 pl-9 text-sm text-scholarly-navy outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft"
+                        />
+                    </label>
+                    <select
+                        value={region}
+                        onChange={(event) =>
+                            setRegion(event.target.value as typeof region)
+                        }
+                        className="h-11 rounded-lg border border-scholarly-border bg-scholarly-blue-white px-3 text-sm text-scholarly-navy outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft"
+                    >
+                        <option value="All">All regions</option>
+                        {countryRegions.map((item) => (
+                            <option key={item} value={item}>
+                                {item}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={selectVisible}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-scholarly-blue/30 bg-scholarly-blue-soft px-3 py-2 text-xs font-bold text-scholarly-blue-dark transition hover:bg-scholarly-blue hover:text-white"
+                    >
+                        <CheckCheck className="size-3.5" />
+                        Select {region === 'All' ? 'visible' : region}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={clearAll}
+                        disabled={selectedValues.length === 0}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-scholarly-border px-3 py-2 text-xs font-bold text-scholarly-slate transition hover:border-scholarly-coral-dark hover:text-scholarly-coral-dark disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        <X className="size-3.5" />
+                        Clear all
+                    </button>
+                    <span className="text-xs text-scholarly-slate">
+                        {selectedValues.length} selected · {filteredOptions.length} shown
+                    </span>
+                </div>
+
+                {selectedValues.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                        {options
+                            .filter((option) => selectedValues.includes(option.value))
+                            .map((option) => (
+                                <button
+                                    key={option.value}
+                                    type="button"
+                                    onClick={() => onToggle(option.value)}
+                                    className="inline-flex items-center gap-1 rounded-full bg-scholarly-blue-soft px-2.5 py-1 text-xs font-semibold text-scholarly-blue-dark"
+                                >
+                                    {option.label}
+                                    <X className="size-3" />
+                                </button>
+                            ))}
+                    </div>
+                )}
+
+                <div className="mt-4 grid max-h-96 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
+                    {filteredOptions.map((option) => (
+                        <label
+                            key={option.value}
+                            className="flex cursor-pointer items-center gap-3 rounded-xl border border-scholarly-border bg-scholarly-blue-white px-3 py-2.5 text-sm font-semibold transition hover:border-scholarly-blue hover:bg-scholarly-blue-soft"
+                        >
+                            <Checkbox
+                                checked={selectedValues.includes(option.value)}
+                                onCheckedChange={() => onToggle(option.value)}
+                            />
+                            <span>{option.label}</span>
+                        </label>
+                    ))}
+                </div>
+                <p className="mt-3 text-xs text-scholarly-slate">
+                    Optional — leave every option unchecked when this scholarship has no restriction.
+                </p>
+            </fieldset>
+        </section>
+    );
+}
 
 export default function AdminScholarshipsForm({
     scholarship,
@@ -303,114 +528,44 @@ export default function AdminScholarshipsForm({
                                 </div>
                             </section>
 
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
-                                <h2 className="text-lg font-bold">
-                                    Study levels
-                                </h2>
-                                <p className="mt-1 text-xs text-scholarly-slate">
-                                    Select every level this scholarship
-                                    supports.
-                                </p>
-                                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                                    {options.levels.map((option) => (
-                                        <label
-                                            key={option.value}
-                                            className="flex items-center gap-3 rounded-xl border border-scholarly-border bg-scholarly-blue-white px-3 py-2.5 text-sm font-semibold"
-                                        >
-                                            <input
-                                                type="checkbox"
-                                                checked={form.data.study_level_ids.includes(
-                                                    option.value,
-                                                )}
-                                                onChange={() =>
-                                                    toggleRelationship(
-                                                        'study_level_ids',
-                                                        option.value,
-                                                    )
-                                                }
-                                                className="size-4 accent-scholarly-blue"
-                                            />
-                                            {option.label}
-                                        </label>
-                                    ))}
-                                </div>
-                                {form.errors.study_level_ids && (
-                                    <p className="mt-2 text-xs text-scholarly-coral-dark">
-                                        {form.errors.study_level_ids}
-                                    </p>
-                                )}
-                            </section>
+                            <MultiSelectList
+                                title="Study levels"
+                                description="Select every level this scholarship supports."
+                                options={options.levels}
+                                selectedValues={form.data.study_level_ids}
+                                onToggle={(value) =>
+                                    toggleRelationship('study_level_ids', value)
+                                }
+                                error={form.errors.study_level_ids}
+                            />
 
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
-                                <h2 className="text-lg font-bold">
-                                    Fields of study
-                                </h2>
-                                <p className="mt-1 text-xs text-scholarly-slate">
-                                    Choose the disciplines this opportunity
-                                    accepts.
-                                </p>
-                                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                                    {options.fields.map((option) => (
-                                        <label
-                                            key={option.value}
-                                            className="flex items-center gap-3 rounded-xl border border-scholarly-border bg-scholarly-blue-white px-3 py-2.5 text-sm font-semibold"
-                                        >
-                                            <input
-                                                type="checkbox"
-                                                checked={form.data.field_of_study_ids.includes(
-                                                    option.value,
-                                                )}
-                                                onChange={() =>
-                                                    toggleRelationship(
-                                                        'field_of_study_ids',
-                                                        option.value,
-                                                    )
-                                                }
-                                                className="size-4 accent-scholarly-blue"
-                                            />
-                                            {option.label}
-                                        </label>
-                                    ))}
-                                </div>
-                                {form.errors.field_of_study_ids && (
-                                    <p className="mt-2 text-xs text-scholarly-coral-dark">
-                                        {form.errors.field_of_study_ids}
-                                    </p>
-                                )}
-                            </section>
+                            <MultiSelectList
+                                title="Fields of study"
+                                description="Choose the disciplines this opportunity accepts."
+                                options={options.fields}
+                                selectedValues={form.data.field_of_study_ids}
+                                onToggle={(value) =>
+                                    toggleRelationship(
+                                        'field_of_study_ids',
+                                        value,
+                                    )
+                                }
+                                error={form.errors.field_of_study_ids}
+                            />
 
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
-                                <h2 className="text-lg font-bold">
-                                    Eligible applicant countries
-                                </h2>
-                                <p className="mt-1 text-xs text-scholarly-slate">
-                                    Optional. Leave empty when nationality is
-                                    not restricted.
-                                </p>
-                                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                                    {options.countries.map((option) => (
-                                        <label
-                                            key={option.value}
-                                            className="flex items-center gap-3 rounded-xl border border-scholarly-border bg-scholarly-blue-white px-3 py-2.5 text-sm font-semibold"
-                                        >
-                                            <input
-                                                type="checkbox"
-                                                checked={form.data.eligible_country_ids.includes(
-                                                    option.value,
-                                                )}
-                                                onChange={() =>
-                                                    toggleRelationship(
-                                                        'eligible_country_ids',
-                                                        option.value,
-                                                    )
-                                                }
-                                                className="size-4 accent-scholarly-blue"
-                                            />
-                                            {option.label}
-                                        </label>
-                                    ))}
-                                </div>
-                            </section>
+                            <CountryMultiSelect
+                                options={options.countries}
+                                selectedValues={form.data.eligible_country_ids}
+                                onToggle={(value) =>
+                                    toggleRelationship(
+                                        'eligible_country_ids',
+                                        value,
+                                    )
+                                }
+                                onSetSelected={(values) =>
+                                    form.setData('eligible_country_ids', values)
+                                }
+                            />
                         </div>
 
                         <aside className="space-y-6">

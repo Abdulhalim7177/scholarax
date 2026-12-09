@@ -16,13 +16,14 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string $iso2
  * @property string|null $iso3
+ * @property string|null $region
  * @property bool $is_active
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, Scholarship> $scholarships
  * @property-read Collection<int, Scholarship> $eligibleScholarships
  */
-#[Fillable(['name', 'iso2', 'iso3', 'is_active'])]
+#[Fillable(['name', 'iso2', 'iso3', 'region', 'is_active'])]
 class Country extends Model
 {
     /** @use HasFactory<CountryFactory> */
