@@ -1,7 +1,14 @@
 <?php
 
+use App\Http\Controllers\AdminApplicationController;
+use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AdminMentorController;
 use App\Http\Controllers\AdminMentorVerificationController;
+use App\Http\Controllers\AdminModerationController;
+use App\Http\Controllers\AdminReportController;
 use App\Http\Controllers\AdminScholarshipController;
+use App\Http\Controllers\AdminSettingController;
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\ApplicationDocumentController;
 use App\Http\Controllers\ApplicationTaskController;
@@ -18,6 +25,7 @@ use App\Http\Controllers\MentorProfileController;
 use App\Http\Controllers\MentorReviewQueueController;
 use App\Http\Controllers\MentorSessionController;
 use App\Http\Controllers\MentorshipController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SavedScholarshipController;
 use App\Http\Controllers\ScholarshipController;
 use App\Http\Controllers\Student\EducationController;
@@ -32,7 +40,7 @@ Route::get('/', HomeController::class)->name('home');
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
-    Route::inertia('coming-soon', 'coming-soon')->name('coming-soon');
+    Route::get('notifications', NotificationController::class)->name('notifications');
     Route::get('scholarships', [ScholarshipController::class, 'index'])->name('scholarships.index');
     Route::get('scholarships/{scholarship}', [ScholarshipController::class, 'show'])->name('scholarships.show');
     Route::post('saved-scholarships/{scholarship}', [SavedScholarshipController::class, 'store'])->name('saved-scholarships.store');
@@ -70,15 +78,15 @@ Route::middleware(['auth'])->group(function () {
     Route::post('mentorships', [MentorshipController::class, 'store'])->name('mentorships.store');
     Route::post('mentorships/{mentorship}/sessions', [StudentSessionController::class, 'store'])->name('student-sessions.store');
     Route::get('cv-sop-builder', [BuilderController::class, 'index'])->name('cv-sop-builder');
+    Route::get('cv-sop-builder/documents/{document}/preview', [BuilderController::class, 'preview'])->name('builder-documents.preview');
     Route::patch('cv-sop-builder/documents/{document}', [CvSopDocumentController::class, 'update'])->name('builder-documents.update');
     Route::post('cv-sop-builder/documents/{document}/applications', [CvSopDocumentController::class, 'attach'])->name('builder-documents.attach');
     Route::delete('cv-sop-builder/documents/{document}/applications/{application}', [CvSopDocumentController::class, 'detach'])->name('builder-documents.detach');
 });
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
-    Route::inertia('admin-coming-soon', 'admin-coming-soon')->name('admin-coming-soon');
-    Route::inertia('admin-dashboard', 'admin-dashboard')->name('admin-dashboard');
-    Route::inertia('admin-users', 'admin-users')->name('admin-users');
+    Route::get('admin-dashboard', AdminDashboardController::class)->name('admin-dashboard');
+    Route::get('admin-users', [AdminUserController::class, 'index'])->name('admin-users.index');
     Route::get('admin-scholarships', [AdminScholarshipController::class, 'index'])->name('admin-scholarships.index');
     Route::get('admin-scholarships/create', [AdminScholarshipController::class, 'create'])->name('admin-scholarships.create');
     Route::post('admin-scholarships', [AdminScholarshipController::class, 'store'])->name('admin-scholarships.store');
@@ -86,24 +94,31 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::patch('admin-scholarships/{scholarship}', [AdminScholarshipController::class, 'update'])->name('admin-scholarships.update');
     Route::delete('admin-scholarships/{scholarship}', [AdminScholarshipController::class, 'destroy'])->name('admin-scholarships.destroy');
     Route::post('admin-scholarships/{scholarship}/approve', [AdminScholarshipController::class, 'approve'])->name('admin-scholarships.approve');
-    Route::inertia('admin-mentors', 'admin-mentors')->name('admin-mentors');
+    Route::get('admin-mentors', [AdminMentorController::class, 'index'])->name('admin-mentors.index');
     Route::post('admin-mentors/{mentorProfile}/verify', [AdminMentorVerificationController::class, 'verify'])->name('admin-mentors.verify');
     Route::post('admin-mentors/{mentorProfile}/reject', [AdminMentorVerificationController::class, 'reject'])->name('admin-mentors.reject');
-    Route::inertia('admin-applications', 'admin-applications')->name('admin-applications');
-    Route::inertia('admin-reports', 'admin-reports')->name('admin-reports');
-    Route::inertia('admin-settings', 'admin-settings')->name('admin-settings');
+    Route::get('admin-applications', [AdminApplicationController::class, 'index'])->name('admin-applications.index');
+    Route::get('admin-moderation', [AdminModerationController::class, 'index'])->name('admin-moderation.index');
+    Route::post('admin-moderation/{contentReport}/resolve', [AdminModerationController::class, 'resolve'])->name('admin-moderation.resolve');
+    Route::post('admin-moderation/{contentReport}/dismiss', [AdminModerationController::class, 'dismiss'])->name('admin-moderation.dismiss');
+    Route::get('admin-reports', [AdminReportController::class, 'index'])->name('admin-reports.index');
+    Route::post('admin-reports/export', [AdminReportController::class, 'export'])->name('admin-reports.export');
+    Route::get('admin-reports/exports/{reportExport}/download', [AdminReportController::class, 'download'])->name('admin-reports.exports.download');
+    Route::get('admin-settings', [AdminSettingController::class, 'edit'])->name('admin-settings.edit');
+    Route::patch('admin-settings', [AdminSettingController::class, 'update'])->name('admin-settings.update');
 });
 
 Route::middleware(['auth', 'role:mentor,admin'])->group(function () {
-    Route::inertia('mentor-coming-soon', 'mentor-coming-soon')->name('mentor-coming-soon');
     Route::get('mentor-dashboard', MentorDashboardController::class)->name('mentor-dashboard');
     Route::get('mentor-review-queue', [MentorReviewQueueController::class, 'index'])->name('mentor-review-queue');
     Route::patch('mentor-review-queue/{documentReview}', [MentorReviewQueueController::class, 'update'])->name('mentor-review-queue.update');
     Route::get('mentor-learners', [MentorLearnerController::class, 'index'])->name('mentor-learners');
+    Route::get('mentor-learners/{mentorship}', [MentorLearnerController::class, 'show'])->name('mentor-learners.show');
     Route::get('mentor-sessions', [MentorSessionController::class, 'index'])->name('mentor-sessions');
     Route::post('mentor-sessions', [MentorSessionController::class, 'store'])->name('mentor-sessions.store');
     Route::patch('mentor-sessions/{session}', [MentorSessionController::class, 'update'])->name('mentor-sessions.update');
     Route::get('mentor-impact', MentorImpactController::class)->name('mentor-impact');
+    Route::get('mentor-impact/export', [MentorImpactController::class, 'download'])->name('mentor-impact.download');
     Route::get('mentor-messages', [MentorMessageController::class, 'index'])->name('mentor-messages');
     Route::post('mentor-messages', [MentorMessageController::class, 'store'])->name('mentor-messages.store');
     Route::get('mentor-profile', [MentorProfileController::class, 'edit'])->name('mentor-profile.edit');
