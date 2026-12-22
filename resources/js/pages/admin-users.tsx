@@ -13,10 +13,17 @@ import { adminToneClasses } from '@/lib/admin-tones';
 import { relativeTime } from '@/lib/format';
 import type { AdminUsersProps } from '@/types/domain';
 
+const statusClasses: Record<string, string> = {
+    active: 'text-scholarly-teal-dark',
+    pending: 'text-scholarly-gold-dark',
+    suspended: 'text-scholarly-coral-dark',
+};
+
 export default function AdminUsers({
     users,
     filters,
     roles,
+    statuses,
     stats,
 }: AdminUsersProps) {
     const [query, setQuery] = useState(filters.q);
@@ -34,6 +41,7 @@ export default function AdminUsers({
                 {
                     q: merged.q || undefined,
                     role: merged.role || undefined,
+                    status: merged.status || undefined,
                 },
                 { preserveState: true, preserveScroll: true, replace: true },
             );
@@ -79,7 +87,7 @@ export default function AdminUsers({
                             queue
                         </Link>
                     </header>
-                    <section className="grid gap-4 sm:grid-cols-3">
+                    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
                             <UsersRound className="size-5 text-scholarly-blue" />
                             <p className="mt-5 text-3xl font-bold">
@@ -105,6 +113,15 @@ export default function AdminUsers({
                             </p>
                             <p className="mt-1 text-sm font-semibold">
                                 New this week
+                            </p>
+                        </div>
+                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
+                            <UsersRound className="size-5 text-scholarly-coral-dark" />
+                            <p className="mt-5 text-3xl font-bold">
+                                {stats.suspended.toLocaleString()}
+                            </p>
+                            <p className="mt-1 text-sm font-semibold">
+                                Suspended accounts
                             </p>
                         </div>
                     </section>
@@ -138,6 +155,22 @@ export default function AdminUsers({
                                     className="h-10 w-full rounded-lg border border-scholarly-border bg-scholarly-blue-white pl-9 text-xs outline-none focus:border-scholarly-blue"
                                 />
                             </label>
+                            <select
+                                value={filters.status}
+                                onChange={(event) =>
+                                    applyFilters({ status: event.target.value })
+                                }
+                                className="h-10 rounded-lg border border-scholarly-border bg-scholarly-blue-white px-3 text-xs font-semibold outline-none focus:border-scholarly-blue"
+                            >
+                                {statuses.map((option) => (
+                                    <option
+                                        key={option.value || 'all'}
+                                        value={option.value}
+                                    >
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </select>
                         </div>
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[680px] text-left">
@@ -161,9 +194,12 @@ export default function AdminUsers({
                                                         {user.initials}
                                                     </span>
                                                     <span>
-                                                        <span className="block font-bold">
+                                                        <Link
+                                                            href={`/admin-users/${user.id}`}
+                                                            className="block font-bold hover:text-scholarly-blue"
+                                                        >
                                                             {user.name}
-                                                        </span>
+                                                        </Link>
                                                         <span className="mt-1 block text-xs text-scholarly-slate">
                                                             {user.email}
                                                         </span>
@@ -177,27 +213,33 @@ export default function AdminUsers({
                                             </td>
                                             <td>
                                                 <span
-                                                    className={`text-xs font-bold ${user.status === 'active' ? 'text-scholarly-teal-dark' : 'text-scholarly-gold-dark'}`}
+                                                    className={`text-xs font-bold ${statusClasses[user.status] ?? 'text-scholarly-slate'}`}
                                                 >
-                                                    {user.status === 'active'
-                                                        ? 'Active'
-                                                        : 'Pending'}
+                                                    {user.statusLabel}
                                                 </span>
                                             </td>
                                             <td className="text-xs text-scholarly-slate">
                                                 {relativeTime(user.joinedAt)}
                                             </td>
                                             <td className="text-right">
-                                                {user.mentorProfileId !==
-                                                    null && (
+                                                <div className="inline-flex items-center gap-3">
+                                                    {user.mentorProfileId !==
+                                                        null && (
+                                                        <Link
+                                                            href={`/admin-mentors?q=${encodeURIComponent(user.name)}`}
+                                                            className="inline-flex items-center gap-1 text-xs font-bold text-scholarly-slate hover:text-scholarly-blue"
+                                                        >
+                                                            Mentor profile
+                                                        </Link>
+                                                    )}
                                                     <Link
-                                                        href={`/admin-mentors?q=${encodeURIComponent(user.name)}`}
+                                                        href={`/admin-users/${user.id}`}
                                                         className="inline-flex items-center gap-1 text-xs font-bold text-scholarly-blue"
                                                     >
-                                                        Mentor profile{' '}
+                                                        Manage{' '}
                                                         <ArrowRight className="size-3.5" />
                                                     </Link>
-                                                )}
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}

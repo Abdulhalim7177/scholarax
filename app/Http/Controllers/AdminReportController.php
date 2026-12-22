@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\ReportExportStatus;
 use App\Jobs\GenerateReportExport;
 use App\Models\ReportExport;
+use App\Support\AdminAudit;
 use App\Support\AdminData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,12 +35,71 @@ class AdminReportController extends Controller
             'status' => ReportExportStatus::Pending,
         ]);
 
-        GenerateReportExport::dispatchSync($export);
+        GenerateReportExport::dispatch($export);
+
+        AdminAudit::record(
+            $request->user(),
+            'report.export_requested',
+            __('Requested a platform report export.'),
+            $export,
+        );
 
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => __('Your report export is being prepared.'),
         ]);
+
+        return back();
+    }
+
+    /**
+     * Retry a report export.
+     */
+    public function retry(Request $request, ReportExport $reportExport): RedirectResponse
+    {
+        Gate::authorize('retry', $reportExport);
+
+        $reportExport->forceFill([
+            'status' => ReportExportStatus::Pending,
+            'error' => null,
+            'completed_at' => null,
+        ])->save();
+
+        GenerateReportExport::dispatch($reportExport);
+
+        AdminAudit::record(
+            $request->user(),
+            'report.export_retried',
+            __('Retried the platform report export #:id.', ['id' => $reportExport->id]),
+            $reportExport,
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Report export queued again.')]);
+
+        return back();
+    }
+
+    /**
+     * Delete an export and its stored file.
+     */
+    public function destroy(Request $request, ReportExport $reportExport): RedirectResponse
+    {
+        Gate::authorize('delete', $reportExport);
+
+        if ($reportExport->path !== null) {
+            Storage::disk('local')->delete($reportExport->path);
+        }
+
+        AdminAudit::record(
+            $request->user(),
+            'report.export_deleted',
+            __('Deleted the platform report export #:id.', ['id' => $reportExport->id]),
+            $reportExport,
+        );
+
+        $reportExport->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Report export deleted.')]);
 
         return back();
     }

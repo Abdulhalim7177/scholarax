@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\ModerationAction;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ModerationResolutionRequest extends FormRequest
 {
@@ -23,6 +25,7 @@ class ModerationResolutionRequest extends FormRequest
     {
         return [
             'resolution_note' => ['nullable', 'string', 'max:500'],
+            'action' => ['nullable', Rule::enum(ModerationAction::class)],
         ];
     }
 }

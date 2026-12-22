@@ -9,6 +9,8 @@ use App\Models\Country;
 use App\Models\FieldOfStudy;
 use App\Models\Scholarship;
 use App\Models\StudyLevel;
+use App\Support\AdminAudit;
+use App\Support\PlatformSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +34,11 @@ class AdminScholarshipController extends Controller
 
         $query = Scholarship::query()->with(['hostCountry', 'studyLevels', 'fieldsOfStudy']);
 
-        if ($filters['status'] !== '' && ScholarshipStatus::tryFrom($filters['status']) !== null) {
+        $onlyTrashed = $filters['status'] === 'deleted';
+
+        if ($onlyTrashed) {
+            $query->onlyTrashed();
+        } elseif ($filters['status'] !== '' && ScholarshipStatus::tryFrom($filters['status']) !== null) {
             $query->where('status', $filters['status']);
         }
 
@@ -65,6 +71,7 @@ class AdminScholarshipController extends Controller
                 'deadlineAt' => $scholarship->deadline_at?->toIso8601String(),
                 'updatedAt' => $scholarship->updated_at?->toIso8601String(),
                 'isFeatured' => $scholarship->is_featured,
+                'isTrashed' => $scholarship->trashed(),
             ]);
 
         return Inertia::render('admin-scholarships', [
@@ -78,6 +85,7 @@ class AdminScholarshipController extends Controller
                         'label' => $status->label(),
                     ])
                     ->all(),
+                ['value' => 'deleted', 'label' => 'Deleted'],
             ],
             'stats' => [
                 'live' => Scholarship::query()->live()->count(),
@@ -114,11 +122,21 @@ class AdminScholarshipController extends Controller
         $user = $request->user();
         $data = $request->validated();
 
-        DB::transaction(function () use ($data, $user): void {
+        $scholarship = DB::transaction(function () use ($data, $user): Scholarship {
             $scholarship = Scholarship::query()->create($this->attributes($data, $user->id));
 
             $this->syncRelations($scholarship, $data);
+
+            return $scholarship;
         });
+
+        AdminAudit::record(
+            $user,
+            'scholarship.created',
+            __('Created the scholarship :title.', ['title' => $scholarship->title]),
+            $scholarship,
+            ['status' => $scholarship->status->value],
+        );
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -157,6 +175,14 @@ class AdminScholarshipController extends Controller
             $this->syncRelations($scholarship, $data);
         });
 
+        AdminAudit::record(
+            $user,
+            'scholarship.updated',
+            __('Updated the scholarship :title.', ['title' => $scholarship->title]),
+            $scholarship,
+            ['status' => $scholarship->status->value],
+        );
+
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => __('Scholarship updated.'),
@@ -179,6 +205,13 @@ class AdminScholarshipController extends Controller
             'approved_by' => $request->user()->id,
         ]);
 
+        AdminAudit::record(
+            $request->user(),
+            'scholarship.approved',
+            __('Approved and published :title.', ['title' => $scholarship->title]),
+            $scholarship,
+        );
+
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => __('Scholarship approved and published.'),
@@ -188,11 +221,121 @@ class AdminScholarshipController extends Controller
     }
 
     /**
+     * Archive a scholarship without deleting its history.
+     */
+    public function archive(Request $request, Scholarship $scholarship): RedirectResponse
+    {
+        Gate::authorize('archive', $scholarship);
+
+        $scholarship->forceFill([
+            'status' => ScholarshipStatus::Archived,
+            'published_at' => null,
+        ])->save();
+
+        AdminAudit::record(
+            $request->user(),
+            'scholarship.archived',
+            __('Archived the scholarship :title.', ['title' => $scholarship->title]),
+            $scholarship,
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Scholarship archived.')]);
+
+        return back();
+    }
+
+    /**
+     * Return a scholarship to the review queue.
+     */
+    public function reject(Request $request, Scholarship $scholarship): RedirectResponse
+    {
+        Gate::authorize('update', $scholarship);
+
+        $scholarship->forceFill([
+            'status' => ScholarshipStatus::Draft,
+            'verified_at' => null,
+            'published_at' => null,
+            'approved_by' => null,
+        ])->save();
+
+        AdminAudit::record(
+            $request->user(),
+            'scholarship.rejected',
+            __('Sent :title back to draft.', ['title' => $scholarship->title]),
+            $scholarship,
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Scholarship returned to draft.')]);
+
+        return back();
+    }
+
+    /**
+     * Toggle whether a scholarship is featured on the home page.
+     */
+    public function toggleFeature(Request $request, Scholarship $scholarship): RedirectResponse
+    {
+        Gate::authorize('feature', $scholarship);
+
+        $scholarship->forceFill(['is_featured' => ! $scholarship->is_featured])->save();
+
+        AdminAudit::record(
+            $request->user(),
+            'scholarship.featured_toggled',
+            $scholarship->is_featured
+                ? __('Featured :title on the home page.', ['title' => $scholarship->title])
+                : __('Removed :title from the featured list.', ['title' => $scholarship->title]),
+            $scholarship,
+            ['is_featured' => $scholarship->is_featured],
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Scholarship updated.')]);
+
+        return back();
+    }
+
+    /**
+     * Restore a soft-deleted scholarship.
+     */
+    public function restore(Request $request, string $scholarship): RedirectResponse
+    {
+        $record = Scholarship::withTrashed()->findOrFail($scholarship);
+
+        Gate::authorize('restore', $record);
+
+        $record->restore();
+        $record->forceFill([
+            'status' => ScholarshipStatus::Draft,
+            'published_at' => null,
+            'verified_at' => null,
+            'approved_by' => null,
+        ])->save();
+
+        AdminAudit::record(
+            $request->user(),
+            'scholarship.restored',
+            __('Restored the scholarship :title.', ['title' => $record->title]),
+            $record,
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Scholarship restored as a draft.')]);
+
+        return to_route('admin-scholarships.edit', $record);
+    }
+
+    /**
      * Remove the specified scholarship.
      */
-    public function destroy(Scholarship $scholarship): RedirectResponse
+    public function destroy(Request $request, Scholarship $scholarship): RedirectResponse
     {
         Gate::authorize('delete', $scholarship);
+
+        AdminAudit::record(
+            $request->user(),
+            'scholarship.deleted',
+            __('Deleted the scholarship :title.', ['title' => $scholarship->title]),
+            $scholarship,
+        );
 
         $scholarship->delete();
 
@@ -215,6 +358,11 @@ class AdminScholarshipController extends Controller
         $status = ScholarshipStatus::from((string) $data['status']);
         $isLive = $status === ScholarshipStatus::Live;
         $hostCountryId = $data['host_country_id'] ?? null;
+
+        if ($scholarship === null && $isLive && PlatformSettings::enabled('review_new_scholarships')) {
+            $status = ScholarshipStatus::Pending;
+            $isLive = false;
+        }
 
         return [
             ...($scholarship === null ? ['slug' => $this->uniqueSlug((string) $data['title'])] : []),

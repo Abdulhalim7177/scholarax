@@ -75,6 +75,14 @@ export default function AdminMentors({
         );
     };
 
+    const toggleFeature = (mentor: AdminMentorRow) => {
+        router.post(
+            `/admin-mentors/${mentor.id}/feature`,
+            {},
+            { preserveScroll: true },
+        );
+    };
+
     return (
         <>
             <Head title="Mentors" />
@@ -101,7 +109,7 @@ export default function AdminMentors({
                             queue
                         </Link>
                     </header>
-                    <section className="grid gap-4 sm:grid-cols-3">
+                    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
                             <UserCheck className="size-5 text-scholarly-teal" />
                             <p className="mt-5 text-3xl font-bold">
@@ -118,6 +126,15 @@ export default function AdminMentors({
                             </p>
                             <p className="mt-1 text-sm font-semibold">
                                 Awaiting verification
+                            </p>
+                        </div>
+                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
+                            <Star className="size-5 text-scholarly-blue" />
+                            <p className="mt-5 text-3xl font-bold">
+                                {stats.featured.toLocaleString()}
+                            </p>
+                            <p className="mt-1 text-sm font-semibold">
+                                Featured mentors
                             </p>
                         </div>
                         <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
@@ -173,8 +190,14 @@ export default function AdminMentors({
                                         {mentor.initials}
                                     </span>
                                     <div className="min-w-0 flex-1">
-                                        <p className="font-bold">
+                                        <p className="flex items-center gap-2 font-bold">
                                             {mentor.name}
+                                            {mentor.isFeatured && (
+                                                <span className="inline-flex items-center gap-1 rounded-full bg-scholarly-gold-soft px-2 py-0.5 text-[10px] font-bold text-scholarly-gold-dark">
+                                                    <Star className="size-2.5 fill-current" />
+                                                    Featured
+                                                </span>
+                                            )}
                                         </p>
                                         <p className="mt-1 text-sm text-scholarly-slate">
                                             {mentor.specialty ??
@@ -206,6 +229,17 @@ export default function AdminMentors({
                                         {mentor.statusLabel}
                                     </span>
                                     <div className="flex items-center gap-3">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                toggleFeature(mentor)
+                                            }
+                                            className="text-xs font-bold text-scholarly-gold-dark hover:text-scholarly-gold"
+                                        >
+                                            {mentor.isFeatured
+                                                ? 'Unfeature'
+                                                : 'Feature'}
+                                        </button>
                                         {mentor.status !== 'verified' && (
                                             <button
                                                 type="button"
@@ -225,10 +259,10 @@ export default function AdminMentors({
                                             </button>
                                         )}
                                         <Link
-                                            href={`/mentors/${mentor.id}`}
+                                            href={`/admin-mentors/${mentor.id}`}
                                             className="inline-flex items-center gap-1 text-xs font-bold text-scholarly-blue"
                                         >
-                                            View{' '}
+                                            Manage{' '}
                                             <ArrowRight className="size-3.5" />
                                         </Link>
                                     </div>

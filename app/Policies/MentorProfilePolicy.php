@@ -49,4 +49,12 @@ class MentorProfilePolicy
     {
         return $user->role === UserRole::Admin;
     }
+
+    /**
+     * Determine whether the user can feature a mentor profile.
+     */
+    public function feature(User $user, MentorProfile $profile): bool
+    {
+        return $user->role === UserRole::Admin;
+    }
 }

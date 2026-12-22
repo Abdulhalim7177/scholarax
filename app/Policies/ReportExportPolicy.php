@@ -18,4 +18,21 @@ class ReportExportPolicy
             && $export->status === ReportExportStatus::Completed
             && $export->path !== null;
     }
+
+    /**
+     * Determine whether the user can retry a failed export.
+     */
+    public function retry(User $user, ReportExport $export): bool
+    {
+        return $user->role === UserRole::Admin
+            && in_array($export->status, [ReportExportStatus::Failed, ReportExportStatus::Completed], true);
+    }
+
+    /**
+     * Determine whether the user can delete an export.
+     */
+    public function delete(User $user, ReportExport $export): bool
+    {
+        return $user->role === UserRole::Admin;
+    }
 }

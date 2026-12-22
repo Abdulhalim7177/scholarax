@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $intro_video_path
  * @property VerificationStatus $verification_status
  * @property CarbonImmutable|null $verified_at
+ * @property string|null $verification_note
  * @property AvailabilityStatus $availability_status
  * @property int $response_time_minutes
  * @property float $rating_avg
@@ -61,6 +62,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'intro_video_path',
     'verification_status',
     'verified_at',
+    'verification_note',
     'availability_status',
     'response_time_minutes',
     'rating_avg',

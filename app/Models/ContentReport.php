@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ModerationAction;
 use App\Enums\ReportReason;
 use App\Enums\ReportStatus;
 use Carbon\CarbonImmutable;
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property int|null $resolved_by
  * @property CarbonImmutable|null $resolved_at
  * @property string|null $resolution_note
+ * @property ModerationAction|null $resolution_action
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read User|null $reporter
@@ -39,6 +41,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
     'resolved_by',
     'resolved_at',
     'resolution_note',
+    'resolution_action',
 ])]
 class ContentReport extends Model
 {
@@ -56,6 +59,7 @@ class ContentReport extends Model
             'reason' => ReportReason::class,
             'status' => ReportStatus::class,
             'resolved_at' => 'datetime',
+            'resolution_action' => ModerationAction::class,
         ];
     }
 

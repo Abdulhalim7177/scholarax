@@ -8,6 +8,8 @@ import {
     GraduationCap,
     HeartHandshake,
     Loader2,
+    RefreshCw,
+    Trash2,
     UsersRound,
 } from 'lucide-react';
 
@@ -63,6 +65,24 @@ export default function AdminReports({
 }: AdminReportProps) {
     const requestExport = () => {
         router.post('/admin-reports/export', {}, { preserveScroll: true });
+    };
+
+    const retryExport = (id: number) => {
+        router.post(
+            `/admin-reports/exports/${id}/retry`,
+            {},
+            { preserveScroll: true },
+        );
+    };
+
+    const deleteExport = (id: number) => {
+        if (!window.confirm(`Delete export #${id}?`)) {
+            return;
+        }
+
+        router.delete(`/admin-reports/exports/${id}`, {
+            preserveScroll: true,
+        });
     };
 
     return (
@@ -275,9 +295,14 @@ export default function AdminReports({
                                                     ? ` · ${item.rows} rows`
                                                     : ''}
                                             </p>
+                                            {item.error !== null && (
+                                                <p className="mt-1 text-xs text-scholarly-coral-dark">
+                                                    {item.error}
+                                                </p>
+                                            )}
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-4">
+                                    <div className="flex items-center gap-3">
                                         <span className="text-xs font-bold text-scholarly-slate">
                                             {item.statusLabel}
                                         </span>
@@ -290,6 +315,29 @@ export default function AdminReports({
                                                 Download
                                             </a>
                                         ) : null}
+                                        {(item.status === 'failed' ||
+                                            item.status === 'completed') && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    retryExport(item.id)
+                                                }
+                                                className="inline-flex h-9 items-center gap-2 rounded-lg border border-scholarly-border px-3 text-xs font-bold text-scholarly-slate hover:border-scholarly-blue hover:text-scholarly-blue"
+                                            >
+                                                <RefreshCw className="size-3.5" />
+                                                Retry
+                                            </button>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                deleteExport(item.id)
+                                            }
+                                            className="inline-flex size-9 items-center justify-center rounded-lg border border-scholarly-border text-scholarly-slate hover:border-scholarly-coral hover:text-scholarly-coral-dark"
+                                            aria-label={`Delete export ${item.id}`}
+                                        >
+                                            <Trash2 className="size-3.5" />
+                                        </button>
                                     </div>
                                 </div>
                             ))}

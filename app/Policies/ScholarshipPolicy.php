@@ -55,4 +55,28 @@ class ScholarshipPolicy
     {
         return $user->role === UserRole::Admin;
     }
+
+    /**
+     * Determine whether the user can archive the scholarship.
+     */
+    public function archive(User $user, Scholarship $scholarship): bool
+    {
+        return $user->role === UserRole::Admin;
+    }
+
+    /**
+     * Determine whether the user can restore a soft-deleted scholarship.
+     */
+    public function restore(User $user, Scholarship $scholarship): bool
+    {
+        return $user->role === UserRole::Admin;
+    }
+
+    /**
+     * Determine whether the user can feature or unfeature the scholarship.
+     */
+    public function feature(User $user, Scholarship $scholarship): bool
+    {
+        return $user->role === UserRole::Admin;
+    }
 }

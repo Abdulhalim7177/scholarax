@@ -301,6 +301,7 @@ final class AdminData
                 'rows' => $export->rows,
                 'requestedAt' => $export->created_at?->toIso8601String(),
                 'completedAt' => $export->completed_at?->toIso8601String(),
+                'error' => $export->error,
                 'downloadUrl' => $export->status === ReportExportStatus::Completed && $export->path !== null
                     ? route('admin-reports.exports.download', $export)
                     : null,

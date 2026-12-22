@@ -107,6 +107,7 @@ export type AdminScholarship = {
     deadlineAt: string | null;
     updatedAt: string | null;
     isFeatured: boolean;
+    isTrashed: boolean;
 };
 
 export type AdminScholarshipStats = {
@@ -903,7 +904,8 @@ export type AdminUserRow = {
     email: string;
     role: string;
     roleLabel: string;
-    status: 'active' | 'pending';
+    status: 'active' | 'pending' | 'suspended';
+    statusLabel: string;
     initials: string;
     tone: AdminTone;
     mentorProfileId: number | null;
@@ -915,13 +917,82 @@ export type AdminUsersProps = {
     filters: {
         q: string;
         role: string;
+        status: string;
     };
     roles: ScholarshipOption[];
+    statuses: ScholarshipOption[];
     stats: {
         total: number;
         verifiedMentors: number;
         newThisWeek: number;
+        suspended: number;
     };
+};
+
+export type AdminUserDetailProps = {
+    user: AdminUserRow & {
+        emailVerifiedAt: string | null;
+        suspendedAt: string | null;
+        suspensionReason: string | null;
+        accountStatus: string;
+        accountStatusLabel: string;
+        twoFactorEnabled: boolean;
+        studentProfile: {
+            headline: string | null;
+            city: string | null;
+            bio: string | null;
+        } | null;
+        mentorProfile: {
+            id: number;
+            headline: string | null;
+            organization: string | null;
+            country: string | null;
+            verificationStatus: string;
+            verificationLabel: string;
+            isFeatured: boolean;
+            rating: string;
+            learners: number;
+        } | null;
+        stats: {
+            applications: number;
+            mentorships: number;
+            savedScholarships: number;
+            activity: number;
+        };
+    };
+    applications: Array<{
+        id: number;
+        scholarship: string;
+        status: string;
+        statusLabel: string;
+        progress: number;
+        updatedAt: string | null;
+    }>;
+    mentorships: Array<{
+        id: number;
+        mentor: string;
+        status: string;
+        statusLabel: string;
+        startedAt: string | null;
+    }>;
+    activity: Array<{
+        id: number;
+        type: string;
+        title: string;
+        body: string | null;
+        createdAt: string | null;
+    }>;
+    audit: AdminAuditRow[];
+    roles: ScholarshipOption[];
+    isSelf: boolean;
+};
+
+export type AdminAuditRow = {
+    id: number;
+    action: string;
+    description: string;
+    admin: string;
+    createdAt: string | null;
 };
 
 export type AdminMentorRow = {
@@ -938,6 +1009,7 @@ export type AdminMentorRow = {
     learners: number;
     initials: string;
     tone: AdminTone;
+    isFeatured: boolean;
 };
 
 export type AdminMentorsProps = {
@@ -950,8 +1022,65 @@ export type AdminMentorsProps = {
     stats: {
         verified: number;
         pending: number;
+        featured: number;
         averageRating: string;
     };
+};
+
+export type AdminMentorDetailProps = {
+    mentor: AdminMentorRow & {
+        email: string;
+        bio: string | null;
+        languages: string[];
+        yearsExperience: number | null;
+        linkedinUrl: string | null;
+        websiteUrl: string | null;
+        verifiedAt: string | null;
+        verificationNote: string | null;
+        availability: string;
+        availabilityLabel: string;
+        responseTime: string;
+        joinedAt: string | null;
+        sessions: number;
+        isFeatured: boolean;
+    };
+    expertise: Array<{ id: number; name: string }>;
+    availabilitySlots: Array<{
+        id: number;
+        weekday: number;
+        weekdayLabel: string;
+        startTime: string;
+        endTime: string;
+        timezone: string;
+        isActive: boolean;
+    }>;
+    learners: Array<{
+        id: number;
+        name: string;
+        email: string | null;
+        goal: string | null;
+        status: string;
+        statusLabel: string;
+        startedAt: string | null;
+        userId: number | null;
+    }>;
+    reviews: Array<{
+        id: number;
+        rating: number;
+        comment: string | null;
+        student: string;
+        published: boolean;
+        createdAt: string | null;
+    }>;
+    reports: Array<{
+        id: number;
+        reasonLabel: string;
+        status: string;
+        statusLabel: string;
+        details: string | null;
+        reporter: string;
+        createdAt: string | null;
+    }>;
 };
 
 export type AdminApplicationRow = {
@@ -974,6 +1103,7 @@ export type AdminApplicationsProps = {
     filters: {
         q: string;
         stage: string;
+        risk?: string;
     };
     stages: ScholarshipOption[];
     stats: {
@@ -981,6 +1111,33 @@ export type AdminApplicationsProps = {
         submittedThisWeek: number;
         needsAttention: number;
     };
+};
+
+export type AdminApplicationDetailProps = {
+    application: {
+        [key: string]: unknown;
+        id: number;
+        status: string;
+        statusLabel: string;
+        progress: number;
+        deadlineAt: string | null;
+        submittedAt: string | null;
+        decisionAt: string | null;
+        nextStep: string | null;
+        scholarship: { id: number; slug: string; title: string } | null;
+        risk: 'normal' | 'needs_check';
+        student: {
+            id: number;
+            name: string;
+            email: string;
+            initials: string;
+            tone: AdminTone;
+        };
+        scholarshipUrl: string;
+        createdAt: string | null;
+        updatedAt: string | null;
+    };
+    statuses: ScholarshipOption[];
 };
 
 export type AdminModerationRow = {
@@ -995,6 +1152,8 @@ export type AdminModerationRow = {
     status: string;
     statusLabel: string;
     resolutionNote: string | null;
+    resolutionAction: string | null;
+    resolutionActionLabel: string | null;
     resolvedAt: string | null;
     createdAt: string | null;
 };
@@ -1006,6 +1165,7 @@ export type AdminModerationProps = {
         status: string;
     };
     statuses: ScholarshipOption[];
+    actions: ScholarshipOption[];
     stats: {
         open: number;
         resolvedThisWeek: number;
@@ -1051,6 +1211,7 @@ export type AdminReportProps = {
         rows: number;
         requestedAt: string | null;
         completedAt: string | null;
+        error: string | null;
         downloadUrl: string | null;
     }>;
     generatedAt: string;
@@ -1072,6 +1233,120 @@ export type AdminSettingsProps = {
         retention: ScholarshipOption[];
     };
     updatedAt: string | null;
+};
+
+export type AdminReferenceRecord = {
+    id: number;
+    name: string;
+    slug?: string;
+    iso2?: string;
+    iso3?: string | null;
+    isActive?: boolean;
+    sortOrder?: number;
+    usage: number;
+};
+
+export type AdminReferenceDataProps = {
+    countries: AdminReferenceRecord[];
+    levels: AdminReferenceRecord[];
+    fields: AdminReferenceRecord[];
+    expertise: AdminReferenceRecord[];
+    stats: {
+        countries: number;
+        levels: number;
+        fields: number;
+        expertise: number;
+    };
+};
+
+export type AdminContentTestimonial = {
+    id: number;
+    quote: string;
+    authorName: string;
+    authorDetail: string | null;
+    initials: string;
+    tone: string;
+    isPublished: boolean;
+    sortOrder: number;
+};
+
+export type AdminContentImpactStat = {
+    id: number;
+    key: string;
+    label: string;
+    value: number;
+    icon: string;
+    isPublished: boolean;
+    sortOrder: number;
+};
+
+export type AdminContentBlockRecord = {
+    id: number;
+    type: string;
+    eyebrow: string | null;
+    title: string;
+    body: string | null;
+    badge: string | null;
+    icon: string | null;
+    tone: string;
+    isPublished: boolean;
+    sortOrder: number;
+};
+
+export type AdminContentTemplate = {
+    id: number;
+    type: string;
+    typeLabel: string;
+    name: string;
+    slug: string;
+    description: string;
+    accent: string;
+    sections: Array<{ key: string; title: string }>;
+    isRecommended: boolean;
+    isActive: boolean;
+    sortOrder: number;
+    usage: number;
+};
+
+export type AdminContentProps = {
+    testimonials: AdminContentTestimonial[];
+    impactStats: AdminContentImpactStat[];
+    contentBlocks: AdminContentBlockRecord[];
+    builderTemplates: AdminContentTemplate[];
+    options: {
+        tones: ScholarshipOption[];
+        blockTypes: ScholarshipOption[];
+        templateTypes: ScholarshipOption[];
+        icons: ScholarshipOption[];
+    };
+    stats: {
+        testimonials: number;
+        impactStats: number;
+        contentBlocks: number;
+        templates: number;
+    };
+};
+
+export type AdminActivityProps = {
+    logs: Paginated<
+        AdminAuditRow & {
+            subjectType: string | null;
+            subjectId: number | null;
+            metadata: Record<string, unknown> | null;
+        }
+    >;
+    filters: {
+        q: string;
+        action: string;
+        admin: string;
+    };
+    actions: ScholarshipOption[];
+    admins: ScholarshipOption[];
+    stats: {
+        total: number;
+        today: number;
+        admins: number;
+    };
 };
 
 export type HomeTone = 'blue' | 'teal' | 'coral' | 'gold';

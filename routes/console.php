@@ -9,3 +9,11 @@ Schedule::call(function () {
         ->where('expires_at', '<', now())
         ->delete();
 })->daily()->description('Delete expired team invitations');
+
+Schedule::command('platform:prune-application-data')
+    ->daily()
+    ->description('Prune application data beyond the retention window');
+
+Schedule::command('platform:send-weekly-digest')
+    ->weeklyOn(1, '08:00')
+    ->description('Record the weekly platform digest for administrators');

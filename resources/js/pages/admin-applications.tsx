@@ -195,7 +195,7 @@ export default function AdminApplications({
                                             </td>
                                             <td className="text-right">
                                                 <Link
-                                                    href={`/applications/${item.id}`}
+                                                    href={`/admin-applications/${item.id}`}
                                                     className="inline-flex items-center gap-1 text-xs font-bold text-scholarly-blue"
                                                 >
                                                     Inspect{' '}

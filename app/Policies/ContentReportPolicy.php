@@ -15,4 +15,12 @@ class ContentReportPolicy
     {
         return $user->role === UserRole::Admin && $report->status->isOpen();
     }
+
+    /**
+     * Determine whether the user can reopen a closed report.
+     */
+    public function reopen(User $user, ContentReport $report): bool
+    {
+        return $user->role === UserRole::Admin && ! $report->status->isOpen();
+    }
 }

@@ -23,10 +23,14 @@ export default function AdminModeration({
     reports,
     filters,
     statuses,
+    actions,
     stats,
 }: AdminModerationProps) {
     const [query, setQuery] = useState(filters.q);
     const [notes, setNotes] = useState<Record<number, string>>({});
+    const [actionsByReport, setActionsByReport] = useState<
+        Record<number, string>
+    >({});
 
     useEffect(() => {
         setQuery(filters.q);
@@ -63,7 +67,10 @@ export default function AdminModeration({
     const resolve = (id: number) => {
         router.post(
             `/admin-moderation/${id}/resolve`,
-            { resolution_note: notes[id] || null },
+            {
+                resolution_note: notes[id] || null,
+                action: actionsByReport[id] || 'none',
+            },
             { preserveScroll: true },
         );
     };
@@ -71,6 +78,14 @@ export default function AdminModeration({
     const dismiss = (id: number) => {
         router.post(
             `/admin-moderation/${id}/dismiss`,
+            {},
+            { preserveScroll: true },
+        );
+    };
+
+    const reopen = (id: number) => {
+        router.post(
+            `/admin-moderation/${id}/reopen`,
             {},
             { preserveScroll: true },
         );
@@ -194,6 +209,15 @@ export default function AdminModeration({
                                                     {report.resolutionNote}
                                                 </p>
                                             )}
+                                            {report.resolutionActionLabel !==
+                                                null && (
+                                                <p className="mt-1 text-xs font-bold text-scholarly-slate">
+                                                    Action taken:{' '}
+                                                    {
+                                                        report.resolutionActionLabel
+                                                    }
+                                                </p>
+                                            )}
                                             {report.targetUrl !== null && (
                                                 <Link
                                                     href={report.targetUrl}
@@ -206,6 +230,47 @@ export default function AdminModeration({
                                         </div>
                                         {report.status === 'open' && (
                                             <div className="w-full shrink-0 lg:w-72">
+                                                <label className="mb-3 block">
+                                                    <span className="mb-2 block text-xs font-bold">
+                                                        Content action
+                                                    </span>
+                                                    <select
+                                                        value={
+                                                            actionsByReport[
+                                                                report.id
+                                                            ] ?? 'none'
+                                                        }
+                                                        onChange={(event) =>
+                                                            setActionsByReport(
+                                                                (current) => ({
+                                                                    ...current,
+                                                                    [report.id]:
+                                                                        event
+                                                                            .target
+                                                                            .value,
+                                                                }),
+                                                            )
+                                                        }
+                                                        className="h-9 w-full rounded-lg border border-scholarly-border bg-scholarly-blue-white px-3 text-xs font-semibold outline-none focus:border-scholarly-blue"
+                                                    >
+                                                        {actions.map(
+                                                            (option) => (
+                                                                <option
+                                                                    key={
+                                                                        option.value
+                                                                    }
+                                                                    value={
+                                                                        option.value
+                                                                    }
+                                                                >
+                                                                    {
+                                                                        option.label
+                                                                    }
+                                                                </option>
+                                                            ),
+                                                        )}
+                                                    </select>
+                                                </label>
                                                 <label className="block">
                                                     <span className="mb-2 block text-xs font-bold">
                                                         Resolution note
@@ -254,6 +319,20 @@ export default function AdminModeration({
                                                         Dismiss
                                                     </button>
                                                 </div>
+                                            </div>
+                                        )}
+                                        {report.status !== 'open' && (
+                                            <div className="w-full shrink-0 lg:w-48">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        reopen(report.id)
+                                                    }
+                                                    className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-scholarly-border px-3 text-xs font-bold text-scholarly-slate hover:border-scholarly-blue hover:text-scholarly-blue"
+                                                >
+                                                    <Flag className="size-3.5" />
+                                                    Reopen report
+                                                </button>
                                             </div>
                                         )}
                                     </div>

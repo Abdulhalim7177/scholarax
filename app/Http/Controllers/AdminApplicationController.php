@@ -3,11 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ApplicationStatus;
+use App\Http\Requests\Admin\ApplicationStatusRequest;
 use App\Models\Application;
+use App\Support\ActivityLogger;
+use App\Support\AdminAudit;
 use App\Support\AdminData;
+use App\Support\ApplicationData;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,6 +28,7 @@ class AdminApplicationController extends Controller
         $filters = [
             'q' => trim((string) $request->input('q', '')),
             'stage' => (string) $request->input('stage', ''),
+            'risk' => (string) $request->input('risk', ''),
         ];
 
         $query = Application::query()
@@ -43,6 +51,15 @@ class AdminApplicationController extends Controller
                     ->orWhereHas('scholarship', fn (Builder $scholarship) => $scholarship
                         ->where('title', 'like', $like));
             });
+        }
+
+        if ($filters['risk'] === 'needs_check') {
+            $attentionWindow = CarbonImmutable::now()->addDays(14);
+
+            $query->whereIn('status', [ApplicationStatus::Draft, ApplicationStatus::InReview])
+                ->whereNotNull('deadline_at')
+                ->where('deadline_at', '<=', $attentionWindow)
+                ->where('progress', '<', 100);
         }
 
         $applications = $query
@@ -78,6 +95,10 @@ class AdminApplicationController extends Controller
                     ])
                     ->all(),
             ],
+            'risks' => [
+                ['value' => '', 'label' => 'Any signal'],
+                ['value' => 'needs_check', 'label' => 'Needs a closer look'],
+            ],
             'stats' => [
                 'tracked' => Application::query()->count(),
                 'submittedThisWeek' => Application::query()
@@ -91,6 +112,106 @@ class AdminApplicationController extends Controller
                     ->count(),
             ],
         ]);
+    }
+
+    /**
+     * Display a single application for administrative review.
+     */
+    public function show(Application $application): Response
+    {
+        Gate::authorize('view', $application);
+
+        $application->loadMissing(['student', 'scholarship']);
+
+        return Inertia::render('admin-application-detail', [
+            'application' => [
+                ...ApplicationData::detail($application),
+                'risk' => $this->needsAttention($application) ? 'needs_check' : 'normal',
+                'student' => [
+                    'id' => $application->student->id,
+                    'name' => $application->student->name,
+                    'email' => $application->student->email,
+                    'initials' => AdminData::initials($application->student->name),
+                    'tone' => AdminData::accent($application->student->id),
+                ],
+                'scholarshipUrl' => '/scholarships/'.$application->scholarship->slug,
+                'createdAt' => $application->created_at?->toIso8601String(),
+                'updatedAt' => $application->updated_at?->toIso8601String(),
+            ],
+            'statuses' => ApplicationData::statusOptions(),
+        ]);
+    }
+
+    /**
+     * Update the application's status or deadline on behalf of an admin.
+     */
+    public function updateStatus(ApplicationStatusRequest $request, Application $application): RedirectResponse
+    {
+        Gate::authorize('update', $application);
+
+        $admin = $request->user();
+        $data = $request->validated();
+        $newStatus = ApplicationStatus::from((string) $data['status']);
+        $oldStatus = $application->status;
+        $note = $data['note'] ?? null;
+
+        DB::transaction(function () use ($application, $data, $newStatus, $oldStatus, $note, $admin): void {
+            $application->status = $newStatus;
+
+            if (array_key_exists('deadline_at', $data)) {
+                $application->deadline_at = $data['deadline_at'];
+            }
+
+            if (in_array($newStatus, [ApplicationStatus::Submitted, ApplicationStatus::OfferReceived], true)) {
+                $application->submitted_at ??= CarbonImmutable::now();
+            }
+
+            if ($newStatus === ApplicationStatus::OfferReceived) {
+                $application->decision_at ??= CarbonImmutable::now();
+            }
+
+            if ($newStatus === ApplicationStatus::Draft) {
+                $application->submitted_at = null;
+                $application->decision_at = null;
+            }
+
+            if ($newStatus !== $oldStatus) {
+                $application->statusHistories()->create([
+                    'from_status' => $oldStatus,
+                    'to_status' => $newStatus,
+                    'changed_by' => $admin->id,
+                    'note' => $note,
+                ]);
+            }
+
+            $application->save();
+            $application->recalculateProgress();
+
+            ActivityLogger::log(
+                $application->student,
+                'application_status_changed',
+                'An administrator updated your application',
+                $application->scholarship->title,
+                $application,
+                ['from' => $oldStatus->value, 'to' => $newStatus->value],
+            );
+        });
+
+        AdminAudit::record(
+            $admin,
+            'application.status_updated',
+            __('Updated :student\'s application for :scholarship to :status.', [
+                'student' => $application->student->name,
+                'scholarship' => $application->scholarship->title,
+                'status' => $newStatus->label(),
+            ]),
+            $application,
+            ['from' => $oldStatus->value, 'to' => $newStatus->value, 'note' => $note],
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Application updated.')]);
+
+        return back();
     }
 
     /**

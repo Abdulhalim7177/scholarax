@@ -72,6 +72,38 @@ export default function AdminScholarships({
         );
     };
 
+    const reject = (scholarship: AdminScholarship) => {
+        router.post(
+            `/admin-scholarships/${scholarship.id}/reject`,
+            {},
+            { preserveScroll: true },
+        );
+    };
+
+    const archive = (scholarship: AdminScholarship) => {
+        router.post(
+            `/admin-scholarships/${scholarship.id}/archive`,
+            {},
+            { preserveScroll: true },
+        );
+    };
+
+    const toggleFeature = (scholarship: AdminScholarship) => {
+        router.post(
+            `/admin-scholarships/${scholarship.id}/feature`,
+            {},
+            { preserveScroll: true },
+        );
+    };
+
+    const restore = (scholarship: AdminScholarship) => {
+        router.post(
+            `/admin-scholarships/${scholarship.id}/restore`,
+            {},
+            { preserveScroll: true },
+        );
+    };
+
     return (
         <>
             <Head title="Scholarships" />
@@ -206,26 +238,82 @@ export default function AdminScholarships({
                                                 {relativeTime(item.updatedAt)}
                                             </td>
                                             <td className="text-right">
-                                                <div className="inline-flex items-center gap-3">
-                                                    {item.status ===
-                                                        'pending' && (
+                                                <div className="inline-flex flex-wrap items-center justify-end gap-3">
+                                                    {item.isTrashed ? (
                                                         <button
                                                             type="button"
                                                             onClick={() =>
-                                                                approve(item)
+                                                                restore(item)
                                                             }
                                                             className="text-xs font-bold text-scholarly-teal-dark hover:text-scholarly-teal"
                                                         >
-                                                            Approve
+                                                            Restore
                                                         </button>
+                                                    ) : (
+                                                        <>
+                                                            {item.status ===
+                                                                'pending' && (
+                                                                <>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            approve(
+                                                                                item,
+                                                                            )
+                                                                        }
+                                                                        className="text-xs font-bold text-scholarly-teal-dark hover:text-scholarly-teal"
+                                                                    >
+                                                                        Approve
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            reject(
+                                                                                item,
+                                                                            )
+                                                                        }
+                                                                        className="text-xs font-bold text-scholarly-coral-dark hover:text-scholarly-coral"
+                                                                    >
+                                                                        Reject
+                                                                    </button>
+                                                                </>
+                                                            )}
+                                                            {item.status ===
+                                                                'live' && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        archive(
+                                                                            item,
+                                                                        )
+                                                                    }
+                                                                    className="text-xs font-bold text-scholarly-slate hover:text-scholarly-blue"
+                                                                >
+                                                                    Archive
+                                                                </button>
+                                                            )}
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    toggleFeature(
+                                                                        item,
+                                                                    )
+                                                                }
+                                                                className="text-xs font-bold text-scholarly-gold-dark hover:text-scholarly-gold"
+                                                            >
+                                                                {item.isFeatured
+                                                                    ? 'Unfeature'
+                                                                    : 'Feature'}
+                                                            </button>
+                                                            <Link
+                                                                href={`/admin-scholarships/${item.id}/edit`}
+                                                                className="inline-flex items-center gap-1 text-xs font-bold text-scholarly-blue"
+                                                            >
+                                                                Edit{' '}
+                                                                <ArrowRight className="size-3.5" />
+                                                            </Link>
+                                                        </>
                                                     )}
-                                                    <Link
-                                                        href={`/admin-scholarships/${item.id}/edit`}
-                                                        className="inline-flex items-center gap-1 text-xs font-bold text-scholarly-blue"
-                                                    >
-                                                        Edit{' '}
-                                                        <ArrowRight className="size-3.5" />
-                                                    </Link>
                                                 </div>
                                             </td>
                                         </tr>

@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\AdminActivityController;
 use App\Http\Controllers\AdminApplicationController;
+use App\Http\Controllers\AdminContentController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminMentorController;
 use App\Http\Controllers\AdminMentorVerificationController;
 use App\Http\Controllers\AdminModerationController;
+use App\Http\Controllers\AdminReferenceDataController;
 use App\Http\Controllers\AdminReportController;
 use App\Http\Controllers\AdminScholarshipController;
 use App\Http\Controllers\AdminSettingController;
@@ -86,7 +89,14 @@ Route::middleware(['auth'])->group(function () {
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('admin-dashboard', AdminDashboardController::class)->name('admin-dashboard');
+
     Route::get('admin-users', [AdminUserController::class, 'index'])->name('admin-users.index');
+    Route::get('admin-users/{user}', [AdminUserController::class, 'show'])->name('admin-users.show');
+    Route::patch('admin-users/{user}/role', [AdminUserController::class, 'updateRole'])->name('admin-users.role');
+    Route::patch('admin-users/{user}/status', [AdminUserController::class, 'updateStatus'])->name('admin-users.status');
+    Route::post('admin-users/{user}/verify-email', [AdminUserController::class, 'verifyEmail'])->name('admin-users.verify-email');
+    Route::delete('admin-users/{user}', [AdminUserController::class, 'destroy'])->name('admin-users.destroy');
+
     Route::get('admin-scholarships', [AdminScholarshipController::class, 'index'])->name('admin-scholarships.index');
     Route::get('admin-scholarships/create', [AdminScholarshipController::class, 'create'])->name('admin-scholarships.create');
     Route::post('admin-scholarships', [AdminScholarshipController::class, 'store'])->name('admin-scholarships.store');
@@ -94,16 +104,64 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::patch('admin-scholarships/{scholarship}', [AdminScholarshipController::class, 'update'])->name('admin-scholarships.update');
     Route::delete('admin-scholarships/{scholarship}', [AdminScholarshipController::class, 'destroy'])->name('admin-scholarships.destroy');
     Route::post('admin-scholarships/{scholarship}/approve', [AdminScholarshipController::class, 'approve'])->name('admin-scholarships.approve');
+    Route::post('admin-scholarships/{scholarship}/reject', [AdminScholarshipController::class, 'reject'])->name('admin-scholarships.reject');
+    Route::post('admin-scholarships/{scholarship}/archive', [AdminScholarshipController::class, 'archive'])->name('admin-scholarships.archive');
+    Route::post('admin-scholarships/{scholarship}/feature', [AdminScholarshipController::class, 'toggleFeature'])->name('admin-scholarships.feature');
+    Route::post('admin-scholarships/{scholarship}/restore', [AdminScholarshipController::class, 'restore'])->name('admin-scholarships.restore');
+
     Route::get('admin-mentors', [AdminMentorController::class, 'index'])->name('admin-mentors.index');
+    Route::get('admin-mentors/{mentorProfile}', [AdminMentorController::class, 'show'])->name('admin-mentors.show');
+    Route::post('admin-mentors/{mentorProfile}/feature', [AdminMentorController::class, 'toggleFeature'])->name('admin-mentors.feature');
     Route::post('admin-mentors/{mentorProfile}/verify', [AdminMentorVerificationController::class, 'verify'])->name('admin-mentors.verify');
     Route::post('admin-mentors/{mentorProfile}/reject', [AdminMentorVerificationController::class, 'reject'])->name('admin-mentors.reject');
+
     Route::get('admin-applications', [AdminApplicationController::class, 'index'])->name('admin-applications.index');
+    Route::get('admin-applications/{application}', [AdminApplicationController::class, 'show'])->name('admin-applications.show');
+    Route::patch('admin-applications/{application}/status', [AdminApplicationController::class, 'updateStatus'])->name('admin-applications.status');
+
     Route::get('admin-moderation', [AdminModerationController::class, 'index'])->name('admin-moderation.index');
     Route::post('admin-moderation/{contentReport}/resolve', [AdminModerationController::class, 'resolve'])->name('admin-moderation.resolve');
     Route::post('admin-moderation/{contentReport}/dismiss', [AdminModerationController::class, 'dismiss'])->name('admin-moderation.dismiss');
+    Route::post('admin-moderation/{contentReport}/reopen', [AdminModerationController::class, 'reopen'])->name('admin-moderation.reopen');
+
     Route::get('admin-reports', [AdminReportController::class, 'index'])->name('admin-reports.index');
     Route::post('admin-reports/export', [AdminReportController::class, 'export'])->name('admin-reports.export');
     Route::get('admin-reports/exports/{reportExport}/download', [AdminReportController::class, 'download'])->name('admin-reports.exports.download');
+    Route::post('admin-reports/exports/{reportExport}/retry', [AdminReportController::class, 'retry'])->name('admin-reports.exports.retry');
+    Route::delete('admin-reports/exports/{reportExport}', [AdminReportController::class, 'destroy'])->name('admin-reports.exports.destroy');
+
+    Route::get('admin-reference-data', [AdminReferenceDataController::class, 'index'])->name('admin-reference-data.index');
+    Route::post('admin-reference-data/{type}', [AdminReferenceDataController::class, 'store'])
+        ->whereIn('type', ['countries', 'study-levels', 'fields', 'expertise-tags'])
+        ->name('admin-reference-data.store');
+    Route::patch('admin-reference-data/{type}/{id}', [AdminReferenceDataController::class, 'update'])
+        ->whereIn('type', ['countries', 'study-levels', 'fields', 'expertise-tags'])
+        ->whereNumber('id')
+        ->name('admin-reference-data.update');
+    Route::delete('admin-reference-data/{type}/{id}', [AdminReferenceDataController::class, 'destroy'])
+        ->whereIn('type', ['countries', 'study-levels', 'fields', 'expertise-tags'])
+        ->whereNumber('id')
+        ->name('admin-reference-data.destroy');
+
+    Route::get('admin-content', [AdminContentController::class, 'index'])->name('admin-content.index');
+    Route::post('admin-content/{type}', [AdminContentController::class, 'store'])
+        ->whereIn('type', ['testimonials', 'impact-stats', 'content-blocks', 'builder-templates'])
+        ->name('admin-content.store');
+    Route::patch('admin-content/{type}/{id}', [AdminContentController::class, 'update'])
+        ->whereIn('type', ['testimonials', 'impact-stats', 'content-blocks', 'builder-templates'])
+        ->whereNumber('id')
+        ->name('admin-content.update');
+    Route::delete('admin-content/{type}/{id}', [AdminContentController::class, 'destroy'])
+        ->whereIn('type', ['testimonials', 'impact-stats', 'content-blocks', 'builder-templates'])
+        ->whereNumber('id')
+        ->name('admin-content.destroy');
+    Route::post('admin-content/{type}/{id}/toggle', [AdminContentController::class, 'toggle'])
+        ->whereIn('type', ['testimonials', 'impact-stats', 'content-blocks', 'builder-templates'])
+        ->whereNumber('id')
+        ->name('admin-content.toggle');
+
+    Route::get('admin-activity', [AdminActivityController::class, 'index'])->name('admin-activity.index');
+
     Route::get('admin-settings', [AdminSettingController::class, 'edit'])->name('admin-settings.edit');
     Route::patch('admin-settings', [AdminSettingController::class, 'update'])->name('admin-settings.update');
 });
