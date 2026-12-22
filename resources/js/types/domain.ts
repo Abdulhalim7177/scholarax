@@ -14,6 +14,7 @@ export type ScholarshipStatus =
 export type ScholarshipOption = {
     value: string;
     label: string;
+    region?: string;
 };
 
 export type ScholarshipSummary = {

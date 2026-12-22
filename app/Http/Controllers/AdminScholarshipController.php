@@ -463,6 +463,7 @@ class AdminScholarshipController extends Controller
                 ->map(fn (Country $country) => [
                     'value' => (string) $country->id,
                     'label' => $country->name,
+                    'region' => $country->region ?? 'Other',
                 ])
                 ->all(),
             'levels' => StudyLevel::query()

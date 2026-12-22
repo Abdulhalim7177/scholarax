@@ -19,8 +19,8 @@ export default function Register({ passwordRules }: Props) {
         <>
             <Head title="Register" />
 
-            <div className="flex min-h-screen items-center justify-center bg-scholarly-blue-white px-4 py-12 sm:px-6 lg:px-8">
-                <div className="w-full max-w-md space-y-8">
+            <div className="flex min-h-svh items-center justify-center bg-scholarly-blue-white px-4 py-8 text-scholarly-navy sm:px-6 sm:py-12">
+                <div className="w-full max-w-md rounded-2xl border border-scholarly-border bg-white p-6 shadow-xl shadow-scholarly-navy/5 sm:p-8">
                     <div className="text-center">
                         <div className="flex justify-center">
                             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-scholarly-blue text-white shadow-lg">
@@ -30,12 +30,12 @@ export default function Register({ passwordRules }: Props) {
                         <h2 className="mt-6 text-2xl font-bold tracking-tight text-scholarly-navy">
                             Create an account
                         </h2>
-                        <p className="mt-2 text-sm text-muted-foreground">
+                        <p className="mt-2 text-sm text-scholarly-slate">
                             Join Scholarly to find scholarships and mentors
                         </p>
                     </div>
 
-                    <div className="mt-8 space-y-1">
+                    <div className="mt-8 space-y-6">
                         <Form
                             {...store.form()}
                             resetOnSuccess={[
@@ -43,12 +43,17 @@ export default function Register({ passwordRules }: Props) {
                                 'password_confirmation',
                             ]}
                             disableWhileProcessing
-                            className="space-y-6"
+                            className="space-y-5"
                         >
                             {({ processing, errors }) => (
                                 <>
                                     <div className="grid gap-2">
-                                        <Label htmlFor="name">Full name</Label>
+                                        <Label
+                                            htmlFor="name"
+                                            className="text-scholarly-navy"
+                                        >
+                                            Full name
+                                        </Label>
                                         <Input
                                             id="name"
                                             type="text"
@@ -58,6 +63,7 @@ export default function Register({ passwordRules }: Props) {
                                             autoComplete="name"
                                             name="name"
                                             placeholder="Jane Doe"
+                                            className="bg-white text-scholarly-navy placeholder:text-scholarly-slate-light"
                                         />
                                         <InputError
                                             message={errors.name}
@@ -66,7 +72,10 @@ export default function Register({ passwordRules }: Props) {
                                     </div>
 
                                     <div className="grid gap-2">
-                                        <Label htmlFor="email">
+                                        <Label
+                                            htmlFor="email"
+                                            className="text-scholarly-navy"
+                                        >
                                             Email address
                                         </Label>
                                         <Input
@@ -77,12 +86,16 @@ export default function Register({ passwordRules }: Props) {
                                             autoComplete="email"
                                             name="email"
                                             placeholder="email@example.com"
+                                            className="bg-white text-scholarly-navy placeholder:text-scholarly-slate-light"
                                         />
                                         <InputError message={errors.email} />
                                     </div>
 
                                     <div className="grid gap-2">
-                                        <Label htmlFor="password">
+                                        <Label
+                                            htmlFor="password"
+                                            className="text-scholarly-navy"
+                                        >
                                             Password
                                         </Label>
                                         <PasswordInput
@@ -93,12 +106,16 @@ export default function Register({ passwordRules }: Props) {
                                             name="password"
                                             placeholder="••••••••"
                                             passwordrules={passwordRules}
+                                            className="bg-white text-scholarly-navy placeholder:text-scholarly-slate-light"
                                         />
                                         <InputError message={errors.password} />
                                     </div>
 
                                     <div className="grid gap-2">
-                                        <Label htmlFor="password_confirmation">
+                                        <Label
+                                            htmlFor="password_confirmation"
+                                            className="text-scholarly-navy"
+                                        >
                                             Confirm password
                                         </Label>
                                         <PasswordInput
@@ -109,6 +126,7 @@ export default function Register({ passwordRules }: Props) {
                                             name="password_confirmation"
                                             placeholder="••••••••"
                                             passwordrules={passwordRules}
+                                            className="bg-white text-scholarly-navy placeholder:text-scholarly-slate-light"
                                         />
                                         <InputError
                                             message={
@@ -131,7 +149,7 @@ export default function Register({ passwordRules }: Props) {
                             )}
                         </Form>
 
-                        <div className="text-center text-sm text-muted-foreground">
+                        <div className="text-center text-sm text-scholarly-slate">
                             Already have an account?{' '}
                             <TextLink
                                 href={login.url()}
