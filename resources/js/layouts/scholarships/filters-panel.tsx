@@ -37,8 +37,8 @@ export default function FiltersPanel({
         <aside
             className={
                 mobile
-                    ? 'rounded-2xl border border-scholarly-border bg-white p-5'
-                    : 'sticky top-6 rounded-2xl border border-scholarly-border bg-white p-5'
+                    ? 'rounded-2xl border border-scholarly-border bg-scholarly-surface p-5'
+                    : 'sticky top-20 rounded-2xl border border-scholarly-border bg-scholarly-surface p-5'
             }
         >
             <div className="flex items-center justify-between">
@@ -62,7 +62,7 @@ export default function FiltersPanel({
 
             <div className="mt-6 space-y-5">
                 <label className="block">
-                    <span className="mb-2 block text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                    <span className="mb-2 block text-xs font-bold text-scholarly-slate">
                         Destination
                     </span>
                     <select
@@ -80,7 +80,7 @@ export default function FiltersPanel({
                     </select>
                 </label>
                 <label className="block">
-                    <span className="mb-2 block text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                    <span className="mb-2 block text-xs font-bold text-scholarly-slate">
                         Study level
                     </span>
                     <select
@@ -96,7 +96,7 @@ export default function FiltersPanel({
                     </select>
                 </label>
                 <label className="block">
-                    <span className="mb-2 block text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                    <span className="mb-2 block text-xs font-bold text-scholarly-slate">
                         Field of study
                     </span>
                     <select
@@ -117,7 +117,7 @@ export default function FiltersPanel({
                     className="flex w-full items-center gap-3 text-left text-sm text-scholarly-navy"
                 >
                     <span
-                        className={`flex size-5 items-center justify-center rounded-md border transition ${fundingOnly ? 'border-scholarly-blue bg-scholarly-blue text-white' : 'border-scholarly-border bg-white'}`}
+                        className={`flex size-5 items-center justify-center rounded-md border transition ${fundingOnly ? 'border-scholarly-blue bg-scholarly-blue text-white' : 'border-scholarly-border bg-scholarly-surface'}`}
                     >
                         {fundingOnly && <Check className="size-3.5" />}
                     </span>

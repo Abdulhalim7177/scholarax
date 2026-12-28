@@ -206,6 +206,29 @@ class Scholarship extends Model
     }
 
     /**
+     * Scope a query to live scholarships whose deadline day has not passed.
+     *
+     * @param  Builder<Scholarship>  $query
+     */
+    public function scopeOpen(Builder $query): void
+    {
+        $query
+            ->where('status', ScholarshipStatus::Live)
+            ->where(fn (Builder $query) => $query
+                ->whereNull('deadline_at')
+                ->orWhere('deadline_at', '>=', now()->startOfDay()));
+    }
+
+    /**
+     * Determine whether the scholarship still accepts applications.
+     */
+    public function isOpen(): bool
+    {
+        return $this->isLive()
+            && ($this->deadline_at === null || $this->deadline_at->greaterThanOrEqualTo(now()->startOfDay()));
+    }
+
+    /**
      * Determine whether the scholarship is live.
      */
     public function isLive(): bool

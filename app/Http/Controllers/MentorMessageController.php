@@ -8,6 +8,7 @@ use App\Models\Mentorship;
 use App\Support\MentorWorkspaceData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -47,6 +48,12 @@ class MentorMessageController extends Controller
             ->findOrFail((int) $data['mentorship_id']);
 
         abort_unless($mentorship->isMentoredBy($request->user()), 403);
+
+        if (! $mentorship->status->allowsMessages()) {
+            throw ValidationException::withMessages([
+                'body' => __('This mentorship has ended, so new messages cannot be sent.'),
+            ]);
+        }
 
         $mentorship->messages()->create([
             'sender_id' => $request->user()->id,

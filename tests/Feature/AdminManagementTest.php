@@ -18,6 +18,7 @@ use App\Models\ImpactStat;
 use App\Models\MentorProfile;
 use App\Models\ReportExport;
 use App\Models\Scholarship;
+use App\Models\StudyLevel;
 use App\Models\Testimonial;
 use App\Models\User;
 use App\Support\PlatformSettings;
@@ -340,7 +341,7 @@ test('admins can manage reference data records', function () {
         ])
         ->assertRedirect();
 
-    $level = \App\Models\StudyLevel::query()->where('name', 'Postgraduate Diploma')->firstOrFail();
+    $level = StudyLevel::query()->where('name', 'Postgraduate Diploma')->firstOrFail();
 
     expect($level->slug)->toBe('postgraduate-diploma');
 
@@ -351,7 +352,7 @@ test('admins can manage reference data records', function () {
         ->delete(route('admin-reference-data.destroy', ['type' => 'study-levels', 'id' => $level->id]))
         ->assertRedirect();
 
-    expect(\App\Models\StudyLevel::query()->find($level->id))->not->toBeNull();
+    expect(StudyLevel::query()->find($level->id))->not->toBeNull();
 
     $this->actingAs($admin)
         ->delete(route('admin-reference-data.destroy', ['type' => 'countries', 'id' => $country->id]))

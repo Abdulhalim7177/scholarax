@@ -27,6 +27,10 @@ class MentorProfilePolicy
             return true;
         }
 
+        if (! $profile->user->isActive()) {
+            return false;
+        }
+
         if (PlatformSettings::enabled('require_mentor_verification')) {
             return $profile->verification_status->isVerified();
         }

@@ -8,7 +8,7 @@ export default function BuilderPreview({ document }: BuilderPreviewProps) {
         <>
             <Head title={`Preview: ${document.title}`} />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-3xl space-y-7">
+                <div className="mx-auto max-w-3xl space-y-6">
                     <header className="flex flex-col gap-4 border-b border-scholarly-border pb-6 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <Link
@@ -17,10 +17,10 @@ export default function BuilderPreview({ document }: BuilderPreviewProps) {
                             >
                                 <ArrowLeft className="size-4" /> Back to builder
                             </Link>
-                            <p className="mt-4 text-xs font-bold tracking-[0.14em] text-scholarly-blue uppercase">
+                            <p className="mt-4 text-xs font-bold text-scholarly-blue">
                                 {document.typeLabel} preview
                             </p>
-                            <h1 className="mt-2 font-display text-4xl tracking-[-0.03em]">
+                            <h1 className="mt-2 font-display text-3xl leading-tight tracking-[-0.02em] sm:text-4xl">
                                 {document.title}
                             </h1>
                         </div>
@@ -33,7 +33,7 @@ export default function BuilderPreview({ document }: BuilderPreviewProps) {
                             </p>
                         </div>
                     </header>
-                    <article className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm sm:p-10">
+                    <article className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6 sm:p-10">
                         {document.headline !== null &&
                             document.headline.trim() !== '' && (
                                 <p className="text-lg font-bold text-scholarly-navy">
@@ -49,7 +49,7 @@ export default function BuilderPreview({ document }: BuilderPreviewProps) {
                         <div className="mt-8 space-y-8">
                             {document.sections.map((section) => (
                                 <section key={section.id}>
-                                    <h2 className="flex items-center gap-2 text-sm font-bold tracking-[0.12em] text-scholarly-blue uppercase">
+                                    <h2 className="flex items-center gap-2 text-sm font-bold text-scholarly-blue">
                                         <FileText className="size-4" />
                                         {section.title}
                                     </h2>

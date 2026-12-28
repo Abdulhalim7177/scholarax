@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\UserRole;
 use App\Models\CvSopDocument;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 
 class CvSopDocumentPolicy
 {
@@ -21,7 +22,11 @@ class CvSopDocumentPolicy
      */
     public function view(User $user, CvSopDocument $document): bool
     {
-        return $document->isOwnedBy($user) || $user->role === UserRole::Admin;
+        return $document->isOwnedBy($user)
+            || $user->role === UserRole::Admin
+            || $document->applicationDocuments()
+                ->whereHas('reviews', fn (Builder $query) => $query->where('mentor_id', $user->id))
+                ->exists();
     }
 
     /**

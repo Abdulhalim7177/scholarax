@@ -13,7 +13,7 @@ export default function VerificationBanner({ verification }: Props) {
                     <p className="text-sm font-bold text-scholarly-teal-dark">
                         {verification.label}
                     </p>
-                    <p className="mt-0.5 text-xs text-scholarly-teal-dark/80">
+                    <p className="mt-0.5 text-xs text-scholarly-teal-dark">
                         Your profile is visible in the public mentor directory.
                     </p>
                 </div>
@@ -46,11 +46,16 @@ export default function VerificationBanner({ verification }: Props) {
                 >
                     {verification.label}
                 </p>
+                {verification.note && (
+                    <p className="mt-1 text-sm text-scholarly-coral-dark">
+                        “{verification.note}”
+                    </p>
+                )}
                 <p
                     className={`mt-0.5 text-xs ${
                         rejected
-                            ? 'text-scholarly-coral-dark/80'
-                            : 'text-scholarly-gold-dark/80'
+                            ? 'text-scholarly-coral-dark'
+                            : 'text-scholarly-gold-dark'
                     }`}
                 >
                     {rejected

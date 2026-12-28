@@ -8,9 +8,11 @@ use App\Models\ContentBlock;
 use App\Models\Country;
 use App\Models\ImpactStat;
 use App\Models\Scholarship;
+use App\Models\StudyLevel;
 use App\Models\Testimonial;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 
 final class HomeData
 {
@@ -21,7 +23,7 @@ final class HomeData
      */
     public static function page(): array
     {
-        $scholarshipCount = Scholarship::query()->live()->count();
+        $scholarshipCount = Scholarship::query()->open()->count();
         $countryCount = Country::query()->where('is_active', true)->count();
         $studentCount = User::query()
             ->where('role', UserRole::Student->value)
@@ -30,6 +32,7 @@ final class HomeData
         return [
             'featuredScholarships' => self::featuredScholarships(),
             'scholarshipCount' => $scholarshipCount,
+            'searchOptions' => self::searchOptions(),
             'countryCount' => $countryCount,
             'studentCount' => $studentCount,
             'featuredMentor' => MentorData::featured(),
@@ -49,17 +52,19 @@ final class HomeData
     public static function featuredScholarships(): array
     {
         $featured = Scholarship::query()
-            ->live()
+            ->open()
             ->featured()
             ->with(['hostCountry', 'studyLevels', 'fieldsOfStudy'])
+            ->orderByRaw('deadline_at is null')
             ->orderBy('deadline_at')
             ->limit(3)
             ->get();
 
         if ($featured->isEmpty()) {
             $featured = Scholarship::query()
-                ->live()
+                ->open()
                 ->with(['hostCountry', 'studyLevels', 'fieldsOfStudy'])
+                ->orderByRaw('deadline_at is null')
                 ->orderBy('deadline_at')
                 ->limit(3)
                 ->get();
@@ -83,7 +88,7 @@ final class HomeData
     ): array {
         $studentCount ??= User::query()->where('role', UserRole::Student->value)->count();
         $countryCount ??= Country::query()->where('is_active', true)->count();
-        $scholarshipCount ??= Scholarship::query()->live()->count();
+        $scholarshipCount ??= Scholarship::query()->open()->count();
 
         return ImpactStat::query()
             ->published()
@@ -196,9 +201,8 @@ final class HomeData
     public static function nextDeadline(): ?array
     {
         $scholarship = Scholarship::query()
-            ->live()
+            ->open()
             ->whereNotNull('deadline_at')
-            ->where('deadline_at', '>=', CarbonImmutable::now())
             ->orderBy('deadline_at')
             ->first();
 
@@ -219,6 +223,32 @@ final class HomeData
             'monthLabel' => $deadline->format('F Y'),
             'day' => $deadline->day,
             'daysLeft' => $daysLeft,
+        ];
+    }
+
+    /**
+     * List only the filters that lead to at least one open scholarship.
+     *
+     * @return array{countries: array<int, array{value: string, label: string}>, levels: array<int, array{value: string, label: string}>}
+     */
+    private static function searchOptions(): array
+    {
+        return [
+            'countries' => Country::query()
+                ->where('is_active', true)
+                ->whereIn('id', Scholarship::query()->open()->select('host_country_id'))
+                ->orderBy('name')
+                ->get()
+                ->map(fn (Country $country) => ['value' => (string) $country->id, 'label' => $country->name])
+                ->values()
+                ->all(),
+            'levels' => StudyLevel::query()
+                ->whereHas('scholarships', fn (Builder $query) => $query->open())
+                ->orderBy('sort_order')
+                ->get()
+                ->map(fn (StudyLevel $level) => ['value' => $level->slug, 'label' => $level->name])
+                ->values()
+                ->all(),
         ];
     }
 }

@@ -29,4 +29,12 @@ enum MentorshipStatus: string
     {
         return $this === self::Active;
     }
+
+    /**
+     * Determine whether both sides can still message each other.
+     */
+    public function allowsMessages(): bool
+    {
+        return in_array($this, [self::Active, self::Paused], true);
+    }
 }

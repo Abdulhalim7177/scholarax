@@ -1,17 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
-import {
-    ArrowRight,
-    Clock3,
-    Search,
-    ShieldCheck,
-    Star,
-    UserCheck,
-} from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { Clock3, Search, ShieldCheck, Star, UserCheck } from 'lucide-react';
 
+import { useSearchFilters } from '@/hooks/use-search-filters';
 import Pagination from '@/layouts/scholarships/pagination';
 import { adminToneClasses } from '@/lib/admin-tones';
 import type { AdminMentorRow, AdminMentorsProps } from '@/types/domain';
+import PageHeader from '@/components/page-header';
+import StatStrip, { Stat } from '@/components/stat-strip';
 
 const statusClasses: Record<string, string> = {
     verified: 'bg-scholarly-teal-soft text-scholarly-teal-dark',
@@ -25,39 +20,10 @@ export default function AdminMentors({
     statuses,
     stats,
 }: AdminMentorsProps) {
-    const [query, setQuery] = useState(filters.q);
-
-    useEffect(() => {
-        setQuery(filters.q);
-    }, [filters.q]);
-
-    const applyFilters = useCallback(
-        (next: Partial<typeof filters>) => {
-            const merged = { ...filters, ...next };
-
-            router.get(
-                '/admin-mentors',
-                {
-                    q: merged.q || undefined,
-                    status: merged.status || undefined,
-                },
-                { preserveState: true, preserveScroll: true, replace: true },
-            );
-        },
-        [filters],
+    const { query, setQuery, applyFilters } = useSearchFilters(
+        '/admin-mentors',
+        filters,
     );
-
-    useEffect(() => {
-        if (query === filters.q) {
-            return;
-        }
-
-        const timer = window.setTimeout(() => {
-            applyFilters({ q: query });
-        }, 350);
-
-        return () => window.clearTimeout(timer);
-    }, [applyFilters, filters.q, query]);
 
     const verify = (mentor: AdminMentorRow) => {
         router.post(
@@ -87,69 +53,44 @@ export default function AdminMentors({
         <>
             <Head title="Mentors" />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-7xl space-y-7">
-                    <header className="flex flex-col gap-5 border-b border-scholarly-border pb-6 lg:flex-row lg:items-end lg:justify-between">
-                        <div>
-                            <p className="text-sm font-semibold text-scholarly-blue">
-                                People giving guidance
-                            </p>
-                            <h1 className="mt-2 font-display text-4xl tracking-[-0.03em] sm:text-5xl">
-                                Mentors
-                            </h1>
-                            <p className="mt-3 text-sm leading-6 text-scholarly-slate">
-                                Verify expertise, support quality, and help
-                                learners find the right person.
-                            </p>
-                        </div>
+                <div className="mx-auto max-w-7xl space-y-6">
+                    <PageHeader
+                        title="Mentors"
+                        description="Verify expertise, support quality, and help learners find the right person."
+                    >
                         <Link
                             href="/admin-mentors?status=pending"
-                            className="inline-flex h-11 items-center gap-2 self-start rounded-xl bg-scholarly-blue px-4 text-sm font-bold text-white hover:bg-scholarly-blue-dark lg:self-auto"
+                            className="inline-flex h-11 items-center gap-2 self-start rounded-xl bg-scholarly-blue px-4 text-sm font-bold whitespace-nowrap text-white hover:bg-scholarly-blue-dark lg:self-auto"
                         >
                             <ShieldCheck className="size-4" /> Verification
                             queue
                         </Link>
-                    </header>
-                    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <UserCheck className="size-5 text-scholarly-teal" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.verified.toLocaleString()}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Verified mentors
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <Clock3 className="size-5 text-scholarly-gold-dark" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.pending.toLocaleString()}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Awaiting verification
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <Star className="size-5 text-scholarly-blue" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.featured.toLocaleString()}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Featured mentors
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <Star className="size-5 fill-scholarly-gold text-scholarly-gold" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.averageRating}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Average mentor rating
-                            </p>
-                        </div>
-                    </section>
-                    <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
-                        <div className="flex flex-col gap-3 border-b border-scholarly-border pb-5 md:flex-row md:items-center md:justify-between">
-                            <div className="flex gap-1 overflow-x-auto rounded-xl bg-scholarly-blue-white p-1">
+                    </PageHeader>
+                    <StatStrip>
+                        <Stat
+                            icon={UserCheck}
+                            label="Verified mentors"
+                            value={stats.verified.toLocaleString()}
+                        />
+                        <Stat
+                            icon={Clock3}
+                            label="Awaiting verification"
+                            value={stats.pending.toLocaleString()}
+                        />
+                        <Stat
+                            icon={Star}
+                            label="Featured mentors"
+                            value={stats.featured.toLocaleString()}
+                        />
+                        <Stat
+                            icon={Star}
+                            label="Average mentor rating"
+                            value={stats.averageRating}
+                        />
+                    </StatStrip>
+                    <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-scholarly-border pb-5">
+                            <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-scholarly-blue-white p-1">
                                 {statuses.map((option) => (
                                     <button
                                         key={option.value || 'all'}
@@ -159,13 +100,13 @@ export default function AdminMentors({
                                                 status: option.value,
                                             })
                                         }
-                                        className={`rounded-lg px-3 py-2 text-xs font-bold whitespace-nowrap ${filters.status === option.value ? 'bg-scholarly-blue text-white' : 'text-scholarly-slate'}`}
+                                        className={`rounded-lg px-3 py-2 text-xs font-bold whitespace-nowrap ${filters.status === option.value ? 'bg-scholarly-surface text-scholarly-navy shadow-sm' : 'text-scholarly-slate hover:text-scholarly-navy'}`}
                                     >
                                         {option.label}
                                     </button>
                                 ))}
                             </div>
-                            <label className="relative block md:w-72">
+                            <label className="relative block w-full sm:w-64">
                                 <span className="sr-only">Search mentors</span>
                                 <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-scholarly-slate-light" />
                                 <input
@@ -182,18 +123,18 @@ export default function AdminMentors({
                             {mentors.data.map((mentor) => (
                                 <div
                                     key={mentor.id}
-                                    className="flex flex-col gap-4 py-4 first:pt-0 sm:flex-row sm:items-center"
+                                    className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 py-4 first:pt-0 xl:grid-cols-[auto_minmax(0,1fr)_8rem_9.5rem_auto]"
                                 >
                                     <span
                                         className={`flex size-11 shrink-0 items-center justify-center rounded-xl text-xs font-bold ${adminToneClasses[mentor.tone]}`}
                                     >
                                         {mentor.initials}
                                     </span>
-                                    <div className="min-w-0 flex-1">
-                                        <p className="flex items-center gap-2 font-bold">
+                                    <div className="min-w-0">
+                                        <p className="flex flex-wrap items-center gap-2 font-bold">
                                             {mentor.name}
                                             {mentor.isFeatured && (
-                                                <span className="inline-flex items-center gap-1 rounded-full bg-scholarly-gold-soft px-2 py-0.5 text-[10px] font-bold text-scholarly-gold-dark">
+                                                <span className="inline-flex w-fit shrink-0 items-center gap-1 rounded-full bg-scholarly-gold-soft px-2 py-0.5 text-xs font-bold whitespace-nowrap text-scholarly-gold-dark">
                                                     <Star className="size-2.5 fill-current" />
                                                     Featured
                                                 </span>
@@ -213,7 +154,7 @@ export default function AdminMentors({
                                             </p>
                                         )}
                                     </div>
-                                    <div className="text-left sm:text-right">
+                                    <div className="col-start-2 xl:col-start-auto">
                                         <p className="text-xs font-bold">
                                             {mentor.rating === null
                                                 ? 'Not rated yet'
@@ -224,11 +165,11 @@ export default function AdminMentors({
                                         </p>
                                     </div>
                                     <span
-                                        className={`rounded-full px-2.5 py-1 text-xs font-bold ${statusClasses[mentor.status] ?? 'bg-scholarly-blue-soft text-scholarly-blue'}`}
+                                        className={`col-start-2 w-fit rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap xl:col-start-auto ${statusClasses[mentor.status] ?? 'bg-scholarly-blue-soft text-scholarly-blue'}`}
                                     >
                                         {mentor.statusLabel}
                                     </span>
-                                    <div className="flex items-center gap-3">
+                                    <div className="col-start-2 flex flex-wrap items-center gap-3 xl:col-start-auto xl:w-56 xl:justify-end">
                                         <button
                                             type="button"
                                             onClick={() =>
@@ -262,8 +203,7 @@ export default function AdminMentors({
                                             href={`/admin-mentors/${mentor.id}`}
                                             className="inline-flex items-center gap-1 text-xs font-bold text-scholarly-blue"
                                         >
-                                            Manage{' '}
-                                            <ArrowRight className="size-3.5" />
+                                            Manage
                                         </Link>
                                     </div>
                                 </div>

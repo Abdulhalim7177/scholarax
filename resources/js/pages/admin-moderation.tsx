@@ -7,11 +7,14 @@ import {
     ShieldCheck,
     XCircle,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 
+import { useSearchFilters } from '@/hooks/use-search-filters';
 import Pagination from '@/layouts/scholarships/pagination';
 import { relativeTime } from '@/lib/format';
 import type { AdminModerationProps } from '@/types/domain';
+import PageHeader from '@/components/page-header';
+import StatStrip, { Stat } from '@/components/stat-strip';
 
 const statusClasses: Record<string, string> = {
     open: 'bg-scholarly-coral-soft text-scholarly-coral-dark',
@@ -26,43 +29,14 @@ export default function AdminModeration({
     actions,
     stats,
 }: AdminModerationProps) {
-    const [query, setQuery] = useState(filters.q);
+    const { query, setQuery, applyFilters } = useSearchFilters(
+        '/admin-moderation',
+        filters,
+    );
     const [notes, setNotes] = useState<Record<number, string>>({});
     const [actionsByReport, setActionsByReport] = useState<
         Record<number, string>
     >({});
-
-    useEffect(() => {
-        setQuery(filters.q);
-    }, [filters.q]);
-
-    const applyFilters = useCallback(
-        (next: Partial<typeof filters>) => {
-            const merged = { ...filters, ...next };
-
-            router.get(
-                '/admin-moderation',
-                {
-                    q: merged.q || undefined,
-                    status: merged.status || undefined,
-                },
-                { preserveState: true, preserveScroll: true, replace: true },
-            );
-        },
-        [filters],
-    );
-
-    useEffect(() => {
-        if (query === filters.q) {
-            return;
-        }
-
-        const timer = window.setTimeout(() => {
-            applyFilters({ q: query });
-        }, 350);
-
-        return () => window.clearTimeout(timer);
-    }, [applyFilters, filters.q, query]);
 
     const resolve = (id: number) => {
         router.post(
@@ -95,51 +69,31 @@ export default function AdminModeration({
         <>
             <Head title="Moderation" />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-7xl space-y-7">
-                    <header>
-                        <p className="text-sm font-semibold text-scholarly-blue">
-                            Trust and safety
-                        </p>
-                        <h1 className="mt-2 font-display text-4xl tracking-[-0.03em] sm:text-5xl">
-                            Moderation
-                        </h1>
-                        <p className="mt-3 max-w-2xl text-sm leading-6 text-scholarly-slate">
-                            Review what the community has reported and keep
-                            Scholarly a safe place to learn.
-                        </p>
-                    </header>
-                    <section className="grid gap-4 sm:grid-cols-3">
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <Flag className="size-5 text-scholarly-coral-dark" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.open.toLocaleString()}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Open reports
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <ShieldCheck className="size-5 text-scholarly-teal" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.resolvedThisWeek.toLocaleString()}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Resolved this week
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <XCircle className="size-5 text-scholarly-slate" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.dismissed.toLocaleString()}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Dismissed
-                            </p>
-                        </div>
-                    </section>
-                    <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
-                        <div className="flex flex-col gap-3 border-b border-scholarly-border pb-5 md:flex-row md:items-center md:justify-between">
-                            <div className="flex gap-1 overflow-x-auto rounded-xl bg-scholarly-blue-white p-1">
+                <div className="mx-auto max-w-7xl space-y-6">
+                    <PageHeader
+                        title="Moderation"
+                        description="Review what the community has reported and keep Scholarly a safe place to learn."
+                    />
+                    <StatStrip>
+                        <Stat
+                            icon={Flag}
+                            label="Open reports"
+                            value={stats.open.toLocaleString()}
+                        />
+                        <Stat
+                            icon={ShieldCheck}
+                            label="Resolved this week"
+                            value={stats.resolvedThisWeek.toLocaleString()}
+                        />
+                        <Stat
+                            icon={XCircle}
+                            label="Dismissed"
+                            value={stats.dismissed.toLocaleString()}
+                        />
+                    </StatStrip>
+                    <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-scholarly-border pb-5">
+                            <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-scholarly-blue-white p-1">
                                 {statuses.map((option) => (
                                     <button
                                         key={option.value}
@@ -149,13 +103,13 @@ export default function AdminModeration({
                                                 status: option.value,
                                             })
                                         }
-                                        className={`rounded-lg px-3 py-2 text-xs font-bold whitespace-nowrap ${filters.status === option.value ? 'bg-scholarly-blue text-white' : 'text-scholarly-slate'}`}
+                                        className={`rounded-lg px-3 py-2 text-xs font-bold whitespace-nowrap ${filters.status === option.value ? 'bg-scholarly-surface text-scholarly-navy shadow-sm' : 'text-scholarly-slate hover:text-scholarly-navy'}`}
                                     >
                                         {option.label}
                                     </button>
                                 ))}
                             </div>
-                            <label className="relative block md:w-72">
+                            <label className="relative block w-full sm:w-64">
                                 <span className="sr-only">Search reports</span>
                                 <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-scholarly-slate-light" />
                                 <input
@@ -177,11 +131,11 @@ export default function AdminModeration({
                                     <div className="flex flex-col gap-4 lg:flex-row">
                                         <div className="min-w-0 flex-1">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <span className="rounded-full bg-scholarly-blue-soft px-2.5 py-1 text-[11px] font-bold text-scholarly-blue">
+                                                <span className="w-fit shrink-0 rounded-full bg-scholarly-blue-soft px-2.5 py-1 text-xs font-bold whitespace-nowrap text-scholarly-blue">
                                                     {report.targetType}
                                                 </span>
                                                 <span
-                                                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${statusClasses[report.status] ?? 'bg-scholarly-blue-soft text-scholarly-blue'}`}
+                                                    className={`w-fit shrink-0 rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap ${statusClasses[report.status] ?? 'bg-scholarly-blue-soft text-scholarly-blue'}`}
                                                 >
                                                     {report.statusLabel}
                                                 </span>
@@ -303,7 +257,7 @@ export default function AdminModeration({
                                                         onClick={() =>
                                                             resolve(report.id)
                                                         }
-                                                        className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-scholarly-blue px-3 text-xs font-bold text-white hover:bg-scholarly-blue-dark"
+                                                        className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-scholarly-blue px-3 text-xs font-bold whitespace-nowrap text-white hover:bg-scholarly-blue-dark"
                                                     >
                                                         <CheckCircle2 className="size-3.5" />
                                                         Resolve
@@ -313,7 +267,7 @@ export default function AdminModeration({
                                                         onClick={() =>
                                                             dismiss(report.id)
                                                         }
-                                                        className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-scholarly-border px-3 text-xs font-bold text-scholarly-slate hover:border-scholarly-blue hover:text-scholarly-blue"
+                                                        className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-scholarly-border px-3 text-xs font-bold whitespace-nowrap text-scholarly-slate hover:border-scholarly-blue hover:text-scholarly-blue"
                                                     >
                                                         <XCircle className="size-3.5" />
                                                         Dismiss
@@ -328,7 +282,7 @@ export default function AdminModeration({
                                                     onClick={() =>
                                                         reopen(report.id)
                                                     }
-                                                    className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-scholarly-border px-3 text-xs font-bold text-scholarly-slate hover:border-scholarly-blue hover:text-scholarly-blue"
+                                                    className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-scholarly-border px-3 text-xs font-bold whitespace-nowrap text-scholarly-slate hover:border-scholarly-blue hover:text-scholarly-blue"
                                                 >
                                                     <Flag className="size-3.5" />
                                                     Reopen report

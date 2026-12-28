@@ -67,4 +67,21 @@ return [
 
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | History Encryption
+    |--------------------------------------------------------------------------
+    |
+    | Encrypts page data kept in the browser's history, so that signing out
+    | really hides earlier pages from the back button. Browsers only allow
+    | this over HTTPS or on localhost.
+    |
+    */
+
+    'history' => [
+
+        'encrypt' => (bool) env('INERTIA_ENCRYPT_HISTORY', true),
+
+    ],
+
 ];

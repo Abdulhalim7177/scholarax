@@ -27,7 +27,7 @@ class SessionUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['required', Rule::enum(MentorSessionStatus::class)],
+            'status' => ['required', Rule::enum(MentorSessionStatus::class)->except([MentorSessionStatus::Requested])],
             'attendance_status' => ['nullable', Rule::enum(SessionAttendance::class)],
             'meeting_url' => ['nullable', 'url', 'max:2048'],
             'notes' => ['nullable', 'string', 'max:2000'],

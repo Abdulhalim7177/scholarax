@@ -17,3 +17,7 @@ Schedule::command('platform:prune-application-data')
 Schedule::command('platform:send-weekly-digest')
     ->weeklyOn(1, '08:00')
     ->description('Record the weekly platform digest for administrators');
+
+Schedule::command('platform:close-expired-scholarships')
+    ->dailyAt('00:05')
+    ->description('Close scholarships whose deadline has passed');

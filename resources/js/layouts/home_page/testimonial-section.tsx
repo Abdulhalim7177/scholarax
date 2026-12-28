@@ -20,18 +20,17 @@ export default function TestimonialSection({
     }
 
     return (
-        <section className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:px-10 lg:py-32">
+        <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-10 lg:py-24">
             <SectionIntro
                 align="center"
-                eyebrow="What learners say"
                 title="Stories from the Scholarly community."
                 body="Real learners sharing how discovery, guided tools, and mentorship moved their applications forward."
             />
-            <div className="mt-12 grid gap-5 md:grid-cols-3">
+            <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
                 {testimonials.map((testimonial) => (
                     <figure
                         key={testimonial.id}
-                        className="flex flex-col rounded-3xl border border-scholarly-border bg-white p-7"
+                        className="flex flex-col rounded-3xl border border-scholarly-border bg-scholarly-surface p-7"
                     >
                         <div className="flex size-11 items-center justify-center rounded-full bg-scholarly-blue-soft text-scholarly-blue">
                             <MessageCircle className="size-5" />

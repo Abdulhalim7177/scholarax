@@ -1,5 +1,3 @@
-import { ArrowRight } from 'lucide-react';
-
 import { relativeTime } from '@/lib/format';
 import type { ApplicationHistoryItem } from '@/types/domain';
 
@@ -9,8 +7,10 @@ type Props = {
 
 export default function ApplicationTimeline({ history }: Props) {
     return (
-        <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-bold">Status timeline</h2>
+        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
+            <h2 className="text-lg font-bold tracking-[-0.01em]">
+                Status timeline
+            </h2>
             <p className="mt-1 text-sm text-scholarly-slate">
                 Every status change on this application.
             </p>
@@ -33,7 +33,6 @@ export default function ApplicationTimeline({ history }: Props) {
                                         <span className="text-scholarly-slate">
                                             {entry.fromLabel}
                                         </span>
-                                        <ArrowRight className="size-3.5 text-scholarly-slate-light" />
                                     </>
                                 ) : null}
                                 <span>{entry.toLabel}</span>

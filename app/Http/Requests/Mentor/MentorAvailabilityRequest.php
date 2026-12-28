@@ -27,7 +27,7 @@ class MentorAvailabilityRequest extends FormRequest
             'weekday' => ['required', 'integer', 'between:1,7'],
             'start_time' => ['required', 'date_format:H:i'],
             'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
-            'timezone' => ['required', 'string', 'max:64'],
+            'timezone' => ['required', 'string', 'max:64', 'timezone:all'],
             'is_active' => ['boolean'],
         ];
     }

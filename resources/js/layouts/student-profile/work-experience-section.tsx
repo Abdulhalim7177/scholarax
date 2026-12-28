@@ -3,12 +3,12 @@ import { CheckCircle2, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 
+import { confirmAction } from '@/components/confirm-dialog';
 import type { WorkExperienceRecord } from '@/types/domain';
 
 const inputClass =
     'mt-1.5 h-11 w-full rounded-lg border border-scholarly-border bg-scholarly-blue-white px-3 text-sm text-scholarly-navy outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft';
-const labelClass =
-    'text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase';
+const labelClass = 'text-xs font-bold text-scholarly-slate';
 
 const emptyExperience = {
     organization: '',
@@ -39,11 +39,12 @@ function ExperienceRow({ experience }: { experience: WorkExperienceRecord }) {
         });
     };
 
-    const remove = () => {
+    const remove = async () => {
         if (
-            !window.confirm(
-                `Remove ${experience.role} at ${experience.organization}?`,
-            )
+            !(await confirmAction({
+                title: `Remove ${experience.role} at ${experience.organization}?`,
+                confirmLabel: 'Remove',
+            }))
         ) {
             return;
         }
@@ -57,9 +58,9 @@ function ExperienceRow({ experience }: { experience: WorkExperienceRecord }) {
         return (
             <form
                 onSubmit={submit}
-                className="rounded-xl border border-scholarly-blue bg-white p-4"
+                className="rounded-xl border border-scholarly-blue bg-scholarly-surface p-4"
             >
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <label className="block">
                         <span className={labelClass}>Organization</span>
                         <input
@@ -130,14 +131,14 @@ function ExperienceRow({ experience }: { experience: WorkExperienceRecord }) {
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="inline-flex h-10 items-center justify-center rounded-lg bg-scholarly-blue px-4 text-sm font-bold text-white disabled:opacity-50"
+                        className="inline-flex h-10 items-center justify-center rounded-lg bg-scholarly-blue px-4 text-sm font-bold whitespace-nowrap text-white disabled:opacity-50"
                     >
                         Save
                     </button>
                     <button
                         type="button"
                         onClick={() => setEditing(false)}
-                        className="inline-flex h-10 items-center justify-center rounded-lg border border-scholarly-border px-4 text-sm font-bold text-scholarly-slate"
+                        className="inline-flex h-10 items-center justify-center rounded-lg border border-scholarly-border px-4 text-sm font-bold whitespace-nowrap text-scholarly-slate"
                     >
                         Cancel
                     </button>
@@ -169,14 +170,15 @@ function ExperienceRow({ experience }: { experience: WorkExperienceRecord }) {
                 <button
                     type="button"
                     onClick={() => setEditing(true)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-scholarly-border px-3 text-xs font-bold text-scholarly-slate transition hover:border-scholarly-blue hover:text-scholarly-blue"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-scholarly-border px-3 text-xs font-bold whitespace-nowrap text-scholarly-slate transition hover:border-scholarly-blue hover:text-scholarly-blue"
                 >
                     <Pencil className="size-3.5" /> Edit
                 </button>
                 <button
                     type="button"
                     onClick={remove}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-scholarly-coral-dark/30 px-3 text-xs font-bold text-scholarly-coral-dark transition hover:bg-scholarly-coral-soft"
+                    aria-label={`Remove ${experience.role} at ${experience.organization}`}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-scholarly-coral-dark/30 px-3 text-xs font-bold whitespace-nowrap text-scholarly-coral-dark transition hover:bg-scholarly-coral-soft"
                 >
                     <Trash2 className="size-3.5" />
                 </button>
@@ -206,10 +208,12 @@ export default function WorkExperienceSection({
     };
 
     return (
-        <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
             <div className="flex items-center justify-between gap-3">
                 <div>
-                    <h2 className="text-xl font-bold">Work experience</h2>
+                    <h2 className="text-lg font-bold tracking-[-0.01em]">
+                        Work experience
+                    </h2>
                     <p className="mt-1 text-sm text-scholarly-slate">
                         Roles and projects that strengthen your application.
                     </p>
@@ -218,7 +222,7 @@ export default function WorkExperienceSection({
                     <button
                         type="button"
                         onClick={() => setAdding(true)}
-                        className="inline-flex h-10 items-center gap-2 rounded-lg bg-scholarly-navy px-4 text-sm font-bold text-white transition hover:bg-scholarly-navy/90"
+                        className="inline-flex h-10 items-center gap-2 rounded-lg bg-scholarly-navy px-4 text-sm font-bold whitespace-nowrap text-white transition hover:bg-scholarly-navy/90"
                     >
                         <Plus className="size-4" /> Add
                     </button>
@@ -244,7 +248,7 @@ export default function WorkExperienceSection({
                     onSubmit={submit}
                     className="mt-5 rounded-xl bg-scholarly-blue-white p-4"
                 >
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <label className="block">
                             <span className={labelClass}>Organization</span>
                             <input
@@ -337,7 +341,7 @@ export default function WorkExperienceSection({
                         <button
                             type="submit"
                             disabled={form.processing}
-                            className="inline-flex h-10 items-center gap-2 rounded-lg bg-scholarly-blue px-4 text-sm font-bold text-white disabled:opacity-50"
+                            className="inline-flex h-10 items-center gap-2 rounded-lg bg-scholarly-blue px-4 text-sm font-bold whitespace-nowrap text-white disabled:opacity-50"
                         >
                             <CheckCircle2 className="size-4" /> Save experience
                         </button>
@@ -347,7 +351,7 @@ export default function WorkExperienceSection({
                                 form.reset();
                                 setAdding(false);
                             }}
-                            className="inline-flex h-10 items-center justify-center rounded-lg border border-scholarly-border px-4 text-sm font-bold text-scholarly-slate"
+                            className="inline-flex h-10 items-center justify-center rounded-lg border border-scholarly-border px-4 text-sm font-bold whitespace-nowrap text-scholarly-slate"
                         >
                             Cancel
                         </button>

@@ -20,12 +20,13 @@ export default function ApplicationDetail({
     statuses,
     documentTypes,
     documentStatuses,
+    mentors,
 }: ApplicationShowProps) {
     const scholarship = application.scholarship;
 
     const form = useForm({
         status: application.status,
-        next_step: application.nextStep,
+        next_step: application.customNextStep ?? '',
         deadline_at: application.deadlineAt
             ? application.deadlineAt.slice(0, 10)
             : '',
@@ -56,7 +57,7 @@ export default function ApplicationDetail({
                         </Link>
                     </div>
 
-                    <header className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm sm:p-8">
+                    <header className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6 sm:p-8">
                         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
                             <div className="min-w-0">
                                 <p className="text-sm font-semibold text-scholarly-blue">
@@ -84,7 +85,7 @@ export default function ApplicationDetail({
                                 </div>
                             </div>
                             <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-                                <span className="rounded-full bg-scholarly-blue-soft px-3 py-1.5 text-xs font-bold text-scholarly-blue">
+                                <span className="w-fit shrink-0 rounded-full bg-scholarly-blue-soft px-3 py-1.5 text-xs font-bold whitespace-nowrap text-scholarly-blue">
                                     {application.statusLabel}
                                 </span>
                                 <span className="text-xs text-scholarly-slate">
@@ -113,7 +114,7 @@ export default function ApplicationDetail({
                                     {application.progress}% complete
                                 </span>
                             </div>
-                            <div className="mt-3 h-2 overflow-hidden rounded-full bg-white">
+                            <div className="mt-3 h-2 overflow-hidden rounded-full bg-scholarly-surface">
                                 <div
                                     className="h-full rounded-full bg-scholarly-blue"
                                     style={{
@@ -130,7 +131,7 @@ export default function ApplicationDetail({
                         </div>
                     </header>
 
-                    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
                         <div className="space-y-6">
                             <ApplicationTasks
                                 applicationId={application.id}
@@ -143,11 +144,12 @@ export default function ApplicationDetail({
                                 summary={application.documentSummary}
                                 documentTypes={documentTypes}
                                 documentStatuses={documentStatuses}
+                                mentors={mentors}
                             />
 
                             {scholarship && (
-                                <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
-                                    <h2 className="text-xl font-bold">
+                                <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
+                                    <h2 className="text-lg font-bold tracking-[-0.01em]">
                                         About this scholarship
                                     </h2>
                                     <p className="mt-3 text-sm leading-7 whitespace-pre-line text-scholarly-slate">
@@ -189,8 +191,8 @@ export default function ApplicationDetail({
                         </div>
 
                         <aside className="space-y-6">
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
-                                <h2 className="flex items-center gap-2 text-xl font-bold">
+                            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
+                                <h2 className="flex items-center gap-2 text-lg font-bold tracking-[-0.01em]">
                                     <Sparkles className="size-5 text-scholarly-blue" />
                                     Update status
                                 </h2>
@@ -199,7 +201,7 @@ export default function ApplicationDetail({
                                     className="mt-4 space-y-4"
                                 >
                                     <label className="block">
-                                        <span className="text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                                        <span className="text-xs font-bold text-scholarly-slate">
                                             Status
                                         </span>
                                         <select
@@ -225,24 +227,24 @@ export default function ApplicationDetail({
                                     </label>
 
                                     <label className="block">
-                                        <span className="text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                                        <span className="text-xs font-bold text-scholarly-slate">
                                             Next step
                                         </span>
                                         <input
                                             value={form.data.next_step}
+                                            placeholder={application.nextStep}
                                             onChange={(event) =>
                                                 form.setData(
                                                     'next_step',
                                                     event.target.value,
                                                 )
                                             }
-                                            placeholder="What comes next?"
                                             className="mt-1.5 h-11 w-full rounded-lg border border-scholarly-border bg-scholarly-blue-white px-3 text-sm outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft"
                                         />
                                     </label>
 
                                     <label className="block">
-                                        <span className="text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                                        <span className="text-xs font-bold text-scholarly-slate">
                                             Deadline
                                         </span>
                                         <input
@@ -259,7 +261,7 @@ export default function ApplicationDetail({
                                     </label>
 
                                     <label className="block">
-                                        <span className="text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                                        <span className="text-xs font-bold text-scholarly-slate">
                                             Status note
                                         </span>
                                         <input
@@ -278,7 +280,7 @@ export default function ApplicationDetail({
                                     <button
                                         type="submit"
                                         disabled={form.processing}
-                                        className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-scholarly-blue px-4 text-sm font-bold text-white transition hover:bg-scholarly-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+                                        className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-scholarly-blue px-4 text-sm font-bold whitespace-nowrap text-white transition hover:bg-scholarly-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                         Save changes
                                     </button>

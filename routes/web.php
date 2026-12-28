@@ -16,8 +16,10 @@ use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\ApplicationDocumentController;
 use App\Http\Controllers\ApplicationTaskController;
 use App\Http\Controllers\BuilderController;
+use App\Http\Controllers\ContentReportController;
 use App\Http\Controllers\CvSopDocumentController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DocumentReviewSubmissionController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MentorDashboardController;
 use App\Http\Controllers\MentorDirectoryController;
@@ -35,15 +37,19 @@ use App\Http\Controllers\Student\EducationController;
 use App\Http\Controllers\Student\StudentProfileController;
 use App\Http\Controllers\Student\TestScoreController;
 use App\Http\Controllers\Student\WorkExperienceController;
+use App\Http\Controllers\StudentMentorshipController;
+use App\Http\Controllers\StudentMessageController;
 use App\Http\Controllers\StudentSessionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
-    Route::get('notifications', NotificationController::class)->name('notifications');
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
+    Route::patch('notifications', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::patch('notifications/{event}', [NotificationController::class, 'open'])->name('notifications.open');
     Route::get('scholarships', [ScholarshipController::class, 'index'])->name('scholarships.index');
     Route::get('scholarships/{scholarship}', [ScholarshipController::class, 'show'])->name('scholarships.show');
     Route::post('saved-scholarships/{scholarship}', [SavedScholarshipController::class, 'store'])->name('saved-scholarships.store');
@@ -76,10 +82,19 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('applications/{application}/documents/{document}', [ApplicationDocumentController::class, 'destroy'])->name('application-documents.destroy');
     Route::get('applications/{application}/documents/{document}/download', [ApplicationDocumentController::class, 'download'])->name('application-documents.download');
 
+    Route::post('applications/{application}/documents/{document}/reviews', DocumentReviewSubmissionController::class)->name('application-documents.reviews.store');
+
     Route::get('mentors', [MentorDirectoryController::class, 'index'])->name('mentors.index');
     Route::get('mentors/{mentorProfile}', [MentorDirectoryController::class, 'show'])->name('mentors.show');
     Route::post('mentorships', [MentorshipController::class, 'store'])->name('mentorships.store');
     Route::post('mentorships/{mentorship}/sessions', [StudentSessionController::class, 'store'])->name('student-sessions.store');
+    Route::get('mentorships', [StudentMentorshipController::class, 'index'])->name('mentorships.index');
+    Route::delete('mentorships/{mentorship}', [StudentMentorshipController::class, 'destroy'])->name('mentorships.destroy');
+    Route::post('mentorships/{mentorship}/review', [StudentMentorshipController::class, 'review'])->name('mentorships.review');
+    Route::patch('mentorship-sessions/{session}/cancel', [StudentSessionController::class, 'cancel'])->name('student-sessions.cancel');
+    Route::get('messages', [StudentMessageController::class, 'index'])->name('messages.index');
+    Route::post('messages', [StudentMessageController::class, 'store'])->middleware('throttle:30,1')->name('messages.store');
+    Route::post('content-reports', ContentReportController::class)->middleware('throttle:10,1')->name('content-reports.store');
     Route::get('cv-sop-builder', [BuilderController::class, 'index'])->name('cv-sop-builder');
     Route::get('cv-sop-builder/documents/{document}/preview', [BuilderController::class, 'preview'])->name('builder-documents.preview');
     Route::patch('cv-sop-builder/documents/{document}', [CvSopDocumentController::class, 'update'])->name('builder-documents.update');
@@ -87,7 +102,7 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('cv-sop-builder/documents/{document}/applications/{application}', [CvSopDocumentController::class, 'detach'])->name('builder-documents.detach');
 });
 
-Route::middleware(['auth', 'role:admin'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::get('admin-dashboard', AdminDashboardController::class)->name('admin-dashboard');
 
     Route::get('admin-users', [AdminUserController::class, 'index'])->name('admin-users.index');
@@ -166,12 +181,13 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::patch('admin-settings', [AdminSettingController::class, 'update'])->name('admin-settings.update');
 });
 
-Route::middleware(['auth', 'role:mentor,admin'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:mentor,admin'])->group(function () {
     Route::get('mentor-dashboard', MentorDashboardController::class)->name('mentor-dashboard');
     Route::get('mentor-review-queue', [MentorReviewQueueController::class, 'index'])->name('mentor-review-queue');
     Route::patch('mentor-review-queue/{documentReview}', [MentorReviewQueueController::class, 'update'])->name('mentor-review-queue.update');
     Route::get('mentor-learners', [MentorLearnerController::class, 'index'])->name('mentor-learners');
     Route::get('mentor-learners/{mentorship}', [MentorLearnerController::class, 'show'])->name('mentor-learners.show');
+    Route::patch('mentor-learners/{mentorship}', [MentorLearnerController::class, 'update'])->name('mentor-learners.update');
     Route::get('mentor-sessions', [MentorSessionController::class, 'index'])->name('mentor-sessions');
     Route::post('mentor-sessions', [MentorSessionController::class, 'store'])->name('mentor-sessions.store');
     Route::patch('mentor-sessions/{session}', [MentorSessionController::class, 'update'])->name('mentor-sessions.update');

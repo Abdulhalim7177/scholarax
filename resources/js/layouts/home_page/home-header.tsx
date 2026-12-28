@@ -6,7 +6,10 @@ import { login, register } from '@/routes';
 import BrandMark from './brand-mark';
 import type { HomePageProps } from './types';
 
-export default function HomeHeader({ auth, dashboardUrl }: HomePageProps) {
+export default function HomeHeader({
+    auth,
+    dashboardUrl,
+}: Pick<HomePageProps, 'auth' | 'dashboardUrl'>) {
     const [mobileOpen, setMobileOpen] = useState(false);
     const closeMobile = () => setMobileOpen(false);
 
@@ -60,7 +63,7 @@ export default function HomeHeader({ auth, dashboardUrl }: HomePageProps) {
                     )}
                     <Link
                         href={auth?.user ? dashboardUrl : register()}
-                        className="rounded-full bg-scholarly-blue px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-scholarly-blue-dark"
+                        className="rounded-full bg-scholarly-blue px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-scholarly-blue-dark"
                     >
                         Get started
                     </Link>
@@ -79,7 +82,7 @@ export default function HomeHeader({ auth, dashboardUrl }: HomePageProps) {
                 </button>
             </div>
             {mobileOpen ? (
-                <div className="mx-4 rounded-2xl border border-scholarly-border bg-white p-5 shadow-xl min-[851px]:hidden">
+                <div className="mx-4 rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 shadow-xl min-[851px]:hidden">
                     <nav className="flex flex-col gap-4">
                         <a
                             href="#scholarships"

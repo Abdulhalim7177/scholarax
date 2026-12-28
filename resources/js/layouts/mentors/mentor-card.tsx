@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ArrowUpRight, Clock3, MessageCircle, Star } from 'lucide-react';
+import { Clock3, MessageCircle, Star } from 'lucide-react';
 
 import type { MentorSummary } from '@/types/domain';
 
@@ -25,13 +25,8 @@ export default function MentorCard({ mentor }: MentorCardProps) {
 
     return (
         <article
-            className={`relative flex h-full flex-col rounded-2xl border bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-[0_14px_35px_rgba(16,42,67,0.08)] ${mentor.featured ? 'border-scholarly-blue' : 'border-scholarly-border'}`}
+            className={`relative flex h-full flex-col rounded-2xl border bg-scholarly-surface p-5 shadow-sm transition ${mentor.featured ? 'border-scholarly-blue' : 'border-scholarly-border hover:border-scholarly-border-strong'}`}
         >
-            {mentor.featured && (
-                <span className="absolute -top-3 left-5 rounded-full bg-scholarly-blue px-3 py-1 text-[10px] font-bold tracking-[0.12em] text-white uppercase">
-                    Recommended match
-                </span>
-            )}
             <div className="flex items-start gap-4">
                 <div className="relative shrink-0">
                     {mentor.avatarUrl ? (
@@ -46,10 +41,15 @@ export default function MentorCard({ mentor }: MentorCardProps) {
                         </div>
                     )}
                     <span
-                        className={`absolute -right-1 -bottom-1 size-4 rounded-full border-2 border-white ${mentor.availability === 'available' ? 'bg-scholarly-teal' : 'bg-scholarly-gold'}`}
+                        className={`absolute -right-1 -bottom-1 size-4 rounded-full border-2 border-scholarly-surface ${mentor.availability === 'available' ? 'bg-scholarly-teal' : 'bg-scholarly-gold'}`}
                     />
                 </div>
                 <div className="min-w-0 flex-1">
+                    {mentor.featured && (
+                        <p className="mb-0.5 text-xs font-semibold text-scholarly-blue">
+                            Recommended match
+                        </p>
+                    )}
                     <h2 className="text-base font-bold text-scholarly-navy">
                         {mentor.name}
                     </h2>
@@ -69,7 +69,6 @@ export default function MentorCard({ mentor }: MentorCardProps) {
                         ({mentor.reviews})
                     </span>
                 </span>
-                <span className="text-scholarly-border">|</span>
                 <span className="text-scholarly-slate">
                     {mentor.sessions} sessions
                 </span>
@@ -78,33 +77,35 @@ export default function MentorCard({ mentor }: MentorCardProps) {
                 {mentor.expertise.map((item) => (
                     <span
                         key={item}
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${accentClasses[mentor.accent]}`}
+                        className={`w-fit shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${accentClasses[mentor.accent]}`}
                     >
                         {item}
                     </span>
                 ))}
             </div>
-            <div className="mt-5 border-t border-scholarly-border-soft pt-4">
-                <div className="flex items-center gap-2 text-xs text-scholarly-slate">
-                    <Clock3 className="size-3.5 text-scholarly-blue" />{' '}
-                    {mentor.responseTime}
+            <div className="mt-auto pt-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-scholarly-border-soft pt-4">
+                    <div className="flex items-center gap-2 text-xs text-scholarly-slate">
+                        <Clock3 className="size-3.5 text-scholarly-blue" />{' '}
+                        {mentor.responseTime}
+                    </div>
+                    <p
+                        className={`text-xs font-bold ${mentor.availability === 'available' ? 'text-scholarly-teal-dark' : 'text-scholarly-gold-dark'}`}
+                    >
+                        {mentor.availabilityLabel}
+                    </p>
                 </div>
-                <p
-                    className={`mt-2 text-xs font-bold ${mentor.availability === 'available' ? 'text-scholarly-teal-dark' : 'text-scholarly-gold-dark'}`}
-                >
-                    {mentor.availabilityLabel}
-                </p>
             </div>
-            <div className="mt-5 grid grid-cols-2 gap-2">
+            <div className="mt-4 grid grid-cols-2 gap-2">
                 <Link
                     href={`/mentors/${mentor.id}`}
-                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-scholarly-border px-3 text-xs font-bold text-scholarly-navy transition hover:border-scholarly-blue hover:text-scholarly-blue"
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-scholarly-border px-3 text-xs font-bold whitespace-nowrap text-scholarly-navy transition hover:border-scholarly-blue hover:text-scholarly-blue"
                 >
-                    View profile <ArrowUpRight className="size-3.5" />
+                    View profile
                 </Link>
                 <Link
                     href={`/mentors/${mentor.id}#mentorship`}
-                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-scholarly-blue px-3 text-xs font-bold text-white transition hover:bg-scholarly-blue-dark"
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-scholarly-blue px-3 text-xs font-bold whitespace-nowrap text-white transition hover:bg-scholarly-blue-dark"
                 >
                     Message <MessageCircle className="size-3.5" />
                 </Link>

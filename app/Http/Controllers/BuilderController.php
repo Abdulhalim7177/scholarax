@@ -25,8 +25,13 @@ class BuilderController extends Controller
     {
         Gate::authorize('view', $document);
 
-        return Inertia::render('builder-preview', [
-            'document' => BuilderData::document($document),
-        ]);
+        $payload = BuilderData::document($document);
+
+        // Reviewers only need the document, not the student's other applications.
+        if (! $document->isOwnedBy(request()->user())) {
+            $payload['attachments'] = [];
+        }
+
+        return Inertia::render('builder-preview', ['document' => $payload]);
     }
 }

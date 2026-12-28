@@ -4,6 +4,7 @@ import {
     GraduationCap,
     Layers,
     Pencil,
+    Search,
     Plus,
     Tags,
     Trash2,
@@ -11,10 +12,12 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 
+import { confirmAction } from '@/components/confirm-dialog';
 import type {
     AdminReferenceDataProps,
     AdminReferenceRecord,
 } from '@/types/domain';
+import PageHeader from '@/components/page-header';
 
 type ReferenceKind = 'countries' | 'study-levels' | 'fields' | 'expertise-tags';
 
@@ -81,28 +84,19 @@ export default function AdminReferenceData({
         <>
             <Head title="Reference data" />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-7xl space-y-7">
-                    <header>
-                        <p className="text-sm font-semibold text-scholarly-blue">
-                            Shared catalogue
-                        </p>
-                        <h1 className="mt-2 font-display text-4xl tracking-[-0.03em] sm:text-5xl">
-                            Reference data
-                        </h1>
-                        <p className="mt-3 max-w-2xl text-sm leading-6 text-scholarly-slate">
-                            Manage the countries, study levels, fields, and
-                            expertise tags that power scholarships and mentor
-                            discovery.
-                        </p>
-                    </header>
+                <div className="mx-auto max-w-7xl space-y-6">
+                    <PageHeader
+                        title="Reference data"
+                        description="Manage the countries, study levels, fields, and expertise tags that power scholarships and mentor discovery."
+                    />
 
-                    <div className="flex gap-1 overflow-x-auto rounded-xl bg-white p-1 shadow-sm">
+                    <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl bg-scholarly-sky/60 p-1">
                         {tabs.map((tab) => (
                             <button
                                 key={tab.key}
                                 type="button"
                                 onClick={() => setActive(tab.key)}
-                                className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold whitespace-nowrap ${active === tab.key ? 'bg-scholarly-blue text-white' : 'text-scholarly-slate hover:text-scholarly-blue'}`}
+                                className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold whitespace-nowrap ${active === tab.key ? 'bg-scholarly-surface text-scholarly-navy shadow-sm' : 'text-scholarly-slate hover:text-scholarly-navy'}`}
                             >
                                 <tab.icon className="size-3.5" />
                                 {tab.label}
@@ -133,6 +127,13 @@ function ReferenceManager({
 }) {
     const [editing, setEditing] = useState<AdminReferenceRecord | null>(null);
     const [values, setValues] = useState(emptyValues);
+    const [query, setQuery] = useState('');
+    const term = query.trim().toLowerCase();
+    const visible = records.filter((record) =>
+        [record.name, record.iso2, record.iso3, record.slug].some((value) =>
+            value?.toLowerCase().includes(term),
+        ),
+    );
 
     const reset = () => {
         setEditing(null);
@@ -187,8 +188,8 @@ function ReferenceManager({
         });
     };
 
-    const remove = (record: AdminReferenceRecord) => {
-        if (!window.confirm(`Delete "${record.name}"?`)) {
+    const remove = async (record: AdminReferenceRecord) => {
+        if (!(await confirmAction({ title: `Delete "${record.name}"?` }))) {
             return;
         }
 
@@ -198,29 +199,41 @@ function ReferenceManager({
     };
 
     return (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-            <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-[560px] text-left">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
+                <label className="relative mb-4 block sm:max-w-xs">
+                    <span className="sr-only">Filter this list</span>
+                    <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-scholarly-slate-light" />
+                    <input
+                        value={query}
+                        onChange={(event) => setQuery(event.target.value)}
+                        placeholder="Filter this list"
+                        className="h-10 w-full rounded-lg border border-scholarly-border bg-scholarly-blue-white pr-3 pl-9 text-sm outline-none focus:border-scholarly-blue"
+                    />
+                </label>
+                <div className="@container">
+                    <table className="stack-table w-full text-left">
                         <thead>
-                            <tr className="border-b border-scholarly-border text-[11px] font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                            <tr className="border-b border-scholarly-border text-xs font-bold text-scholarly-slate">
                                 <th className="py-3">Name</th>
                                 {kind === 'countries' && <th>ISO</th>}
                                 {kind !== 'countries' &&
                                     kind !== 'expertise-tags' && <th>Order</th>}
                                 {kind !== 'countries' && <th>Slug</th>}
                                 <th>In use</th>
-                                <th />
+                                <th>
+                                    <span className="sr-only">Actions</span>
+                                </th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-scholarly-border-soft">
-                            {records.map((record) => (
+                            {visible.map((record) => (
                                 <tr key={record.id} className="text-sm">
                                     <td className="py-3 font-semibold">
                                         {record.name}
                                         {kind === 'countries' &&
                                             record.isActive === false && (
-                                                <span className="ml-2 rounded-full bg-scholarly-coral-soft px-2 py-0.5 text-[10px] font-bold text-scholarly-coral-dark">
+                                                <span className="ml-2 w-fit shrink-0 rounded-full bg-scholarly-coral-soft px-2 py-0.5 text-xs font-bold whitespace-nowrap text-scholarly-coral-dark">
                                                     Inactive
                                                 </span>
                                             )}
@@ -244,7 +257,10 @@ function ReferenceManager({
                                             {record.slug}
                                         </td>
                                     )}
-                                    <td className="text-xs font-bold text-scholarly-slate">
+                                    <td
+                                        data-label="In use"
+                                        className="text-xs font-bold text-scholarly-slate"
+                                    >
                                         {record.usage}
                                     </td>
                                     <td className="text-right">
@@ -277,13 +293,15 @@ function ReferenceManager({
                                     </td>
                                 </tr>
                             ))}
-                            {records.length === 0 && (
+                            {visible.length === 0 && (
                                 <tr>
                                     <td
                                         colSpan={6}
                                         className="py-10 text-center text-sm text-scholarly-slate"
                                     >
-                                        No {label} records yet.
+                                        {records.length === 0
+                                            ? `No ${label} records yet.`
+                                            : `Nothing matches “${query}”.`}
                                     </td>
                                 </tr>
                             )}
@@ -292,7 +310,7 @@ function ReferenceManager({
                 </div>
             </section>
 
-            <section className="h-fit rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+            <section className="h-fit rounded-2xl border border-scholarly-border bg-scholarly-surface p-6 lg:sticky lg:top-20">
                 <div className="flex items-center justify-between">
                     <h2 className="text-lg font-bold">
                         {editing === null ? `Add ${label}` : `Edit ${label}`}

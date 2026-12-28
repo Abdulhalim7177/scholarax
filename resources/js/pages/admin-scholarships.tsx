@@ -1,20 +1,15 @@
 import { Head, Link, router } from '@inertiajs/react';
-import {
-    ArrowRight,
-    BookOpen,
-    CheckCircle2,
-    Clock3,
-    Plus,
-    Search,
-} from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { BookOpen, CheckCircle2, Clock3, Plus, Search } from 'lucide-react';
 
+import { useSearchFilters } from '@/hooks/use-search-filters';
 import Pagination from '@/layouts/scholarships/pagination';
 import { relativeTime } from '@/lib/format';
 import type {
     AdminScholarshipIndexProps,
     AdminScholarship,
 } from '@/types/domain';
+import PageHeader from '@/components/page-header';
+import StatStrip, { Stat } from '@/components/stat-strip';
 
 const statusClasses: Record<string, string> = {
     live: 'bg-scholarly-teal-soft text-scholarly-teal-dark',
@@ -30,43 +25,14 @@ export default function AdminScholarships({
     statuses,
     stats,
 }: AdminScholarshipIndexProps) {
-    const [query, setQuery] = useState(filters.q);
-
-    useEffect(() => {
-        setQuery(filters.q);
-    }, [filters.q]);
-
-    const applyFilters = useCallback(
-        (next: Partial<typeof filters>) => {
-            const merged = { ...filters, ...next };
-
-            router.get(
-                '/admin-scholarships',
-                {
-                    q: merged.q || undefined,
-                    status: merged.status || undefined,
-                },
-                { preserveState: true, preserveScroll: true, replace: true },
-            );
-        },
-        [filters],
+    const { query, setQuery, applyFilters } = useSearchFilters(
+        '/admin-scholarships',
+        filters,
     );
-
-    useEffect(() => {
-        if (query === filters.q) {
-            return;
-        }
-
-        const timer = window.setTimeout(() => {
-            applyFilters({ q: query });
-        }, 350);
-
-        return () => window.clearTimeout(timer);
-    }, [applyFilters, filters.q, query]);
 
     const approve = (scholarship: AdminScholarship) => {
         router.post(
-            `/admin-scholarships/${scholarship.id}/approve`,
+            `/admin-scholarships/${scholarship.slug}/approve`,
             {},
             { preserveScroll: true },
         );
@@ -74,7 +40,7 @@ export default function AdminScholarships({
 
     const reject = (scholarship: AdminScholarship) => {
         router.post(
-            `/admin-scholarships/${scholarship.id}/reject`,
+            `/admin-scholarships/${scholarship.slug}/reject`,
             {},
             { preserveScroll: true },
         );
@@ -82,7 +48,7 @@ export default function AdminScholarships({
 
     const archive = (scholarship: AdminScholarship) => {
         router.post(
-            `/admin-scholarships/${scholarship.id}/archive`,
+            `/admin-scholarships/${scholarship.slug}/archive`,
             {},
             { preserveScroll: true },
         );
@@ -90,7 +56,7 @@ export default function AdminScholarships({
 
     const toggleFeature = (scholarship: AdminScholarship) => {
         router.post(
-            `/admin-scholarships/${scholarship.id}/feature`,
+            `/admin-scholarships/${scholarship.slug}/feature`,
             {},
             { preserveScroll: true },
         );
@@ -108,61 +74,40 @@ export default function AdminScholarships({
         <>
             <Head title="Scholarships" />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-7xl space-y-7">
-                    <header className="flex flex-col gap-5 border-b border-scholarly-border pb-6 lg:flex-row lg:items-end lg:justify-between">
-                        <div>
-                            <p className="text-sm font-semibold text-scholarly-blue">
-                                Opportunity catalogue
-                            </p>
-                            <h1 className="mt-2 font-display text-4xl tracking-[-0.03em] sm:text-5xl">
-                                Scholarships
-                            </h1>
-                            <p className="mt-3 text-sm leading-6 text-scholarly-slate">
-                                Keep opportunities accurate, current, and worth
-                                a learner’s time.
-                            </p>
-                        </div>
+                <div className="mx-auto max-w-7xl space-y-6">
+                    <PageHeader
+                        title="Scholarships"
+                        description="Keep opportunities accurate, current, and worth a learner’s time."
+                    >
                         <Link
                             href="/admin-scholarships/create"
-                            className="inline-flex h-11 items-center gap-2 self-start rounded-xl bg-scholarly-blue px-4 text-sm font-bold text-white hover:bg-scholarly-blue-dark lg:self-auto"
+                            className="inline-flex h-11 items-center gap-2 self-start rounded-xl bg-scholarly-blue px-4 text-sm font-bold whitespace-nowrap text-white hover:bg-scholarly-blue-dark lg:self-auto"
                         >
                             <Plus className="size-4" /> Add scholarship
                         </Link>
-                    </header>
+                    </PageHeader>
 
-                    <section className="grid gap-4 sm:grid-cols-3">
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <BookOpen className="size-5 text-scholarly-blue" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.live}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Live scholarships
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <CheckCircle2 className="size-5 text-scholarly-teal" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.createdThisMonth}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Added this month
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <Clock3 className="size-5 text-scholarly-coral" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.pending}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Awaiting review
-                            </p>
-                        </div>
-                    </section>
+                    <StatStrip>
+                        <Stat
+                            icon={BookOpen}
+                            label="Live scholarships"
+                            value={stats.live}
+                        />
+                        <Stat
+                            icon={CheckCircle2}
+                            label="Added this month"
+                            value={stats.createdThisMonth}
+                        />
+                        <Stat
+                            icon={Clock3}
+                            label="Awaiting review"
+                            value={stats.pending}
+                        />
+                    </StatStrip>
 
-                    <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
-                        <div className="flex flex-col gap-3 border-b border-scholarly-border pb-5 md:flex-row md:items-center md:justify-between">
-                            <div className="flex gap-1 overflow-x-auto rounded-xl bg-scholarly-blue-white p-1">
+                    <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-scholarly-border pb-5">
+                            <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-scholarly-blue-white p-1">
                                 {statuses.map((option) => (
                                     <button
                                         key={option.value || 'all'}
@@ -172,13 +117,13 @@ export default function AdminScholarships({
                                                 status: option.value,
                                             })
                                         }
-                                        className={`rounded-lg px-3 py-2 text-xs font-bold whitespace-nowrap ${filters.status === option.value ? 'bg-scholarly-blue text-white' : 'text-scholarly-slate'}`}
+                                        className={`rounded-lg px-3 py-2 text-xs font-bold whitespace-nowrap ${filters.status === option.value ? 'bg-scholarly-surface text-scholarly-navy shadow-sm' : 'text-scholarly-slate hover:text-scholarly-navy'}`}
                                     >
                                         {option.label}
                                     </button>
                                 ))}
                             </div>
-                            <label className="relative block md:w-72">
+                            <label className="relative block w-full sm:w-64">
                                 <span className="sr-only">
                                     Search scholarships
                                 </span>
@@ -193,16 +138,20 @@ export default function AdminScholarships({
                                 />
                             </label>
                         </div>
-                        <div className="overflow-x-auto">
-                            <table className="w-full min-w-[820px] text-left">
+                        <div className="@container">
+                            <table className="stack-table w-full text-left">
                                 <thead>
-                                    <tr className="border-b border-scholarly-border text-[11px] font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                                    <tr className="border-b border-scholarly-border text-xs font-bold text-scholarly-slate">
                                         <th className="py-4">Scholarship</th>
                                         <th>Region</th>
                                         <th>Status</th>
                                         <th>Deadline</th>
                                         <th>Updated</th>
-                                        <th />
+                                        <th>
+                                            <span className="sr-only">
+                                                Actions
+                                            </span>
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-scholarly-border-soft">
@@ -215,7 +164,7 @@ export default function AdminScholarships({
                                                 <p className="mt-1 text-xs text-scholarly-slate">
                                                     {item.provider}
                                                     {item.isFeatured && (
-                                                        <span className="ml-2 rounded-full bg-scholarly-blue-soft px-2 py-0.5 text-[10px] font-bold text-scholarly-blue">
+                                                        <span className="ml-2 w-fit shrink-0 rounded-full bg-scholarly-blue-soft px-2 py-0.5 text-xs font-bold whitespace-nowrap text-scholarly-blue">
                                                             Featured
                                                         </span>
                                                     )}
@@ -226,15 +175,21 @@ export default function AdminScholarships({
                                             </td>
                                             <td>
                                                 <span
-                                                    className={`rounded-full px-2.5 py-1 text-xs font-bold ${statusClasses[item.status] ?? 'bg-scholarly-blue-soft text-scholarly-blue'}`}
+                                                    className={`w-fit shrink-0 rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap ${statusClasses[item.status] ?? 'bg-scholarly-blue-soft text-scholarly-blue'}`}
                                                 >
                                                     {item.statusLabel}
                                                 </span>
                                             </td>
-                                            <td className="text-xs font-semibold">
+                                            <td
+                                                data-label="Deadline"
+                                                className="text-xs font-semibold"
+                                            >
                                                 {item.deadline ?? 'Rolling'}
                                             </td>
-                                            <td className="text-xs text-scholarly-slate">
+                                            <td
+                                                data-label="Updated"
+                                                className="text-xs text-scholarly-slate"
+                                            >
                                                 {relativeTime(item.updatedAt)}
                                             </td>
                                             <td className="text-right">
@@ -306,11 +261,10 @@ export default function AdminScholarships({
                                                                     : 'Feature'}
                                                             </button>
                                                             <Link
-                                                                href={`/admin-scholarships/${item.id}/edit`}
+                                                                href={`/admin-scholarships/${item.slug}/edit`}
                                                                 className="inline-flex items-center gap-1 text-xs font-bold text-scholarly-blue"
                                                             >
-                                                                Edit{' '}
-                                                                <ArrowRight className="size-3.5" />
+                                                                Edit
                                                             </Link>
                                                         </>
                                                     )}

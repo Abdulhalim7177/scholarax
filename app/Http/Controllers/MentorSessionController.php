@@ -15,6 +15,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -46,10 +47,16 @@ class MentorSessionController extends Controller
             ->with('student')
             ->findOrFail((int) $data['mentorship_id']);
 
+        if (! $mentorship->status->isActive()) {
+            throw ValidationException::withMessages([
+                'mentorship_id' => __('Sessions can only be scheduled for active mentorships.'),
+            ]);
+        }
+
         $session = $mentorship->sessions()->create([
             'requested_by' => $request->user()->id,
             'topic' => (string) $data['topic'],
-            'scheduled_at' => CarbonImmutable::parse((string) $data['scheduled_at']),
+            'scheduled_at' => CarbonImmutable::parse((string) $data['scheduled_at'])->setTimezone(config('app.timezone')),
             'duration_minutes' => (int) $data['duration_minutes'],
             'meeting_url' => $data['meeting_url'] ?? null,
             'notes' => $data['notes'] ?? null,
@@ -83,10 +90,16 @@ class MentorSessionController extends Controller
         $data = $request->validated();
         $status = MentorSessionStatus::from((string) $data['status']);
 
+        if (! $session->status->isUpcoming()) {
+            throw ValidationException::withMessages([
+                'status' => __('This session has already been closed.'),
+            ]);
+        }
+
         $session->fill([
             'status' => $status,
-            'notes' => $data['notes'] ?? $session->notes,
-            'meeting_url' => $data['meeting_url'] ?? $session->meeting_url,
+            'notes' => array_key_exists('notes', $data) ? $data['notes'] : $session->notes,
+            'meeting_url' => array_key_exists('meeting_url', $data) ? $data['meeting_url'] : $session->meeting_url,
         ]);
 
         if ($status === MentorSessionStatus::Completed) {
@@ -99,6 +112,10 @@ class MentorSessionController extends Controller
         }
 
         $session->save();
+
+        if ($status === MentorSessionStatus::Completed) {
+            $profile->refreshStats();
+        }
 
         ActivityLogger::log(
             $session->mentorship->student,

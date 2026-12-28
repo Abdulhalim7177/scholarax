@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Enums\ApplicationDocumentStatus;
 use App\Enums\ApplicationStatus;
+use App\Enums\ScholarshipStatus;
+use App\Enums\UserRole;
 use App\Models\ActivityEvent;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
@@ -14,6 +16,7 @@ use App\Support\ApplicationData;
 use App\Support\ScholarshipData;
 use App\Support\StudentProfileData;
 use Carbon\CarbonInterface;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -21,12 +24,19 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
+
+        // Mentors have their own workspace. Administrators may view every area.
+        if ($user->role === UserRole::Mentor) {
+            return redirect($user->role->homePath());
+        }
+
         $completion = StudentProfileData::completion($user);
 
         $savedScholarships = $user->savedScholarships()
+            ->whereIn('status', [ScholarshipStatus::Live, ScholarshipStatus::Closed])
             ->with(['hostCountry', 'studyLevels', 'fieldsOfStudy'])
             ->orderByDesc('saved_scholarships.created_at')
             ->limit(4)
@@ -86,7 +96,7 @@ class DashboardController extends Controller
             ->values();
 
         $deadlines = $this->deadlines($savedScholarships, $activeApplications);
-        $pendingInvitations = $this->pendingInvitations($user->email);
+        $pendingInvitations = TeamInvitation::pendingFor($user);
 
         $journey = [
             'discover' => $savedScholarships->isNotEmpty() || $applications->isNotEmpty(),
@@ -264,28 +274,5 @@ class DashboardController extends Controller
             'href' => '/scholarships',
             'action' => 'Find scholarships',
         ];
-    }
-
-    /**
-     * Get the pending team invitations for an email address.
-     *
-     * @return Collection<int, array{code: string, inviterName: string, team: array{name: string, slug: string}}>
-     */
-    private function pendingInvitations(string $email): Collection
-    {
-        return TeamInvitation::query()
-            ->where('email', $email)
-            ->whereNull('accepted_at')
-            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
-            ->with(['team', 'inviter'])
-            ->get()
-            ->map(fn (TeamInvitation $invitation) => [
-                'code' => $invitation->code,
-                'inviterName' => $invitation->inviter->name,
-                'team' => [
-                    'name' => $invitation->team->name,
-                    'slug' => $invitation->team->slug,
-                ],
-            ]);
     }
 }

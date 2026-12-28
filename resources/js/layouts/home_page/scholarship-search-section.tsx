@@ -1,12 +1,16 @@
-import { Link } from '@inertiajs/react';
-import { ArrowRight, ChevronDown, ChevronRight, Search } from 'lucide-react';
+import { Link, router } from '@inertiajs/react';
+import { ChevronRight, Search } from 'lucide-react';
 
-import type { ScholarshipSummary } from '@/types/domain';
+import type { FormEvent } from 'react';
+import { useState } from 'react';
+
+import type { ScholarshipOption, ScholarshipSummary } from '@/types/domain';
 import SectionIntro from './section-intro';
 
 type ScholarshipSearchSectionProps = {
     scholarships: ScholarshipSummary[];
     total: number;
+    options: { countries: ScholarshipOption[]; levels: ScholarshipOption[] };
 };
 
 const tones = [
@@ -27,29 +31,40 @@ const initialsFor = (title: string) =>
 export default function ScholarshipSearchSection({
     scholarships,
     total,
+    options,
 }: ScholarshipSearchSectionProps) {
+    const [country, setCountry] = useState('');
+    const [level, setLevel] = useState('');
+
+    const search = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        router.get('/scholarships', {
+            country: country || undefined,
+            level: level || undefined,
+        });
+    };
+
     return (
         <section
             id="scholarships"
-            className="bg-scholarly-blue-white py-24 sm:py-32"
+            className="bg-scholarly-blue-white py-16 sm:py-24"
         >
-            <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:px-10">
+            <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-5 sm:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:px-10">
                 <div>
                     <SectionIntro
-                        eyebrow="Search global opportunities"
                         title="Find a scholarship that fits you."
-                        body="Search thousands of opportunities from universities and organizations around the world, then save the ones that feel right."
+                        body="Search opportunities from universities and organizations around the world, then save the ones that feel right."
                     />
                     <Link
                         href="/scholarships"
-                        className="mt-8 inline-flex items-center gap-2 rounded-full bg-scholarly-blue px-6 py-3.5 text-sm font-bold text-white transition hover:bg-scholarly-blue-dark"
+                        className="mt-8 inline-flex items-center gap-2 rounded-full bg-scholarly-blue px-6 py-3.5 text-sm font-bold whitespace-nowrap text-white transition hover:bg-scholarly-blue-dark"
                     >
-                        Search scholarships <ArrowRight className="size-4" />
+                        Search scholarships
                     </Link>
                 </div>
                 <div
                     id="search-preview"
-                    className="rounded-[28px] bg-white p-5 sm:p-7"
+                    className="rounded-[28px] bg-scholarly-surface p-5 sm:p-7"
                 >
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
@@ -65,42 +80,66 @@ export default function ScholarshipSearchSection({
                                     {total === 1
                                         ? 'opportunity'
                                         : 'opportunities'}{' '}
-                                    found
+                                    open now
                                 </p>
                             </div>
                         </div>
-                        <Link
-                            href="/scholarships"
-                            aria-label="Browse scholarships"
-                            className="rounded-lg p-2 text-scholarly-slate hover:bg-scholarly-blue-white"
-                        >
-                            <ChevronDown className="size-4" />
-                        </Link>
                     </div>
-                    <div className="mt-6 grid gap-3 sm:grid-cols-3">
-                        <div className="rounded-xl border border-scholarly-border px-3 py-2.5">
-                            <p className="text-[10px] font-bold tracking-wide text-scholarly-slate-light uppercase">
+                    <form
+                        onSubmit={search}
+                        className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3"
+                    >
+                        <label className="rounded-xl border border-scholarly-border px-3 py-2.5 focus-within:border-scholarly-blue">
+                            <span className="block text-xs font-bold text-scholarly-slate">
                                 Country
-                            </p>
-                            <p className="mt-1 text-sm font-semibold text-scholarly-navy">
-                                Any country
-                            </p>
-                        </div>
-                        <div className="rounded-xl border border-scholarly-border px-3 py-2.5">
-                            <p className="text-[10px] font-bold tracking-wide text-scholarly-slate-light uppercase">
+                            </span>
+                            <select
+                                value={country}
+                                onChange={(event) =>
+                                    setCountry(event.target.value)
+                                }
+                                className="mt-1 w-full bg-scholarly-surface text-sm font-semibold text-scholarly-navy outline-none"
+                            >
+                                <option value="">Any country</option>
+                                {options.countries.map((option) => (
+                                    <option
+                                        key={option.value}
+                                        value={option.value}
+                                    >
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label className="rounded-xl border border-scholarly-border px-3 py-2.5 focus-within:border-scholarly-blue">
+                            <span className="block text-xs font-bold text-scholarly-slate">
                                 Study level
-                            </p>
-                            <p className="mt-1 text-sm font-semibold text-scholarly-navy">
-                                Any level
-                            </p>
-                        </div>
-                        <Link
-                            href="/scholarships"
-                            className="rounded-xl bg-scholarly-blue px-4 py-2.5 text-center text-sm font-bold text-white"
+                            </span>
+                            <select
+                                value={level}
+                                onChange={(event) =>
+                                    setLevel(event.target.value)
+                                }
+                                className="mt-1 w-full bg-scholarly-surface text-sm font-semibold text-scholarly-navy outline-none"
+                            >
+                                <option value="">Any level</option>
+                                {options.levels.map((option) => (
+                                    <option
+                                        key={option.value}
+                                        value={option.value}
+                                    >
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <button
+                            type="submit"
+                            className="rounded-xl bg-scholarly-blue px-4 py-2.5 text-center text-sm font-bold text-white hover:bg-scholarly-blue-dark"
                         >
                             Search
-                        </Link>
-                    </div>
+                        </button>
+                    </form>
                     <div className="mt-5 divide-y divide-scholarly-border-soft">
                         {scholarships.length > 0 ? (
                             scholarships.map((scholarship, index) => (

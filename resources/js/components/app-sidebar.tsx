@@ -5,6 +5,7 @@ import {
     ChevronRight,
     FileText,
     LayoutGrid,
+    MessageCircle,
     Search,
     Settings,
     UserRound,
@@ -54,12 +55,9 @@ const navItems: NavItem[] = [
         href: '/cv-sop-builder',
         icon: FileText,
     },
-    { title: 'Mentors', href: '/mentors', icon: UsersRound },
-    {
-        title: 'Deadlines',
-        href: '/scholarships',
-        icon: CalendarDays,
-    },
+    { title: 'Find mentors', href: '/mentors', icon: UsersRound },
+    { title: 'My mentors', href: '/mentorships', icon: CalendarDays },
+    { title: 'Messages', href: '/messages', icon: MessageCircle },
     { title: 'Settings', href: '/settings/profile', icon: Settings },
 ];
 
@@ -105,7 +103,7 @@ function SidebarProfile() {
                                 <span className="truncate text-[13px] font-semibold text-white">
                                     {user.name}
                                 </span>
-                                <span className="truncate text-[11px] text-white/55">
+                                <span className="truncate text-xs text-white/55">
                                     {user.role.charAt(0).toUpperCase() +
                                         user.role.slice(1)}
                                 </span>
@@ -135,12 +133,13 @@ function SidebarProfile() {
 
 export function AppSidebar() {
     const { isCurrentUrl } = useCurrentUrl();
+    const { unreadMessages } = usePage().props;
 
     return (
         <Sidebar
             collapsible="icon"
             variant="inset"
-            className="[&_[data-sidebar=sidebar]]:bg-scholarly-navy [&_[data-sidebar=sidebar]]:text-white"
+            className="[&_[data-sidebar=sidebar]]:bg-scholarly-rail [&_[data-sidebar=sidebar]]:text-white"
         >
             <SidebarHeader className="px-4 pt-5 pb-6">
                 <SidebarMenu>
@@ -178,6 +177,16 @@ export function AppSidebar() {
                                         <item.icon className="size-[17px]" />
                                     )}
                                     <span>{item.title}</span>
+                                    {item.href === '/messages' &&
+                                        unreadMessages > 0 && (
+                                            <span className="ml-auto w-fit shrink-0 rounded-full bg-scholarly-alert px-1.5 py-0.5 text-xs font-bold whitespace-nowrap text-white">
+                                                {unreadMessages}
+                                                <span className="sr-only">
+                                                    {' '}
+                                                    unread
+                                                </span>
+                                            </span>
+                                        )}
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>

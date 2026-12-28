@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ArrowRight, CalendarDays, MapPin } from 'lucide-react';
+import { CalendarDays, MapPin } from 'lucide-react';
 
 import { relativeTime } from '@/lib/format';
 import type {
@@ -67,7 +67,7 @@ export default function ApplicationCard({ application }: Props) {
     const urgent = application.daysLeft !== null && application.daysLeft <= 14;
 
     return (
-        <article className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-[0_14px_35px_rgba(16,42,67,0.08)] sm:p-6">
+        <article className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 transition sm:p-6">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
                 <div
                     className={`flex size-14 shrink-0 items-center justify-center rounded-2xl text-2xl ${colors.icon}`}
@@ -86,7 +86,7 @@ export default function ApplicationCard({ application }: Props) {
                             </h2>
                         </div>
                         <span
-                            className={`rounded-full px-3 py-1.5 text-xs font-bold ${colors.badge}`}
+                            className={`w-fit shrink-0 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap ${colors.badge}`}
                         >
                             {application.statusLabel}
                         </span>
@@ -112,7 +112,7 @@ export default function ApplicationCard({ application }: Props) {
                         {application.progress}% complete
                     </span>
                 </div>
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-white">
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-scholarly-surface">
                     <div
                         className={`h-full rounded-full transition-all ${colors.progress}`}
                         style={{ width: `${application.progress}%` }}
@@ -138,14 +138,13 @@ export default function ApplicationCard({ application }: Props) {
                 </span>
                 <Link
                     href={`/applications/${application.id}`}
-                    className="inline-flex items-center gap-2 rounded-lg bg-scholarly-blue px-4 py-2.5 text-xs font-bold text-white transition hover:bg-scholarly-blue-dark"
+                    className="inline-flex items-center gap-2 rounded-lg bg-scholarly-blue px-4 py-2.5 text-xs font-bold whitespace-nowrap text-white transition hover:bg-scholarly-blue-dark"
                 >
                     {application.status === 'offer_received'
                         ? 'View offer'
                         : application.status === 'submitted'
                           ? 'Track application'
                           : 'Continue application'}
-                    <ArrowRight className="size-3.5" />
                 </Link>
             </div>
         </article>

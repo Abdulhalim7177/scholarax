@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { adminToneClasses } from '@/lib/admin-tones';
 import { relativeTime } from '@/lib/format';
 import type { AdminApplicationDetailProps } from '@/types/domain';
+import StatStrip, { Stat } from '@/components/stat-strip';
 
 type Task = {
     id: number;
@@ -80,7 +81,7 @@ export default function AdminApplicationDetail({
         <>
             <Head title={`Application #${application.id}`} />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-7xl space-y-7">
+                <div className="mx-auto max-w-7xl space-y-6">
                     <Link
                         href="/admin-applications"
                         className="inline-flex items-center gap-2 text-sm font-bold text-scholarly-slate hover:text-scholarly-blue"
@@ -97,11 +98,11 @@ export default function AdminApplicationDetail({
                                 {scholarship?.title ?? 'Scholarship'}
                             </h1>
                             <div className="mt-3 flex flex-wrap items-center gap-2">
-                                <span className="rounded-full bg-scholarly-blue-soft px-2.5 py-1 text-xs font-bold text-scholarly-blue">
+                                <span className="w-fit shrink-0 rounded-full bg-scholarly-blue-soft px-2.5 py-1 text-xs font-bold whitespace-nowrap text-scholarly-blue">
                                     {application.statusLabel}
                                 </span>
                                 <span
-                                    className={`rounded-full px-2.5 py-1 text-xs font-bold ${application.risk === 'normal' ? 'bg-scholarly-teal-soft text-scholarly-teal-dark' : 'bg-scholarly-coral-soft text-scholarly-coral-dark'}`}
+                                    className={`w-fit shrink-0 rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap ${application.risk === 'normal' ? 'bg-scholarly-teal-soft text-scholarly-teal-dark' : 'bg-scholarly-coral-soft text-scholarly-coral-dark'}`}
                                 >
                                     {application.risk === 'normal'
                                         ? 'On track'
@@ -115,7 +116,7 @@ export default function AdminApplicationDetail({
                         </div>
                         <div className="flex items-center gap-3">
                             <span
-                                className={`flex size-11 items-center justify-center rounded-full text-xs font-bold ${adminToneClasses[application.student.tone]}`}
+                                className={`flex size-11 shrink-0 items-center justify-center rounded-full text-xs font-bold ${adminToneClasses[application.student.tone]}`}
                             >
                                 {application.student.initials}
                             </span>
@@ -133,7 +134,7 @@ export default function AdminApplicationDetail({
                         </div>
                     </header>
 
-                    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <StatStrip>
                         <Stat
                             label="Progress"
                             value={`${application.progress}%`}
@@ -150,11 +151,11 @@ export default function AdminApplicationDetail({
                             label="Submitted"
                             value={relativeTime(application.submittedAt)}
                         />
-                    </section>
+                    </StatStrip>
 
-                    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
                         <div className="space-y-6">
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+                            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                                 <h2 className="text-lg font-bold">
                                     Scholarship
                                 </h2>
@@ -164,7 +165,7 @@ export default function AdminApplicationDetail({
                                             {scholarship.provider} ·{' '}
                                             {scholarship.country}
                                         </p>
-                                        <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+                                        <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                                             <Detail
                                                 label="Level"
                                                 value={scholarship.level || '—'}
@@ -196,7 +197,7 @@ export default function AdminApplicationDetail({
                                 )}
                             </section>
 
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+                            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                                 <h2 className="flex items-center gap-2 text-lg font-bold">
                                     <ListChecks className="size-4 text-scholarly-blue" />
                                     Tasks
@@ -232,7 +233,7 @@ export default function AdminApplicationDetail({
                                 </div>
                             </section>
 
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+                            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                                 <h2 className="flex items-center gap-2 text-lg font-bold">
                                     <FileText className="size-4 text-scholarly-blue" />
                                     Documents
@@ -262,7 +263,7 @@ export default function AdminApplicationDetail({
                                 </div>
                             </section>
 
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+                            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                                 <h2 className="text-lg font-bold">
                                     Status history
                                 </h2>
@@ -282,7 +283,7 @@ export default function AdminApplicationDetail({
                                                         {entry.note}
                                                     </p>
                                                 )}
-                                            <p className="mt-1 text-[11px] text-scholarly-slate-light">
+                                            <p className="mt-1 text-xs text-scholarly-slate-light">
                                                 {entry.changedBy ?? 'System'} ·{' '}
                                                 {relativeTime(
                                                     entry.createdAt ?? null,
@@ -299,7 +300,7 @@ export default function AdminApplicationDetail({
                             </section>
                         </div>
 
-                        <section className="h-fit rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+                        <section className="h-fit rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                             <h2 className="text-lg font-bold">
                                 Admin decision
                             </h2>
@@ -371,21 +372,10 @@ export default function AdminApplicationDetail({
     );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-            <p className="text-2xl font-bold">{value}</p>
-            <p className="mt-1 text-sm font-semibold">{label}</p>
-        </div>
-    );
-}
-
 function Detail({ label, value }: { label: string; value: string }) {
     return (
         <div>
-            <dt className="text-[11px] font-bold tracking-[0.1em] text-scholarly-slate uppercase">
-                {label}
-            </dt>
+            <dt className="text-xs font-bold text-scholarly-slate">{label}</dt>
             <dd className="mt-1 text-sm font-semibold">{value}</dd>
         </div>
     );

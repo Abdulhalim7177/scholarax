@@ -1,7 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
-    ArrowRight,
     CalendarDays,
     CheckCircle2,
     GraduationCap,
@@ -66,7 +65,7 @@ export default function ApplicationCreate({
                             <ArrowLeft className="size-4" /> Back to
                             applications
                         </Link>
-                        <h1 className="mt-3 font-display text-4xl tracking-[-0.03em]">
+                        <h1 className="mt-3 font-display text-3xl leading-tight tracking-[-0.02em] sm:text-4xl">
                             Start an application
                         </h1>
                         <p className="mt-2 max-w-2xl text-sm leading-6 text-scholarly-slate">
@@ -76,7 +75,7 @@ export default function ApplicationCreate({
                     </div>
 
                     {scholarships.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-scholarly-border-strong bg-white p-10 text-center">
+                        <div className="rounded-2xl border border-dashed border-scholarly-border-strong bg-scholarly-surface p-10 text-center">
                             <p className="text-lg font-bold">
                                 No scholarships available
                             </p>
@@ -87,16 +86,15 @@ export default function ApplicationCreate({
                             </p>
                             <Link
                                 href="/scholarships"
-                                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-scholarly-blue px-4 py-2.5 text-sm font-bold text-white"
+                                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-scholarly-blue px-4 py-2.5 text-sm font-bold whitespace-nowrap text-white"
                             >
-                                Browse scholarships{' '}
-                                <ArrowRight className="size-4" />
+                                Browse scholarships
                             </Link>
                         </div>
                     ) : (
                         <form
                             onSubmit={submit}
-                            className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]"
+                            className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]"
                         >
                             <div className="space-y-3">
                                 <h2 className="text-lg font-bold">
@@ -116,7 +114,7 @@ export default function ApplicationCreate({
                                             className={`w-full rounded-2xl border p-5 text-left shadow-sm transition ${
                                                 isSelected
                                                     ? 'border-scholarly-blue ring-4 ring-scholarly-blue-soft'
-                                                    : 'border-scholarly-border bg-white hover:border-scholarly-blue'
+                                                    : 'border-scholarly-border bg-scholarly-surface hover:border-scholarly-blue'
                                             }`}
                                         >
                                             <div className="flex items-start justify-between gap-3">
@@ -169,12 +167,12 @@ export default function ApplicationCreate({
                             </div>
 
                             <aside className="space-y-4">
-                                <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+                                <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                                     <h2 className="text-lg font-bold">
                                         Application setup
                                     </h2>
                                     <label className="mt-4 block">
-                                        <span className="text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                                        <span className="text-xs font-bold text-scholarly-slate">
                                             Deadline
                                         </span>
                                         <input
@@ -230,17 +228,16 @@ export default function ApplicationCreate({
                                             form.processing ||
                                             form.data.scholarship_id === ''
                                         }
-                                        className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-scholarly-blue px-4 text-sm font-bold text-white transition hover:bg-scholarly-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+                                        className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-scholarly-blue px-4 text-sm font-bold whitespace-nowrap text-white transition hover:bg-scholarly-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
                                     >
-                                        Start application{' '}
-                                        <ArrowRight className="size-4" />
+                                        Start application
                                     </button>
                                 </section>
 
                                 {activeScholarship &&
                                     activeScholarship.requiredDocuments.length >
                                         0 && (
-                                        <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+                                        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                                             <h2 className="text-sm font-bold">
                                                 Required documents
                                             </h2>

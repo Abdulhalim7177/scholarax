@@ -60,4 +60,24 @@ class Country extends Model
     {
         return $this->belongsToMany(Scholarship::class, 'scholarship_eligible_country')->withTimestamps();
     }
+
+    /**
+     * Get the student profiles that give this as their country.
+     *
+     * @return HasMany<StudentProfile, $this>
+     */
+    public function studentProfiles(): HasMany
+    {
+        return $this->hasMany(StudentProfile::class);
+    }
+
+    /**
+     * Get the mentor profiles that give this as their country.
+     *
+     * @return HasMany<MentorProfile, $this>
+     */
+    public function mentorProfiles(): HasMany
+    {
+        return $this->hasMany(MentorProfile::class);
+    }
 }

@@ -35,7 +35,7 @@ class GenerateReportExport implements ShouldQueue
 
             $this->export->forceFill([
                 'status' => ReportExportStatus::Failed,
-                'error' => $exception->getMessage(),
+                'error' => 'The report could not be generated. Please try again.',
             ])->save();
         }
     }

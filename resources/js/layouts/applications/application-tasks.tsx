@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react';
 import { CalendarDays, Check, Plus, Trash2 } from 'lucide-react';
 import type { FormEvent } from 'react';
 
+import { confirmAction } from '@/components/confirm-dialog';
 import type { ApplicationTaskItem } from '@/types/domain';
 
 type Props = {
@@ -29,8 +30,13 @@ export default function ApplicationTasks({
         );
     };
 
-    const remove = (task: ApplicationTaskItem) => {
-        if (!window.confirm(`Remove “${task.title}”?`)) {
+    const remove = async (task: ApplicationTaskItem) => {
+        if (
+            !(await confirmAction({
+                title: `Remove “${task.title}”?`,
+                confirmLabel: 'Remove',
+            }))
+        ) {
             return;
         }
 
@@ -49,10 +55,12 @@ export default function ApplicationTasks({
     };
 
     return (
-        <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 className="text-xl font-bold">Tasks</h2>
+                    <h2 className="text-lg font-bold tracking-[-0.01em]">
+                        Tasks
+                    </h2>
                     <p className="mt-1 text-sm text-scholarly-slate">
                         {summary.completed} of {summary.total} tasks complete.
                     </p>
@@ -123,28 +131,30 @@ export default function ApplicationTasks({
 
             <form
                 onSubmit={submit}
-                className="mt-5 grid gap-3 rounded-xl bg-scholarly-blue-white p-4 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
+                className="mt-5 grid grid-cols-1 gap-3 rounded-xl bg-scholarly-blue-white p-4 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
             >
                 <input
+                    aria-label="New task title"
                     value={form.data.title}
                     onChange={(event) =>
                         form.setData('title', event.target.value)
                     }
                     placeholder="New task title"
-                    className="h-10 rounded-lg border border-scholarly-border bg-white px-3 text-sm outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft"
+                    className="h-10 rounded-lg border border-scholarly-border bg-scholarly-surface px-3 text-sm outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft"
                 />
                 <input
+                    aria-label="Due date"
                     type="date"
                     value={form.data.due_at}
                     onChange={(event) =>
                         form.setData('due_at', event.target.value)
                     }
-                    className="h-10 rounded-lg border border-scholarly-border bg-white px-3 text-sm outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft"
+                    className="h-10 rounded-lg border border-scholarly-border bg-scholarly-surface px-3 text-sm outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft"
                 />
                 <button
                     type="submit"
                     disabled={form.processing || form.data.title.trim() === ''}
-                    className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-scholarly-navy px-4 text-sm font-bold text-white transition hover:bg-scholarly-navy/90 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-scholarly-navy px-4 text-sm font-bold whitespace-nowrap text-white transition hover:bg-scholarly-navy/90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     <Plus className="size-4" /> Add task
                 </button>

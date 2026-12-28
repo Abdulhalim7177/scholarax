@@ -140,7 +140,9 @@ class AdminScholarshipController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Scholarship created.'),
+            'message' => $scholarship->status === ScholarshipStatus::Pending
+                ? __('Scholarship created. It goes live once it is approved.')
+                : __('Scholarship created.'),
         ]);
 
         return to_route('admin-scholarships.index');

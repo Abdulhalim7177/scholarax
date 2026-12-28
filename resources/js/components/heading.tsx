@@ -12,7 +12,7 @@ export default function Heading({
             <h2
                 className={
                     variant === 'small'
-                        ? 'mb-0.5 text-base font-medium'
+                        ? 'mb-0.5 text-lg font-bold tracking-[-0.01em]'
                         : 'text-xl font-semibold tracking-tight'
                 }
             >

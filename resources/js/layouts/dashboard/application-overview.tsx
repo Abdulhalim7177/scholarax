@@ -1,6 +1,5 @@
 import { Link } from '@inertiajs/react';
 import {
-    ArrowRight,
     CalendarDays,
     Check,
     ChevronRight,
@@ -40,11 +39,11 @@ export default function ApplicationOverview({
     journey,
 }: Props) {
     return (
-        <section className="grid gap-6 xl:grid-cols-[1.6fr_0.8fr]">
-            <div className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+        <section className="grid grid-cols-1 gap-6 xl:grid-cols-[1.6fr_0.8fr]">
+            <div className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                 <div className="flex items-start justify-between gap-4">
                     <div>
-                        <h2 className="text-xl font-bold">
+                        <h2 className="text-lg font-bold tracking-[-0.01em]">
                             Application progress
                         </h2>
                         <p className="mt-1 text-sm text-scholarly-slate">
@@ -55,7 +54,7 @@ export default function ApplicationOverview({
                         href="/applications"
                         className="hidden items-center gap-1 text-sm font-bold text-scholarly-blue sm:inline-flex"
                     >
-                        View applications <ArrowRight className="size-4" />
+                        View applications
                     </Link>
                 </div>
                 <div className="mt-8 grid grid-cols-3 gap-3">
@@ -93,7 +92,7 @@ export default function ApplicationOverview({
                 {currentApplication?.scholarship ? (
                     <div className="mt-8 rounded-2xl bg-scholarly-sky/60 p-5">
                         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-                            <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-white text-scholarly-blue shadow-sm">
+                            <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-scholarly-surface text-scholarly-blue shadow-sm">
                                 <GraduationCap className="size-7" />
                             </div>
                             <div className="min-w-0 flex-1">
@@ -101,7 +100,7 @@ export default function ApplicationOverview({
                                     <h3 className="text-lg font-bold">
                                         {currentApplication.scholarship.title}
                                     </h3>
-                                    <span className="rounded-full bg-scholarly-blue-soft px-3 py-1 text-xs font-bold text-scholarly-blue">
+                                    <span className="w-fit shrink-0 rounded-full bg-scholarly-blue-soft px-3 py-1 text-xs font-bold whitespace-nowrap text-scholarly-blue">
                                         {currentApplication.statusLabel}
                                     </span>
                                 </div>
@@ -126,10 +125,9 @@ export default function ApplicationOverview({
                             </div>
                             <Link
                                 href={`/applications/${currentApplication.id}`}
-                                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-scholarly-blue px-4 py-3 text-sm font-bold text-white transition hover:bg-scholarly-blue-dark"
+                                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-scholarly-blue px-4 py-3 text-sm font-bold whitespace-nowrap text-white transition hover:bg-scholarly-blue-dark"
                             >
-                                Continue application{' '}
-                                <ArrowRight className="size-4" />
+                                Continue application
                             </Link>
                         </div>
                     </div>
@@ -144,18 +142,18 @@ export default function ApplicationOverview({
                         </p>
                         <Link
                             href="/scholarships"
-                            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-scholarly-blue px-4 py-2.5 text-sm font-bold text-white"
+                            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-scholarly-blue px-4 py-2.5 text-sm font-bold whitespace-nowrap text-white"
                         >
-                            Find a scholarship <ArrowRight className="size-4" />
+                            Find a scholarship
                         </Link>
                     </div>
                 )}
             </div>
 
-            <div className="space-y-6">
-                <div className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+            <div className="flex">
+                <div className="min-w-0 flex-1 rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                     <div className="flex items-center justify-between">
-                        <h2 className="text-xl font-bold">
+                        <h2 className="text-lg font-bold tracking-[-0.01em]">
                             Upcoming deadlines
                         </h2>
                         <Link
@@ -170,10 +168,10 @@ export default function ApplicationOverview({
                             <Link
                                 key={deadline.id}
                                 href={deadline.url}
-                                className="flex items-center gap-3 py-3 transition hover:text-scholarly-blue"
+                                className="flex min-w-0 items-center gap-3 py-3 transition hover:text-scholarly-blue"
                             >
-                                <div className="w-12 rounded-lg border border-scholarly-border text-center">
-                                    <p className="bg-scholarly-gold-soft py-1 text-[10px] font-bold text-scholarly-gold-dark">
+                                <div className="w-12 shrink-0 overflow-hidden rounded-lg border border-scholarly-border text-center">
+                                    <p className="bg-scholarly-gold-soft py-1 text-xs font-bold text-scholarly-gold-dark">
                                         {deadline.month}
                                     </p>
                                     <p className="py-1 text-lg font-bold">
@@ -188,7 +186,7 @@ export default function ApplicationOverview({
                                         {deadline.label}
                                     </p>
                                 </div>
-                                <ChevronRight className="size-4 text-scholarly-slate-light" />
+                                <ChevronRight className="size-4 shrink-0 text-scholarly-slate-light" />
                             </Link>
                         ))}
                         {deadlines.length === 0 && (

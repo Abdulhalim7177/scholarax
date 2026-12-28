@@ -156,32 +156,10 @@ class AdminApplicationController extends Controller
         $note = $data['note'] ?? null;
 
         DB::transaction(function () use ($application, $data, $newStatus, $oldStatus, $note, $admin): void {
-            $application->status = $newStatus;
+            $application->transitionTo($newStatus, $admin, $note);
 
             if (array_key_exists('deadline_at', $data)) {
                 $application->deadline_at = $data['deadline_at'];
-            }
-
-            if (in_array($newStatus, [ApplicationStatus::Submitted, ApplicationStatus::OfferReceived], true)) {
-                $application->submitted_at ??= CarbonImmutable::now();
-            }
-
-            if ($newStatus === ApplicationStatus::OfferReceived) {
-                $application->decision_at ??= CarbonImmutable::now();
-            }
-
-            if ($newStatus === ApplicationStatus::Draft) {
-                $application->submitted_at = null;
-                $application->decision_at = null;
-            }
-
-            if ($newStatus !== $oldStatus) {
-                $application->statusHistories()->create([
-                    'from_status' => $oldStatus,
-                    'to_status' => $newStatus,
-                    'changed_by' => $admin->id,
-                    'note' => $note,
-                ]);
             }
 
             $application->save();

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Admin\PlatformSettingsRequest;
 use App\Models\PlatformSetting;
+use App\Support\AdminAudit;
 use App\Support\PlatformSettings;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -52,6 +53,13 @@ class AdminSettingController extends Controller
     public function update(PlatformSettingsRequest $request): RedirectResponse
     {
         PlatformSettings::setMany($request->validated(), $request->user()->id);
+
+        AdminAudit::record(
+            $request->user(),
+            'settings.updated',
+            __('Updated the platform settings.'),
+            metadata: $request->validated(),
+        );
 
         Inertia::flash('toast', [
             'type' => 'success',

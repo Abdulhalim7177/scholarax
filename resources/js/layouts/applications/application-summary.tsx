@@ -1,6 +1,5 @@
 import { Link } from '@inertiajs/react';
 import {
-    ArrowRight,
     CheckCircle2,
     Clock3,
     FileCheck2,
@@ -41,17 +40,17 @@ export default function ApplicationSummary({ summary }: Props) {
 
     return (
         <aside className="space-y-5">
-            <section className="rounded-2xl border border-scholarly-border bg-scholarly-navy p-6 text-white shadow-sm">
+            <section className="rounded-2xl border border-scholarly-border bg-scholarly-navy p-6 text-white">
                 <div className="flex items-start justify-between gap-4">
                     <div>
-                        <p className="text-xs font-bold tracking-[0.15em] text-scholarly-sky uppercase">
+                        <p className="text-xs font-bold text-scholarly-navy-muted">
                             Your momentum
                         </p>
                         <h2 className="mt-3 font-display text-3xl leading-tight">
                             {momentum}
                         </h2>
                     </div>
-                    <div className="flex size-11 items-center justify-center rounded-xl bg-white/10 text-scholarly-gold">
+                    <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-scholarly-gold">
                         <ListChecks className="size-5" />
                     </div>
                 </div>
@@ -75,7 +74,7 @@ export default function ApplicationSummary({ summary }: Props) {
                 </p>
             </section>
 
-            <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                 <div className="flex items-center justify-between">
                     <h2 className="text-base font-bold text-scholarly-navy">
                         Application checklist
@@ -115,7 +114,7 @@ export default function ApplicationSummary({ summary }: Props) {
                     href="/profile"
                     className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-scholarly-blue hover:text-scholarly-blue-dark"
                 >
-                    Complete your profile <ArrowRight className="size-4" />
+                    Complete your profile
                 </Link>
             </section>
         </aside>

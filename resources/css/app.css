@@ -12,16 +12,31 @@
     --font-display: 'DM Serif Display', Georgia, serif;
     --font-handwritten: 'Caveat', cursive;
 
+    /* Page and panel backgrounds. Use these instead of white so dark mode works. */
+    --color-scholarly-surface: #ffffff;
+
+    /*
+     * Text and fills need different shades in dark mode, so text gets its own
+     * value here: `text-scholarly-blue` and `bg-scholarly-blue` may differ.
+     */
+    --text-color-scholarly-blue: var(--color-scholarly-blue-text);
+    --text-color-scholarly-blue-dark: var(--color-scholarly-blue-text-strong);
+    --text-color-scholarly-navy: var(--color-scholarly-ink);
+    --color-scholarly-blue-text: #1257df;
+    --color-scholarly-blue-text-strong: #0d3bb3;
+    --color-scholarly-ink: #102a43;
+
     --color-scholarly-blue: #155eef;
     --color-scholarly-blue-dark: #0d3bb3;
     --color-scholarly-blue-hover: #0f4fd1;
     --color-scholarly-blue-soft: #e8efff;
     --color-scholarly-navy: #102a43;
+    --color-scholarly-rail: #102a43;
     --color-scholarly-navy-dark: #0a1f33;
     --color-scholarly-navy-light: #1e4366;
     --color-scholarly-navy-muted: #b9c9db;
     --color-scholarly-gold: #efa615;
-    --color-scholarly-gold-dark: #a9740a;
+    --color-scholarly-gold-dark: #8a5c00;
     --color-scholarly-gold-soft: #fdf4dc;
     --color-scholarly-gold-white: #fffaf0;
     --color-scholarly-blue-white: #f5f9ff;
@@ -29,14 +44,16 @@
     --color-scholarly-sky-strong: #b9d9ff;
     --color-scholarly-teal: #18a37a;
     --color-scholarly-teal-dark: #0f7d5d;
+    --color-scholarly-teal-deep: #0f7d5d;
     --color-scholarly-teal-soft: #e6f8f2;
     --color-scholarly-teal-border: #a8e3d2;
     --color-scholarly-teal-white: #f3fcf9;
     --color-scholarly-coral: #ff8a72;
-    --color-scholarly-coral-dark: #cf5a45;
+    --color-scholarly-coral-dark: #b8432e;
+    --color-scholarly-alert: #c64f3a;
     --color-scholarly-coral-soft: #fff0ec;
     --color-scholarly-slate: #52606d;
-    --color-scholarly-slate-light: #7b8794;
+    --color-scholarly-slate-light: #5f6b78;
     --color-scholarly-border: #d9e6f5;
     --color-scholarly-border-soft: #e7eef8;
     --color-scholarly-border-strong: #bfd4ea;
@@ -91,13 +108,13 @@
     --popover-foreground: #102a43;
     --primary: #155eef;
     --primary-foreground: #ffffff;
-    --secondary: #efa615;
+    --secondary: #e8efff;
     --secondary-foreground: #102a43;
     --muted: #f5f9ff;
     --muted-foreground: #52606d;
     --accent: #dcebff;
     --accent-foreground: #102a43;
-    --destructive: #d85e47;
+    --destructive: #c2492f;
     --destructive-foreground: #ffffff;
     --border: #d9e6f5;
     --input: #d9e6f5;
@@ -119,33 +136,65 @@
 }
 
 .dark {
-    --background: #102a43;
-    --foreground: #f5f9ff;
-    --card: #173b5f;
-    --card-foreground: #f5f9ff;
-    --popover: #173b5f;
-    --popover-foreground: #f5f9ff;
-    --primary: #8bb8ff;
-    --primary-foreground: #102a43;
-    --secondary: #efa615;
-    --secondary-foreground: #102a43;
-    --muted: #173b5f;
-    --muted-foreground: #b9cbe0;
-    --accent: #244f7a;
-    --accent-foreground: #f5f9ff;
-    --destructive: #d85e47;
-    --destructive-foreground: #102a43;
-    --border: #2c557d;
-    --input: #2c557d;
+    color-scheme: dark;
+
+    --background: #0b1826;
+    --foreground: #e8eff7;
+    --card: #12263a;
+    --card-foreground: #e8eff7;
+    --popover: #172f47;
+    --popover-foreground: #e8eff7;
+    --primary: #2a68e8;
+    --primary-foreground: #ffffff;
+    --secondary: #1c3853;
+    --secondary-foreground: #e8eff7;
+    --muted: #172f47;
+    --muted-foreground: #a9bacb;
+    --accent: #1c3853;
+    --accent-foreground: #e8eff7;
+    --destructive: #c2492f;
+    --destructive-foreground: #ffffff;
+    --border: #23405c;
+    --input: #2f506f;
     --ring: #8bb8ff;
-    --sidebar: #102a43;
-    --sidebar-foreground: #f5f9ff;
-    --sidebar-primary: #8bb8ff;
-    --sidebar-primary-foreground: #102a43;
-    --sidebar-accent: #173b5f;
-    --sidebar-accent-foreground: #f5f9ff;
-    --sidebar-border: #2c557d;
+    --chart-5: #a9bacb;
+    --sidebar: #0b1826;
+    --sidebar-foreground: #e8eff7;
+    --sidebar-primary: #2f6ff2;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #172f47;
+    --sidebar-accent-foreground: #e8eff7;
+    --sidebar-border: #23405c;
     --sidebar-ring: #8bb8ff;
+
+    --color-scholarly-surface: #12263a;
+    --color-scholarly-blue-white: #0b1826;
+    --color-scholarly-ink: #e8eff7;
+    --color-scholarly-blue-text: #8bb8ff;
+    --color-scholarly-blue-text-strong: #b9d5ff;
+    --color-scholarly-blue: #2a68e8;
+    --color-scholarly-blue-dark: #1f5bd6;
+    --color-scholarly-blue-hover: #1f5bd6;
+    --color-scholarly-blue-soft: #1b355a;
+    --color-scholarly-navy: #1b3a5a;
+    --color-scholarly-rail: #0f2032;
+    --color-scholarly-sky: #1b355a;
+    --color-scholarly-sky-strong: #274b78;
+    --color-scholarly-gold-dark: #f3bf56;
+    --color-scholarly-gold-soft: #3a2f16;
+    --color-scholarly-gold-white: #0f2133;
+    --color-scholarly-teal: #22b98c;
+    --color-scholarly-teal-dark: #5fd6b1;
+    --color-scholarly-teal-soft: #123b37;
+    --color-scholarly-teal-border: #1f5c51;
+    --color-scholarly-teal-white: #11302f;
+    --color-scholarly-coral-dark: #ff9e8a;
+    --color-scholarly-coral-soft: #43261f;
+    --color-scholarly-slate: #a9bacb;
+    --color-scholarly-slate-light: #96a9bb;
+    --color-scholarly-border: #23405c;
+    --color-scholarly-border-soft: #1d3750;
+    --color-scholarly-border-strong: #35597c;
 }
 
 @layer base {
@@ -153,8 +202,34 @@
         @apply border-border;
     }
 
-    html {
-        scroll-behavior: smooth;
+    @media (prefers-reduced-motion: no-preference) {
+        html {
+            scroll-behavior: smooth;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+
+    /* Keyboard focus stays visible even where a control removes its outline. */
+    a:focus-visible,
+    button:focus-visible,
+    summary:focus-visible,
+    [role='button']:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+    }
+
+    button:not(:disabled),
+    summary {
+        cursor: pointer;
     }
 
     body {
@@ -164,6 +239,7 @@
 
     button,
     a {
+        touch-action: manipulation;
         -webkit-tap-highlight-color: transparent;
     }
 }
@@ -175,5 +251,55 @@
 
     .font-handwritten {
         font-family: 'Caveat', cursive;
+    }
+}
+
+/*
+ * Tables that adapt to the panel they sit in. When it is narrow, each row
+ * becomes a block: subject first, facts beneath. Kept outside the layers so
+ * these rules win over the spacing utilities on individual cells.
+ */
+.stack-table :is(th, td):not(:last-child) {
+    padding-inline-end: 1rem;
+}
+
+@container (width < 48rem) {
+    .stack-table,
+    .stack-table tbody {
+        display: block;
+    }
+
+    .stack-table thead {
+        position: absolute;
+        overflow: hidden;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+    }
+
+    .stack-table tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.625rem 1rem;
+        padding-block: 1rem;
+    }
+
+    .stack-table tr > td:is(:last-child, :not(:last-child)) {
+        padding: 0;
+    }
+
+    .stack-table td:first-child {
+        flex-basis: 100%;
+    }
+
+    .stack-table td:last-child:not(:first-child) {
+        margin-inline-start: auto;
+    }
+
+    .stack-table td[data-label]::before {
+        content: attr(data-label) ' ';
+        color: var(--color-scholarly-slate-light);
+        font-weight: 400;
     }
 }

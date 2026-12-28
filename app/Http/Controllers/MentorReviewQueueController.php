@@ -12,7 +12,9 @@ use App\Support\MentorWorkspaceData;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -38,6 +40,12 @@ class MentorReviewQueueController extends Controller
     {
         Gate::authorize('update', $documentReview);
 
+        if (! $documentReview->status->isOpen()) {
+            throw ValidationException::withMessages([
+                'action' => __('This review has already been completed.'),
+            ]);
+        }
+
         $data = $request->validated();
         $action = (string) $data['action'];
 
@@ -54,17 +62,21 @@ class MentorReviewQueueController extends Controller
         $decision = (string) ($data['decision'] ?? 'approve');
         $document = $documentReview->applicationDocument;
 
-        $documentReview->update([
-            'status' => DocumentReviewStatus::Completed,
-            'feedback' => (string) $data['feedback'],
-            'reviewed_at' => CarbonImmutable::now(),
-        ]);
+        DB::transaction(function () use ($data, $decision, $document, $documentReview): void {
+            $documentReview->update([
+                'status' => DocumentReviewStatus::Completed,
+                'feedback' => (string) $data['feedback'],
+                'reviewed_at' => CarbonImmutable::now(),
+            ]);
 
-        $document->update([
-            'status' => $decision === 'request_changes'
-                ? ApplicationDocumentStatus::ChangesRequested
-                : ApplicationDocumentStatus::Approved,
-        ]);
+            $document->update([
+                'status' => $decision === 'request_changes'
+                    ? ApplicationDocumentStatus::ChangesRequested
+                    : ApplicationDocumentStatus::Approved,
+            ]);
+
+            $document->application->recalculateProgress();
+        });
 
         ActivityLogger::log(
             $document->application->student,

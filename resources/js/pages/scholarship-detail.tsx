@@ -1,16 +1,15 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
-    ArrowRight,
     ArrowUpRight,
     Bookmark,
     CalendarDays,
     CheckCircle2,
-    ExternalLink,
     GraduationCap,
     MapPin,
 } from 'lucide-react';
 
+import ReportButton from '@/components/report-button';
 import type { ScholarshipShowProps } from '@/types/domain';
 
 export default function ScholarshipDetail({
@@ -25,7 +24,7 @@ export default function ScholarshipDetail({
 
         if (scholarship.saved) {
             router.delete(
-                `/saved-scholarships/${scholarship.id}`,
+                `/saved-scholarships/${scholarship.slug}`,
                 requestOptions,
             );
 
@@ -33,7 +32,7 @@ export default function ScholarshipDetail({
         }
 
         router.post(
-            `/saved-scholarships/${scholarship.id}`,
+            `/saved-scholarships/${scholarship.slug}`,
             {},
             requestOptions,
         );
@@ -51,7 +50,7 @@ export default function ScholarshipDetail({
                         <ArrowLeft className="size-4" /> Back to scholarships
                     </Link>
 
-                    <header className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm sm:p-8">
+                    <header className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6 sm:p-8">
                         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
                             <div>
                                 <p className="text-sm font-semibold text-scholarly-blue">
@@ -82,7 +81,7 @@ export default function ScholarshipDetail({
                         </div>
 
                         <div className="mt-6 flex flex-wrap gap-2">
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-scholarly-teal-soft px-3 py-1.5 text-xs font-bold text-scholarly-teal-dark">
+                            <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-scholarly-teal-soft px-3 py-1.5 text-xs font-bold whitespace-nowrap text-scholarly-teal-dark">
                                 {scholarship.funding}
                             </span>
                             <span
@@ -100,9 +99,9 @@ export default function ScholarshipDetail({
                             </span>
                         </div>
 
-                        <dl className="mt-6 grid gap-4 border-t border-scholarly-border-soft pt-5 text-sm sm:grid-cols-3">
+                        <dl className="mt-6 grid grid-cols-1 gap-4 border-t border-scholarly-border-soft pt-5 text-sm sm:grid-cols-3">
                             <div>
-                                <dt className="flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                                <dt className="flex items-center gap-2 text-xs font-bold text-scholarly-slate">
                                     <MapPin className="size-3.5 text-scholarly-blue" />
                                     Destination
                                 </dt>
@@ -111,7 +110,7 @@ export default function ScholarshipDetail({
                                 </dd>
                             </div>
                             <div>
-                                <dt className="flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                                <dt className="flex items-center gap-2 text-xs font-bold text-scholarly-slate">
                                     <GraduationCap className="size-3.5 text-scholarly-blue" />
                                     Study level
                                 </dt>
@@ -120,7 +119,7 @@ export default function ScholarshipDetail({
                                 </dd>
                             </div>
                             <div>
-                                <dt className="flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                                <dt className="flex items-center gap-2 text-xs font-bold text-scholarly-slate">
                                     <CheckCircle2 className="size-3.5 text-scholarly-blue" />
                                     Field of study
                                 </dt>
@@ -131,10 +130,10 @@ export default function ScholarshipDetail({
                         </dl>
                     </header>
 
-                    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.8fr)]">
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.8fr)]">
                         <div className="space-y-6">
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
-                                <h2 className="text-xl font-bold">
+                            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
+                                <h2 className="text-lg font-bold tracking-[-0.01em]">
                                     About this scholarship
                                 </h2>
                                 <p className="mt-3 text-sm leading-7 whitespace-pre-line text-scholarly-slate">
@@ -143,8 +142,8 @@ export default function ScholarshipDetail({
                             </section>
 
                             {scholarship.eligibility && (
-                                <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
-                                    <h2 className="text-xl font-bold">
+                                <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
+                                    <h2 className="text-lg font-bold tracking-[-0.01em]">
                                         Eligibility
                                     </h2>
                                     <p className="mt-3 text-sm leading-7 text-scholarly-slate">
@@ -154,8 +153,8 @@ export default function ScholarshipDetail({
                             )}
 
                             {scholarship.requiredDocuments.length > 0 && (
-                                <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
-                                    <h2 className="text-xl font-bold">
+                                <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
+                                    <h2 className="text-lg font-bold tracking-[-0.01em]">
                                         Required documents
                                     </h2>
                                     <ul className="mt-4 space-y-2">
@@ -176,8 +175,8 @@ export default function ScholarshipDetail({
                         </div>
 
                         <aside className="space-y-4">
-                            <div className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
-                                <p className="text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                            <div className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
+                                <p className="text-xs font-bold text-scholarly-slate">
                                     Deadline
                                 </p>
                                 <p className="mt-2 text-2xl font-bold">
@@ -189,24 +188,27 @@ export default function ScholarshipDetail({
 
                                 {application ? (
                                     <div className="mt-5 space-y-3">
-                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-scholarly-teal-soft px-3 py-1.5 text-xs font-bold text-scholarly-teal-dark">
+                                        <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-scholarly-teal-soft px-3 py-1.5 text-xs font-bold whitespace-nowrap text-scholarly-teal-dark">
                                             {application.statusLabel}
                                         </span>
                                         <Link
                                             href={`/applications/${application.id}`}
-                                            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-scholarly-blue px-4 text-sm font-bold text-white transition hover:bg-scholarly-blue-dark"
+                                            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-scholarly-blue px-4 text-sm font-bold whitespace-nowrap text-white transition hover:bg-scholarly-blue-dark"
                                         >
-                                            Continue application{' '}
-                                            <ArrowRight className="size-4" />
+                                            Continue application
                                         </Link>
                                     </div>
+                                ) : !scholarship.isOpen ? (
+                                    <p className="mt-5 rounded-xl bg-scholarly-coral-soft p-4 text-sm font-semibold text-scholarly-coral-dark">
+                                        This scholarship is closed to new
+                                        applications.
+                                    </p>
                                 ) : (
                                     <Link
                                         href={`/applications/create?scholarship=${scholarship.id}`}
-                                        className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-scholarly-blue px-4 text-sm font-bold text-white transition hover:bg-scholarly-blue-dark"
+                                        className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-scholarly-blue px-4 text-sm font-bold whitespace-nowrap text-white transition hover:bg-scholarly-blue-dark"
                                     >
-                                        Start application{' '}
-                                        <ArrowRight className="size-4" />
+                                        Start application
                                     </Link>
                                 )}
 
@@ -215,27 +217,17 @@ export default function ScholarshipDetail({
                                         href={scholarship.applicationUrl}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-scholarly-blue px-4 text-sm font-bold text-white transition hover:bg-scholarly-blue-dark"
+                                        className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-scholarly-blue px-4 text-sm font-bold whitespace-nowrap text-scholarly-blue transition hover:bg-scholarly-blue-soft"
                                     >
-                                        Apply on provider site
+                                        {scholarship.isOpen
+                                            ? 'Apply on provider site'
+                                            : 'Visit provider site'}
                                         <ArrowUpRight className="size-4" />
                                     </a>
                                 ) : (
-                                    <span className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-xl bg-scholarly-blue-soft px-4 text-sm font-bold text-scholarly-blue">
+                                    <span className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-xl bg-scholarly-blue-soft px-4 text-sm font-bold whitespace-nowrap text-scholarly-blue">
                                         Application details coming soon
                                     </span>
-                                )}
-
-                                {scholarship.applicationUrl && (
-                                    <a
-                                        href={scholarship.applicationUrl}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-scholarly-slate hover:text-scholarly-blue"
-                                    >
-                                        <ExternalLink className="size-3.5" />
-                                        Open provider website
-                                    </a>
                                 )}
                             </div>
 
@@ -244,6 +236,11 @@ export default function ScholarshipDetail({
                                 funding details on the provider’s official
                                 website before applying.
                             </div>
+                            <ReportButton
+                                type="scholarship"
+                                id={scholarship.id}
+                                label="Report a problem with this listing"
+                            />
                         </aside>
                     </div>
                 </div>

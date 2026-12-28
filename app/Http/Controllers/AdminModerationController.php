@@ -240,6 +240,7 @@ class AdminModerationController extends Controller
 
         if ($target instanceof MentorReview) {
             $target->forceFill(['is_published' => false])->save();
+            $target->mentorProfile->refreshStats();
         }
 
         $author = $this->authorOf($target);
@@ -268,6 +269,7 @@ class AdminModerationController extends Controller
 
         if ($target instanceof MentorReview) {
             $target->delete();
+            $target->mentorProfile->refreshStats();
 
             return;
         }
@@ -347,6 +349,11 @@ class AdminModerationController extends Controller
                 Str::limit($target->body, 60),
                 null,
             ],
+            $target instanceof MentorReview => [
+                'Mentor review',
+                Str::limit($target->comment ?? $target->rating.' out of 5', 60),
+                route('mentors.show', $target->mentor_profile_id),
+            ],
             default => [
                 $target === null ? 'Deleted content' : class_basename($target),
                 $target === null ? 'The reported record no longer exists' : 'Reported record',
@@ -408,6 +415,7 @@ class AdminModerationController extends Controller
             $target instanceof MentorProfile => $target->user->name,
             $target instanceof Scholarship => $target->title,
             $target instanceof MentorMessage => Str::limit($target->body, 40),
+            $target instanceof MentorReview => 'a mentor review',
             default => 'deleted content',
         };
     }

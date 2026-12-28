@@ -12,9 +12,11 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 
+import { confirmAction } from '@/components/confirm-dialog';
 import { adminToneClasses } from '@/lib/admin-tones';
 import { relativeTime } from '@/lib/format';
 import type { AdminUserDetailProps } from '@/types/domain';
+import StatStrip, { Stat } from '@/components/stat-strip';
 
 const statusClasses: Record<string, string> = {
     active: 'bg-scholarly-teal-soft text-scholarly-teal-dark',
@@ -62,11 +64,12 @@ export default function AdminUserDetail({
         );
     };
 
-    const destroy = () => {
+    const destroy = async () => {
         if (
-            !window.confirm(
-                `Delete ${user.name}? This permanently removes the account.`,
-            )
+            !(await confirmAction({
+                title: `Delete ${user.name}?`,
+                description: `This permanently removes the account.`,
+            }))
         ) {
             return;
         }
@@ -78,7 +81,7 @@ export default function AdminUserDetail({
         <>
             <Head title={user.name} />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-7xl space-y-7">
+                <div className="mx-auto max-w-7xl space-y-6">
                     <Link
                         href="/admin-users"
                         className="inline-flex items-center gap-2 text-sm font-bold text-scholarly-slate hover:text-scholarly-blue"
@@ -88,7 +91,7 @@ export default function AdminUserDetail({
                     <header className="flex flex-col gap-5 border-b border-scholarly-border pb-6 lg:flex-row lg:items-center lg:justify-between">
                         <div className="flex items-center gap-4">
                             <span
-                                className={`flex size-16 items-center justify-center rounded-2xl text-lg font-bold ${adminToneClasses[user.tone]}`}
+                                className={`flex size-16 shrink-0 items-center justify-center rounded-2xl text-lg font-bold ${adminToneClasses[user.tone]}`}
                             >
                                 {user.initials}
                             </span>
@@ -100,11 +103,11 @@ export default function AdminUserDetail({
                                     {user.email}
                                 </p>
                                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                                    <span className="rounded-full bg-scholarly-blue-soft px-2.5 py-1 text-xs font-bold text-scholarly-blue">
+                                    <span className="w-fit shrink-0 rounded-full bg-scholarly-blue-soft px-2.5 py-1 text-xs font-bold whitespace-nowrap text-scholarly-blue">
                                         {user.roleLabel}
                                     </span>
                                     <span
-                                        className={`rounded-full px-2.5 py-1 text-xs font-bold ${statusClasses[user.status] ?? 'bg-scholarly-blue-soft text-scholarly-blue'}`}
+                                        className={`w-fit shrink-0 rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap ${statusClasses[user.status] ?? 'bg-scholarly-blue-soft text-scholarly-blue'}`}
                                     >
                                         {user.statusLabel}
                                     </span>
@@ -119,7 +122,7 @@ export default function AdminUserDetail({
                                 <button
                                     type="button"
                                     onClick={verifyEmail}
-                                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-scholarly-border bg-white px-4 text-xs font-bold hover:border-scholarly-teal hover:text-scholarly-teal-dark"
+                                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-scholarly-border bg-scholarly-surface px-4 text-xs font-bold whitespace-nowrap hover:border-scholarly-teal hover:text-scholarly-teal-dark"
                                 >
                                     <MailCheck className="size-4" /> Verify
                                     email
@@ -129,7 +132,7 @@ export default function AdminUserDetail({
                                 <button
                                     type="button"
                                     onClick={destroy}
-                                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-scholarly-coral/40 bg-white px-4 text-xs font-bold text-scholarly-coral-dark hover:border-scholarly-coral"
+                                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-scholarly-coral/40 bg-scholarly-surface px-4 text-xs font-bold whitespace-nowrap text-scholarly-coral-dark hover:border-scholarly-coral"
                                 >
                                     <Trash2 className="size-4" /> Delete account
                                 </button>
@@ -137,7 +140,7 @@ export default function AdminUserDetail({
                         </div>
                     </header>
 
-                    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <StatStrip>
                         {[
                             {
                                 icon: BookOpen,
@@ -160,28 +163,22 @@ export default function AdminUserDetail({
                                 value: user.stats.activity,
                             },
                         ].map((card) => (
-                            <div
+                            <Stat
                                 key={card.label}
-                                className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm"
-                            >
-                                <card.icon className="size-5 text-scholarly-blue" />
-                                <p className="mt-5 text-3xl font-bold">
-                                    {card.value.toLocaleString()}
-                                </p>
-                                <p className="mt-1 text-sm font-semibold">
-                                    {card.label}
-                                </p>
-                            </div>
+                                icon={card.icon}
+                                label={card.label}
+                                value={card.value.toLocaleString()}
+                            />
                         ))}
-                    </section>
+                    </StatStrip>
 
-                    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
                         <div className="space-y-6">
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+                            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                                 <h2 className="text-lg font-bold">
                                     Account details
                                 </h2>
-                                <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+                                <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <Detail
                                         label="Email verified"
                                         value={
@@ -222,7 +219,7 @@ export default function AdminUserDetail({
                             </section>
 
                             {user.mentorProfile !== null && (
-                                <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+                                <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                                     <div className="flex items-center justify-between">
                                         <h2 className="text-lg font-bold">
                                             Mentor profile
@@ -234,7 +231,7 @@ export default function AdminUserDetail({
                                             Open mentor workspace
                                         </Link>
                                     </div>
-                                    <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+                                    <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                                         <Detail
                                             label="Headline"
                                             value={
@@ -277,7 +274,7 @@ export default function AdminUserDetail({
                                 </section>
                             )}
 
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+                            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                                 <h2 className="text-lg font-bold">
                                     Recent applications
                                 </h2>
@@ -300,7 +297,7 @@ export default function AdminUserDetail({
                                                     complete
                                                 </p>
                                             </div>
-                                            <span className="text-xs text-scholarly-slate">
+                                            <span className="shrink-0 text-xs whitespace-nowrap text-scholarly-slate">
                                                 {relativeTime(
                                                     application.updatedAt,
                                                 )}
@@ -315,7 +312,7 @@ export default function AdminUserDetail({
                                 </div>
                             </section>
 
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+                            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                                 <h2 className="text-lg font-bold">
                                     Mentorship history
                                 </h2>
@@ -333,7 +330,7 @@ export default function AdminUserDetail({
                                                     {mentorship.statusLabel}
                                                 </p>
                                             </div>
-                                            <span className="text-xs text-scholarly-slate">
+                                            <span className="shrink-0 text-xs whitespace-nowrap text-scholarly-slate">
                                                 {relativeTime(
                                                     mentorship.startedAt,
                                                 )}
@@ -350,7 +347,7 @@ export default function AdminUserDetail({
                         </div>
 
                         <div className="space-y-6">
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+                            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                                 <h2 className="flex items-center gap-2 text-lg font-bold">
                                     <ShieldCheck className="size-4 text-scholarly-blue" />
                                     Manage access
@@ -363,11 +360,15 @@ export default function AdminUserDetail({
                                 ) : (
                                     <div className="mt-4 space-y-5">
                                         <div>
-                                            <label className="mb-2 block text-xs font-bold">
+                                            <label
+                                                htmlFor="user-role"
+                                                className="mb-2 block text-xs font-bold"
+                                            >
                                                 Role
                                             </label>
                                             <div className="flex gap-2">
                                                 <select
+                                                    id="user-role"
                                                     value={role}
                                                     onChange={(event) =>
                                                         setRole(
@@ -398,10 +399,14 @@ export default function AdminUserDetail({
                                             </div>
                                         </div>
                                         <div>
-                                            <label className="mb-2 block text-xs font-bold">
+                                            <label
+                                                htmlFor="user-status"
+                                                className="mb-2 block text-xs font-bold"
+                                            >
                                                 Account status
                                             </label>
                                             <select
+                                                id="user-status"
                                                 value={status}
                                                 onChange={(event) =>
                                                     setStatus(
@@ -419,6 +424,7 @@ export default function AdminUserDetail({
                                             </select>
                                             {status === 'suspended' && (
                                                 <textarea
+                                                    aria-label="Reason for suspension"
                                                     value={reason}
                                                     onChange={(event) =>
                                                         setReason(
@@ -450,7 +456,7 @@ export default function AdminUserDetail({
                                 )}
                             </section>
 
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+                            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                                 <h2 className="text-lg font-bold">
                                     Recent activity
                                 </h2>
@@ -472,7 +478,7 @@ export default function AdminUserDetail({
                                                         {event.body}
                                                     </p>
                                                 )}
-                                                <p className="mt-1 text-[11px] text-scholarly-slate-light">
+                                                <p className="mt-1 text-xs text-scholarly-slate-light">
                                                     {relativeTime(
                                                         event.createdAt,
                                                     )}
@@ -488,7 +494,7 @@ export default function AdminUserDetail({
                                 </div>
                             </section>
 
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+                            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                                 <h2 className="flex items-center gap-2 text-lg font-bold">
                                     <UserRound className="size-4 text-scholarly-slate" />
                                     Admin audit
@@ -499,7 +505,7 @@ export default function AdminUserDetail({
                                             <p className="text-xs font-semibold">
                                                 {log.description}
                                             </p>
-                                            <p className="mt-0.5 text-[11px] text-scholarly-slate">
+                                            <p className="mt-0.5 text-xs text-scholarly-slate">
                                                 {log.admin} ·{' '}
                                                 {relativeTime(log.createdAt)}
                                             </p>
@@ -523,9 +529,7 @@ export default function AdminUserDetail({
 function Detail({ label, value }: { label: string; value: string }) {
     return (
         <div>
-            <dt className="text-[11px] font-bold tracking-[0.1em] text-scholarly-slate uppercase">
-                {label}
-            </dt>
+            <dt className="text-xs font-bold text-scholarly-slate">{label}</dt>
             <dd className="mt-1 text-sm font-semibold">{value}</dd>
         </div>
     );

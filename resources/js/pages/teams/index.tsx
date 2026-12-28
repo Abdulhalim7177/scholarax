@@ -4,6 +4,7 @@ import { useState } from 'react';
 import CreateTeamModal from '@/components/create-team-modal';
 import Heading from '@/components/heading';
 import LeaveTeamModal from '@/components/leave-team-modal';
+import PendingInvitations from '@/components/pending-invitations';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,13 +14,14 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { edit, index } from '@/routes/teams';
-import type { Team } from '@/types';
+import type { DashboardInvitation, Team } from '@/types';
 
 type Props = {
     teams: Team[];
+    pendingInvitations: DashboardInvitation[];
 };
 
-export default function TeamsIndex({ teams }: Props) {
+export default function TeamsIndex({ teams, pendingInvitations }: Props) {
     const [leaveTeamDialogOpen, setLeaveTeamDialogOpen] = useState(false);
     const [teamLeaving, setTeamLeaving] = useState<Team | null>(null);
 
@@ -48,6 +50,8 @@ export default function TeamsIndex({ teams }: Props) {
                         </Button>
                     </CreateTeamModal>
                 </div>
+
+                <PendingInvitations invitations={pendingInvitations} />
 
                 <div className="space-y-3">
                     {teams.map((team) => {
@@ -87,6 +91,7 @@ export default function TeamsIndex({ teams }: Props) {
                                                         variant="ghost"
                                                         size="sm"
                                                         data-test="team-leave-button"
+                                                        aria-label={`Leave ${team.name}`}
                                                         onClick={() =>
                                                             openLeaveTeamDialog(
                                                                 team,
@@ -115,6 +120,7 @@ export default function TeamsIndex({ teams }: Props) {
                                                             href={edit(
                                                                 team.slug,
                                                             )}
+                                                            aria-label={`View ${team.name}`}
                                                         >
                                                             <Eye className="h-4 w-4" />
                                                         </Link>
@@ -137,6 +143,7 @@ export default function TeamsIndex({ teams }: Props) {
                                                             href={edit(
                                                                 team.slug,
                                                             )}
+                                                            aria-label={`Edit ${team.name}`}
                                                         >
                                                             <Pencil className="h-4 w-4" />
                                                         </Link>

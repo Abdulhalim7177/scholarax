@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
-import { ArrowRight, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 
+import { firstNameOf } from '@/lib/format';
 import type { MentorSummary } from '@/types/domain';
 
 import SectionIntro from './section-intro';
@@ -23,12 +24,12 @@ export default function MentorsSection({ mentor }: MentorsSectionProps) {
     return (
         <section
             id="mentors"
-            className="bg-scholarly-gold-white py-24 sm:py-32"
+            className="bg-scholarly-gold-white py-16 sm:py-24"
         >
-            <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:px-10">
+            <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-5 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:px-10">
                 {mentor ? (
                     <div className="order-2 lg:order-1">
-                        <div className="relative rounded-[30px] bg-white p-6 shadow-xl">
+                        <div className="relative rounded-[30px] bg-scholarly-surface p-6 shadow-xl">
                             <div className="flex items-center gap-4">
                                 {mentor.avatarUrl ? (
                                     <img
@@ -57,7 +58,7 @@ export default function MentorsSection({ mentor }: MentorsSectionProps) {
                                                 />
                                             ),
                                         )}
-                                        <span className="ml-1 text-[11px] font-semibold text-scholarly-slate-light">
+                                        <span className="ml-1 text-xs font-semibold text-scholarly-slate-light">
                                             {mentor.rating} ({mentor.reviews}{' '}
                                             reviews)
                                         </span>
@@ -80,7 +81,7 @@ export default function MentorsSection({ mentor }: MentorsSectionProps) {
                                 {mentor.expertise.slice(0, 3).map((item) => (
                                     <span
                                         key={item}
-                                        className="rounded-full bg-scholarly-gold-soft px-3 py-1.5 text-[11px] font-bold text-scholarly-gold-dark"
+                                        className="w-fit shrink-0 rounded-full bg-scholarly-gold-soft px-3 py-1.5 text-xs font-bold whitespace-nowrap text-scholarly-gold-dark"
                                     >
                                         {item}
                                     </span>
@@ -90,14 +91,13 @@ export default function MentorsSection({ mentor }: MentorsSectionProps) {
                                 href={`/mentors/${mentor.id}`}
                                 className="mt-5 inline-flex items-center gap-1 text-xs font-bold text-scholarly-blue hover:text-scholarly-blue-dark"
                             >
-                                View {mentor.name.split(' ')[0]}’s profile{' '}
-                                <ArrowRight className="size-3.5" />
+                                View {firstNameOf(mentor.name)}’s profile
                             </Link>
                         </div>
                     </div>
                 ) : (
                     <div className="order-2 flex items-center justify-center lg:order-1">
-                        <div className="rounded-[30px] bg-white p-10 text-center shadow-xl">
+                        <div className="rounded-[30px] bg-scholarly-surface p-10 text-center shadow-xl">
                             <Star className="mx-auto size-8 fill-scholarly-gold text-scholarly-gold" />
                             <p className="mt-4 font-bold text-scholarly-navy">
                                 Verified mentors are joining soon.
@@ -107,15 +107,14 @@ export default function MentorsSection({ mentor }: MentorsSectionProps) {
                 )}
                 <div className="order-1 lg:order-2">
                     <SectionIntro
-                        eyebrow="Real people. Real guidance."
                         title="Get guidance when it matters."
                         body="Connect with mentors who have been through the journey and can give your application the thoughtful review it deserves."
                     />
                     <Link
                         href="/mentors"
-                        className="mt-8 inline-flex items-center gap-2 rounded-full bg-scholarly-blue px-6 py-3.5 text-sm font-bold text-white transition hover:bg-scholarly-blue-dark"
+                        className="mt-8 inline-flex items-center gap-2 rounded-full bg-scholarly-blue px-6 py-3.5 text-sm font-bold whitespace-nowrap text-white transition hover:bg-scholarly-blue-dark"
                     >
-                        Meet our mentors <ArrowRight className="size-4" />
+                        Meet our mentors
                     </Link>
                 </div>
             </div>

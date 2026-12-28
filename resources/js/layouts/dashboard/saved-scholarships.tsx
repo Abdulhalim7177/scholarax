@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ArrowRight, BookOpen, Bookmark, MapPin } from 'lucide-react';
+import { BookOpen, Bookmark, MapPin } from 'lucide-react';
 
 import type { ScholarshipSummary } from '@/types/domain';
 
@@ -9,10 +9,12 @@ type Props = {
 
 export default function SavedScholarships({ scholarships }: Props) {
     return (
-        <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
             <div className="flex items-center justify-between gap-3">
                 <div>
-                    <h2 className="text-xl font-bold">Saved scholarships</h2>
+                    <h2 className="text-lg font-bold tracking-[-0.01em]">
+                        Saved scholarships
+                    </h2>
                     <p className="mt-1 text-sm text-scholarly-slate">
                         Opportunities you’re interested in.
                     </p>
@@ -21,12 +23,12 @@ export default function SavedScholarships({ scholarships }: Props) {
                     href="/scholarships"
                     className="inline-flex items-center gap-1 text-sm font-bold text-scholarly-blue"
                 >
-                    See all scholarships <ArrowRight className="size-4" />
+                    See all scholarships
                 </Link>
             </div>
 
             {scholarships.length > 0 ? (
-                <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {scholarships.map((scholarship) => (
                         <div
                             key={scholarship.id}
@@ -53,15 +55,14 @@ export default function SavedScholarships({ scholarships }: Props) {
                                     {scholarship.level}
                                 </p>
                             </div>
-                            <span className="mt-4 w-fit rounded-full bg-scholarly-teal-soft px-2.5 py-1 text-[11px] font-bold text-scholarly-teal">
+                            <span className="mt-4 w-fit shrink-0 rounded-full bg-scholarly-teal-soft px-2.5 py-1 text-xs font-bold whitespace-nowrap text-scholarly-teal-dark">
                                 {scholarship.funding}
                             </span>
                             <Link
                                 href={`/scholarships/${scholarship.slug}`}
-                                className="mt-5 inline-flex items-center justify-center gap-1 rounded-xl border border-scholarly-blue px-3 py-2 text-xs font-bold text-scholarly-blue transition hover:bg-scholarly-blue-white"
+                                className="mt-5 inline-flex items-center justify-center gap-1 rounded-xl border border-scholarly-blue px-3 py-2 text-xs font-bold whitespace-nowrap text-scholarly-blue transition hover:bg-scholarly-blue-white"
                             >
-                                View scholarship{' '}
-                                <ArrowRight className="size-3.5" />
+                                View scholarship
                             </Link>
                         </div>
                     ))}
@@ -77,9 +78,9 @@ export default function SavedScholarships({ scholarships }: Props) {
                     </p>
                     <Link
                         href="/scholarships"
-                        className="mt-4 inline-flex items-center gap-2 rounded-xl bg-scholarly-blue px-4 py-2.5 text-sm font-bold text-white"
+                        className="mt-4 inline-flex items-center gap-2 rounded-xl bg-scholarly-blue px-4 py-2.5 text-sm font-bold whitespace-nowrap text-white"
                     >
-                        Find scholarships <ArrowRight className="size-4" />
+                        Find scholarships
                     </Link>
                 </div>
             )}

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\ApplicationStatus;
 use App\Models\Application;
+use App\Support\AggregateCache;
 use App\Support\PlatformSettings;
 use Illuminate\Console\Command;
 
@@ -41,6 +42,9 @@ class PruneApplicationData extends Command
             ->whereIn('status', $closed)
             ->where('updated_at', '<', $cutoff)
             ->delete();
+
+        // Bulk deletes skip model events, so refresh the cached totals explicitly.
+        AggregateCache::forget();
 
         $this->info("Pruned {$deleted} application(s) older than {$months} month(s).");
 

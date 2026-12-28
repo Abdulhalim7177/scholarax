@@ -25,7 +25,7 @@ class MentorshipController extends Controller
         $data = $request->validated();
 
         $profile = MentorProfile::query()
-            ->verified()
+            ->listed()
             ->with('user')
             ->findOrFail((int) $data['mentor_profile_id']);
 
@@ -34,7 +34,7 @@ class MentorshipController extends Controller
             ->where('student_id', $student->id)
             ->first();
 
-        if ($existing instanceof Mentorship) {
+        if ($existing instanceof Mentorship && $existing->status->allowsMessages()) {
             Inertia::flash('toast', [
                 'type' => 'info',
                 'message' => __('You already have a mentorship with this mentor.'),
@@ -43,13 +43,19 @@ class MentorshipController extends Controller
             return back();
         }
 
-        $mentorship = Mentorship::query()->create([
-            'mentor_profile_id' => $profile->id,
-            'student_id' => $student->id,
-            'status' => MentorshipStatus::Active,
-            'started_at' => CarbonImmutable::now(),
-            'goals' => $data['goals'] ?? null,
-        ]);
+        // One row exists per pair, so asking again restarts an ended mentorship.
+        $mentorship = Mentorship::query()->updateOrCreate(
+            [
+                'mentor_profile_id' => $profile->id,
+                'student_id' => $student->id,
+            ],
+            [
+                'status' => MentorshipStatus::Active,
+                'started_at' => CarbonImmutable::now(),
+                'ended_at' => null,
+                'goals' => $data['goals'] ?? $existing?->goals,
+            ],
+        );
 
         ActivityLogger::log(
             $profile->user,

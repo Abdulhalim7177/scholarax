@@ -3,7 +3,7 @@ import SectionIntro from './section-intro';
 
 const toneClasses = {
     blue: ['bg-scholarly-blue-soft', 'text-scholarly-blue'],
-    teal: ['bg-scholarly-teal-soft', 'text-scholarly-teal'],
+    teal: ['bg-scholarly-teal-soft', 'text-scholarly-teal-dark'],
     coral: ['bg-scholarly-coral-soft', 'text-scholarly-coral-dark'],
     gold: ['bg-scholarly-gold-soft', 'text-scholarly-gold-dark'],
 } as const;
@@ -18,14 +18,13 @@ export default function ProcessSection({
     }
 
     return (
-        <section className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:px-10 lg:py-32">
+        <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-10 lg:py-24">
             <SectionIntro
                 align="center"
-                eyebrow="Your application, step by step"
                 title="A clearer path to your next chapter."
                 body="From your first search to your final submission, keep every important step in one calm, organized place."
             />
-            <div className="mt-14 grid gap-6 md:grid-cols-3">
+            <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
                 {steps.map((step) => {
                     const [background, colour] = toneClasses[step.tone];
 

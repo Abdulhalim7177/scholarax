@@ -7,6 +7,7 @@ import type {
     HomeTestimonial,
     MentorSummary,
     ScholarshipSummary,
+    HomePageData,
 } from '@/types/domain';
 
 export type HomePageProps = {
@@ -17,6 +18,7 @@ export type HomePageProps = {
     dashboardUrl: string | ReturnType<typeof dashboard>;
     featuredScholarships?: ScholarshipSummary[];
     scholarshipCount?: number;
+    searchOptions: HomePageData['searchOptions'];
     countryCount?: number;
     studentCount?: number;
     featuredMentor?: MentorSummary | null;

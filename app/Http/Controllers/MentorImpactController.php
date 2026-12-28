@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\EnsuresMentorProfile;
+use App\Support\Csv;
 use App\Support\MentorWorkspaceData;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -57,16 +58,7 @@ class MentorImpactController extends Controller
             $lines[] = [$voice['learner'], $voice['quote']];
         }
 
-        $handle = fopen('php://temp', 'r+');
-        assert($handle !== false);
-
-        foreach ($lines as $line) {
-            fputcsv($handle, $line);
-        }
-
-        rewind($handle);
-        $csv = (string) stream_get_contents($handle);
-        fclose($handle);
+        $csv = Csv::build($lines);
 
         return response()->streamDownload(
             fn () => print $csv,

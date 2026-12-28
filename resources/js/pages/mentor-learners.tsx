@@ -1,14 +1,10 @@
 import { Head, Link } from '@inertiajs/react';
-import {
-    ArrowRight,
-    MessageCircle,
-    Search,
-    TrendingUp,
-    UsersRound,
-} from 'lucide-react';
+import { MessageCircle, Search, TrendingUp, UsersRound } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import type { MentorLearnersProps } from '@/types/domain';
+import PageHeader from '@/components/page-header';
+import StatStrip, { Stat } from '@/components/stat-strip';
 
 const toneClasses = {
     blue: 'bg-scholarly-blue-soft text-scholarly-blue',
@@ -43,66 +39,46 @@ export default function MentorLearners({
         <>
             <Head title="My learners" />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-7xl space-y-7">
-                    <header className="flex flex-col gap-5 border-b border-scholarly-border pb-6 lg:flex-row lg:items-end lg:justify-between">
-                        <div>
-                            <p className="text-sm font-semibold text-scholarly-blue">
-                                People you’re guiding
-                            </p>
-                            <h1 className="mt-2 font-display text-4xl tracking-[-0.03em] sm:text-5xl">
-                                My learners
-                            </h1>
-                            <p className="mt-3 max-w-2xl text-sm leading-6 text-scholarly-slate">
-                                See where each learner is in their journey and
-                                offer the right nudge at the right time.
-                            </p>
-                        </div>
-                        <label className="relative block lg:w-72">
+                <div className="mx-auto max-w-7xl space-y-6">
+                    <PageHeader
+                        title="My learners"
+                        description="See where each learner is in their journey and offer the right nudge at the right time."
+                    >
+                        <label className="relative block w-full md:w-72">
                             <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-scholarly-slate-light" />
                             <input
+                                aria-label="Search your learners"
                                 value={query}
                                 onChange={(event) =>
                                     setQuery(event.target.value)
                                 }
                                 placeholder="Search your learners"
-                                className="h-11 w-full rounded-xl border border-scholarly-border bg-white pr-3 pl-9 text-sm outline-none focus:border-scholarly-blue"
+                                className="h-11 w-full rounded-xl border border-scholarly-border bg-scholarly-surface pr-3 pl-9 text-sm outline-none focus:border-scholarly-blue"
                             />
                         </label>
-                    </header>
-                    <section className="grid gap-4 sm:grid-cols-3">
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <UsersRound className="size-5 text-scholarly-blue" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.activeLearners}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Active learners
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <TrendingUp className="size-5 text-scholarly-teal" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.averageProgress}%
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Average progress
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <MessageCircle className="size-5 text-scholarly-coral" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.unreadMessages}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Unread messages
-                            </p>
-                        </div>
-                    </section>
-                    <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                    </PageHeader>
+                    <StatStrip>
+                        <Stat
+                            icon={UsersRound}
+                            label="Active learners"
+                            value={stats.activeLearners}
+                        />
+                        <Stat
+                            icon={TrendingUp}
+                            label="Average progress"
+                            value={<>{stats.averageProgress}%</>}
+                        />
+                        <Stat
+                            icon={MessageCircle}
+                            label="Unread messages"
+                            value={stats.unreadMessages}
+                        />
+                    </StatStrip>
+                    <section className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
                         {filtered.map((learner) => (
                             <article
                                 key={learner.id}
-                                className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm"
+                                className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5"
                             >
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="flex items-center gap-3">
@@ -157,14 +133,13 @@ export default function MentorLearners({
                                     href={`/mentor-learners/${learner.id}`}
                                     className="mt-5 inline-flex items-center gap-2 text-xs font-bold text-scholarly-blue"
                                 >
-                                    View learner profile{' '}
-                                    <ArrowRight className="size-3.5" />
+                                    View learner profile
                                 </Link>
                             </article>
                         ))}
                     </section>
                     {filtered.length === 0 && (
-                        <p className="rounded-2xl border border-scholarly-border bg-white p-10 text-center text-sm text-scholarly-slate">
+                        <p className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-10 text-center text-sm text-scholarly-slate">
                             No learners match “{query}”.
                         </p>
                     )}

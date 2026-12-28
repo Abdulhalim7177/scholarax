@@ -113,7 +113,7 @@ function MentorSidebarProfile() {
                                 <span className="truncate text-[13px] font-semibold text-white">
                                     {user.name}
                                 </span>
-                                <span className="truncate text-[11px] text-white/55">
+                                <span className="truncate text-xs text-white/55">
                                     Mentor
                                 </span>
                             </div>
@@ -142,12 +142,13 @@ function MentorSidebarProfile() {
 
 export function MentorSidebar() {
     const { isCurrentUrl } = useCurrentUrl();
+    const { unreadMessages } = usePage().props;
 
     return (
         <Sidebar
             collapsible="icon"
             variant="inset"
-            className="[&_[data-sidebar=sidebar]]:bg-scholarly-navy [&_[data-sidebar=sidebar]]:text-white"
+            className="[&_[data-sidebar=sidebar]]:bg-scholarly-rail [&_[data-sidebar=sidebar]]:text-white"
         >
             <SidebarHeader className="px-4 pt-5 pb-6">
                 <SidebarMenu>
@@ -185,6 +186,16 @@ export function MentorSidebar() {
                                         <item.icon className="size-[17px]" />
                                     )}
                                     <span>{item.title}</span>
+                                    {item.href === '/mentor-messages' &&
+                                        unreadMessages > 0 && (
+                                            <span className="ml-auto w-fit shrink-0 rounded-full bg-scholarly-alert px-1.5 py-0.5 text-xs font-bold whitespace-nowrap text-white">
+                                                {unreadMessages}
+                                                <span className="sr-only">
+                                                    {' '}
+                                                    unread
+                                                </span>
+                                            </span>
+                                        )}
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>

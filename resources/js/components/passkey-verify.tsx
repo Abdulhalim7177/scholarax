@@ -42,33 +42,31 @@ export default function PasskeyVerify({
 
     return (
         <>
+            <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                    <Separator className="w-full bg-scholarly-border-strong" />
+                </div>
+                <div className="relative flex justify-center text-xs">
+                    <span className="bg-scholarly-surface px-3 text-scholarly-slate">
+                        {separator ?? 'or'}
+                    </span>
+                </div>
+            </div>
+
             <div className="grid gap-2">
                 <Button
                     type="button"
                     variant="outline"
-                    className="w-full border-scholarly-border-strong bg-white text-scholarly-navy hover:bg-scholarly-blue-soft hover:text-scholarly-navy"
+                    className="h-11 w-full border-scholarly-border-strong bg-scholarly-surface text-scholarly-navy hover:bg-scholarly-blue-soft hover:text-scholarly-navy"
                     onClick={verify}
                     disabled={isLoading}
                 >
                     {isLoading ? <Spinner /> : <KeyRound className="h-4 w-4" />}
                     {isLoading
-                        ? (loadingLabel ?? 'Authenticating...')
-                        : (label ?? 'Sign in with a passkey')}
+                        ? (loadingLabel ?? 'Waiting for your passkey…')
+                        : (label ?? 'Log in with a passkey')}
                 </Button>
-                {error && (
-                    <InputError message={error} className="text-center" />
-                )}
-            </div>
-
-            <div className="relative my-6">
-                <div className="absolute inset-0 flex items-center">
-                    <Separator className="w-full bg-scholarly-border-strong" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-white px-3 text-scholarly-slate">
-                        {separator ?? 'Or continue with email'}
-                    </span>
-                </div>
+                {error && <InputError message={error} role="alert" />}
             </div>
         </>
     );

@@ -17,6 +17,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Throwable;
 
 final class AdminData
@@ -27,6 +28,19 @@ final class AdminData
      * @return array<string, mixed>
      */
     public static function dashboard(): array
+    {
+        return AggregateCache::remember(
+            'admin-dashboard',
+            fn (): array => self::buildDashboard(),
+        );
+    }
+
+    /**
+     * Build the admin dashboard payload without the aggregate cache.
+     *
+     * @return array<string, mixed>
+     */
+    private static function buildDashboard(): array
     {
         $now = CarbonImmutable::now();
         $monthStart = $now->startOfMonth();
@@ -123,6 +137,19 @@ final class AdminData
      * @return array<string, mixed>
      */
     public static function reports(): array
+    {
+        return AggregateCache::remember(
+            'admin-reports',
+            fn (): array => self::buildReports(),
+        );
+    }
+
+    /**
+     * Build the platform report aggregates without the aggregate cache.
+     *
+     * @return array<string, mixed>
+     */
+    private static function buildReports(): array
     {
         $now = CarbonImmutable::now();
         $windowStart = $now->subDays(30);
@@ -246,18 +273,7 @@ final class AdminData
             ];
         }
 
-        $handle = fopen('php://temp', 'r+');
-        assert($handle !== false);
-
-        foreach ($lines as $line) {
-            fputcsv($handle, $line);
-        }
-
-        rewind($handle);
-        $csv = (string) stream_get_contents($handle);
-        fclose($handle);
-
-        return $csv;
+        return Csv::build($lines);
     }
 
     /**
@@ -266,9 +282,12 @@ final class AdminData
     public static function storeExportFile(ReportExport $export): int
     {
         $path = 'reports/platform-report-'.$export->id.'-'.now()->format('Ymd-His').'.csv';
+        $previousPath = $export->path;
         $csv = self::reportCsv();
 
-        Storage::disk('local')->put($path, $csv);
+        if (! Storage::disk('local')->put($path, $csv)) {
+            throw new RuntimeException('Unable to store the report export.');
+        }
 
         $rows = max(0, substr_count($csv, "\n") - 1);
 
@@ -279,6 +298,10 @@ final class AdminData
             'error' => null,
             'completed_at' => now(),
         ])->save();
+
+        if ($previousPath !== null && $previousPath !== $path) {
+            Storage::disk('local')->delete($previousPath);
+        }
 
         return $rows;
     }
@@ -326,7 +349,7 @@ final class AdminData
             ->limit(4)
             ->get();
 
-        $total = (int) $rows->sum('total');
+        $total = Application::query()->count();
 
         if ($total === 0) {
             return [];

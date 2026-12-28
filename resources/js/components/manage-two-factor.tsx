@@ -1,6 +1,7 @@
-import { Form } from '@inertiajs/react';
+import { Form, router } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { confirmAction } from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
 import TwoFactorRecoveryCodes from '@/components/two-factor-recovery-codes';
 import TwoFactorSetupModal from '@/components/two-factor-setup-modal';
@@ -49,28 +50,35 @@ export default function ManageTwoFactor(props: Props) {
             <Heading
                 variant="small"
                 title="Two-factor authentication"
-                description="Manage your two-factor authentication settings"
+                description="A second check when you log in."
             />
             {twoFactorEnabled ? (
                 <div className="flex flex-col items-start justify-start space-y-4">
                     <p className="text-sm text-muted-foreground">
-                        You will be prompted for a secure, random pin during
-                        login, which you can retrieve from the TOTP-supported
-                        application on your phone.
+                        It’s on. You’ll enter a code from your authenticator app
+                        each time you log in.
                     </p>
 
                     <div className="relative inline">
-                        <Form {...disable.form()}>
-                            {({ processing }) => (
-                                <Button
-                                    variant="destructive"
-                                    type="submit"
-                                    disabled={processing}
-                                >
-                                    Disable 2FA
-                                </Button>
-                            )}
-                        </Form>
+                        <Button
+                            variant="destructive"
+                            onClick={async () => {
+                                if (
+                                    await confirmAction({
+                                        title: 'Turn off two-factor authentication?',
+                                        description:
+                                            'Your password alone will be enough to log in, and your recovery codes will stop working.',
+                                        confirmLabel: 'Turn off',
+                                    })
+                                ) {
+                                    router.visit(disable(), {
+                                        preserveScroll: true,
+                                    });
+                                }
+                            }}
+                        >
+                            Turn off
+                        </Button>
                     </div>
 
                     <TwoFactorRecoveryCodes
@@ -82,10 +90,9 @@ export default function ManageTwoFactor(props: Props) {
             ) : (
                 <div className="flex flex-col items-start justify-start space-y-4">
                     <p className="text-sm text-muted-foreground">
-                        When you enable two-factor authentication, you will be
-                        prompted for a secure pin during login. This pin can be
-                        retrieved from a TOTP-supported application on your
-                        phone.
+                        It’s off. Turn it on to also ask for a code from an
+                        authenticator app when you log in, so a stolen password
+                        isn’t enough.
                     </p>
 
                     <div>
@@ -101,7 +108,7 @@ export default function ManageTwoFactor(props: Props) {
                             >
                                 {({ processing }) => (
                                     <Button type="submit" disabled={processing}>
-                                        Enable 2FA
+                                        Turn on
                                     </Button>
                                 )}
                             </Form>

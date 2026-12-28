@@ -1,13 +1,11 @@
 import { Head, Link } from '@inertiajs/react';
 import {
     Activity,
-    ArrowRight,
     BookOpen,
     CheckCircle2,
     Clock3,
     FileCheck2,
     Flag,
-    ShieldCheck,
     UserPlus,
     UsersRound,
     XCircle,
@@ -17,6 +15,8 @@ import type { ComponentType } from 'react';
 import { adminToneClasses } from '@/lib/admin-tones';
 import { relativeTime } from '@/lib/format';
 import type { AdminDashboardProps } from '@/types/domain';
+import PageHeader from '@/components/page-header';
+import StatStrip, { Stat } from '@/components/stat-strip';
 
 const moderationIcons: Record<string, ComponentType<{ className?: string }>> = {
     scholarships: BookOpen,
@@ -38,92 +38,59 @@ export default function AdminDashboard({
         <>
             <Head title="Admin dashboard" />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-7xl space-y-7">
-                    <header className="flex flex-col gap-5 border-b border-scholarly-border pb-6 lg:flex-row lg:items-end lg:justify-between">
-                        <div>
-                            <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-scholarly-blue">
-                                <ShieldCheck className="size-4" /> Platform
-                                operations
-                            </p>
-                            <h1 className="font-display text-4xl tracking-[-0.03em] sm:text-5xl">
-                                Admin overview
-                            </h1>
-                            <p className="mt-3 max-w-2xl text-sm leading-6 text-scholarly-slate sm:text-base">
-                                Keep Scholarly healthy, useful, and safe for
-                                every student and mentor who depends on it.
-                            </p>
-                        </div>
+                <div className="mx-auto max-w-7xl space-y-6">
+                    <PageHeader
+                        title="Admin overview"
+                        description="Keep Scholarly healthy, useful, and safe for every student and mentor who depends on it."
+                    >
                         <Link
                             href="/admin-reports"
-                            className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl border border-scholarly-border bg-white px-4 text-sm font-bold text-scholarly-navy hover:border-scholarly-blue hover:text-scholarly-blue lg:self-auto"
+                            className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl border border-scholarly-border bg-scholarly-surface px-4 text-sm font-bold whitespace-nowrap text-scholarly-navy hover:border-scholarly-blue hover:text-scholarly-blue lg:self-auto"
                         >
-                            View platform report{' '}
-                            <ArrowRight className="size-4" />
+                            View platform report
                         </Link>
-                    </header>
-                    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <div className="mb-5 flex size-10 items-center justify-center rounded-xl bg-scholarly-blue-soft text-scholarly-blue">
-                                <UsersRound className="size-5" />
-                            </div>
-                            <p className="text-3xl font-bold tracking-[-0.04em]">
-                                {stats.totalUsers.toLocaleString()}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Total users
-                            </p>
-                            <p className="mt-1 text-xs text-scholarly-teal-dark">
-                                {growthLabel(stats.usersGrowth)}
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <div className="mb-5 flex size-10 items-center justify-center rounded-xl bg-scholarly-teal-soft text-scholarly-teal-dark">
-                                <BookOpen className="size-5" />
-                            </div>
-                            <p className="text-3xl font-bold tracking-[-0.04em]">
-                                {stats.liveScholarships.toLocaleString()}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Live scholarships
-                            </p>
-                            <p className="mt-1 text-xs text-scholarly-slate">
-                                {stats.scholarshipsThisMonth} added this month
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <div className="mb-5 flex size-10 items-center justify-center rounded-xl bg-scholarly-gold-soft text-scholarly-gold-dark">
-                                <FileCheck2 className="size-5" />
-                            </div>
-                            <p className="text-3xl font-bold tracking-[-0.04em]">
-                                {stats.applicationsTracked.toLocaleString()}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Applications tracked
-                            </p>
-                            <p className="mt-1 text-xs text-scholarly-slate">
-                                {stats.submittedThisWeek} submitted this week
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-scholarly-navy p-5 text-white shadow-sm">
-                            <div className="mb-5 flex size-10 items-center justify-center rounded-xl bg-white/10 text-scholarly-gold">
-                                <Activity className="size-5" />
-                            </div>
-                            <p className="text-3xl font-bold tracking-[-0.04em]">
-                                {stats.activeMentorships.toLocaleString()}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Active mentorships
-                            </p>
-                            <p className="mt-1 text-xs text-white/60">
-                                {stats.verifiedMentors} verified mentors
-                            </p>
-                        </div>
-                    </section>
-                    <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
-                        <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
+                    </PageHeader>
+                    <StatStrip>
+                        <Stat
+                            icon={UsersRound}
+                            label="Total users"
+                            value={stats.totalUsers.toLocaleString()}
+                            note={growthLabel(stats.usersGrowth)}
+                        />
+                        <Stat
+                            icon={BookOpen}
+                            label="Live scholarships"
+                            value={stats.liveScholarships.toLocaleString()}
+                            note={
+                                <>
+                                    {stats.scholarshipsThisMonth} added this
+                                    month
+                                </>
+                            }
+                        />
+                        <Stat
+                            icon={FileCheck2}
+                            label="Applications tracked"
+                            value={stats.applicationsTracked.toLocaleString()}
+                            note={
+                                <>
+                                    {stats.submittedThisWeek} submitted this
+                                    week
+                                </>
+                            }
+                        />
+                        <Stat
+                            icon={Activity}
+                            label="Active mentorships"
+                            value={stats.activeMentorships.toLocaleString()}
+                            note={<>{stats.verifiedMentors} verified mentors</>}
+                        />
+                    </StatStrip>
+                    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
+                        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
                             <div className="flex items-start justify-between gap-4">
                                 <div>
-                                    <h2 className="text-xl font-bold">
+                                    <h2 className="text-lg font-bold tracking-[-0.01em]">
                                         Needs your attention
                                     </h2>
                                     <p className="mt-1 text-sm text-scholarly-slate">
@@ -131,7 +98,7 @@ export default function AdminDashboard({
                                         focused checks.
                                     </p>
                                 </div>
-                                <span className="rounded-full bg-scholarly-coral-soft px-3 py-1.5 text-xs font-bold text-scholarly-coral-dark">
+                                <span className="w-fit shrink-0 rounded-full bg-scholarly-coral-soft px-3 py-1.5 text-xs font-bold whitespace-nowrap text-scholarly-coral-dark">
                                     {moderation.openTasks} open tasks
                                 </span>
                             </div>
@@ -163,7 +130,6 @@ export default function AdminDashboard({
                                                 <span className="block text-xs font-bold text-scholarly-coral-dark">
                                                     {item.count} pending
                                                 </span>
-                                                <ArrowRight className="mt-2 ml-auto size-4 text-scholarly-slate-light" />
                                             </span>
                                         </Link>
                                     );
@@ -173,14 +139,13 @@ export default function AdminDashboard({
                                 href="/admin-moderation"
                                 className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-scholarly-blue"
                             >
-                                Open moderation center{' '}
-                                <ArrowRight className="size-4" />
+                                Open moderation center
                             </Link>
                         </section>
-                        <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
+                        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <h2 className="text-xl font-bold">
+                                    <h2 className="text-lg font-bold tracking-[-0.01em]">
                                         System status
                                     </h2>
                                     <p className="mt-1 text-sm text-scholarly-slate">
@@ -199,7 +164,7 @@ export default function AdminDashboard({
                                             {check.label}
                                         </span>
                                         <span
-                                            className={`inline-flex items-center gap-1.5 text-[11px] font-bold ${check.ok ? 'text-scholarly-teal-dark' : 'text-scholarly-coral-dark'}`}
+                                            className={`inline-flex items-center gap-1.5 text-xs font-bold ${check.ok ? 'text-scholarly-teal-dark' : 'text-scholarly-coral-dark'}`}
                                         >
                                             {check.ok ? (
                                                 <CheckCircle2 className="size-3.5" />
@@ -217,10 +182,10 @@ export default function AdminDashboard({
                             </p>
                         </section>
                     </div>
-                    <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
+                    <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
                         <div className="flex items-center justify-between">
                             <div>
-                                <h2 className="text-xl font-bold">
+                                <h2 className="text-lg font-bold tracking-[-0.01em]">
                                     Recent registrations
                                 </h2>
                                 <p className="mt-1 text-sm text-scholarly-slate">
@@ -234,7 +199,7 @@ export default function AdminDashboard({
                                 View all
                             </Link>
                         </div>
-                        <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                        <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
                             {recentUsers.map((user) => (
                                 <div
                                     key={user.id}

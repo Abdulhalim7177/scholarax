@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\MentorSessionStatus;
 use App\Enums\MentorshipStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\MentorshipFactory;
@@ -134,6 +135,22 @@ class Mentorship extends Model
     public function isMentoredBy(User $user): bool
     {
         return $this->mentorProfile->user_id === $user->id;
+    }
+
+    /**
+     * Update the status, closing out sessions that will no longer happen.
+     */
+    public function changeStatus(MentorshipStatus $status): void
+    {
+        $this->status = $status;
+        $this->ended_at = $status->allowsMessages() ? null : CarbonImmutable::now();
+        $this->save();
+
+        if (! $status->allowsMessages()) {
+            $this->sessions()
+                ->whereIn('status', [MentorSessionStatus::Requested, MentorSessionStatus::Confirmed])
+                ->update(['status' => MentorSessionStatus::Cancelled]);
+        }
     }
 
     /**

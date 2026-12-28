@@ -40,6 +40,7 @@ final class ScholarshipData
             'featured' => $scholarship->is_featured,
             'saved' => $saved,
             'status' => $scholarship->status->value,
+            'isOpen' => $scholarship->isOpen(),
         ];
     }
 

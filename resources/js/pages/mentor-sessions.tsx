@@ -3,7 +3,10 @@ import { CalendarDays, Check, Clock3, Plus, Video } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
+import { localInputToIso, localTime, sessionDay } from '@/lib/format';
 import type { MentorSessionDetail, MentorSessionsProps } from '@/types/domain';
+import PageHeader from '@/components/page-header';
+import StatStrip, { Stat } from '@/components/stat-strip';
 
 const toneClasses = {
     blue: 'bg-scholarly-blue-soft text-scholarly-blue',
@@ -13,6 +16,7 @@ const toneClasses = {
 };
 
 function SessionRow({ session }: { session: MentorSessionDetail }) {
+    const hasStarted = new Date(session.scheduledAt) <= new Date();
     const update = (status: string, attendance?: string) => {
         router.patch(
             `/mentor-sessions/${session.id}`,
@@ -27,32 +31,33 @@ function SessionRow({ session }: { session: MentorSessionDetail }) {
     };
 
     return (
-        <div className="flex flex-col gap-4 rounded-xl border border-scholarly-border-soft bg-scholarly-blue-white p-4 sm:flex-row sm:items-center">
-            <div className="w-20 shrink-0">
-                <p className="text-sm font-bold">{session.date}</p>
+        <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0 sm:grid-cols-[6.5rem_auto_minmax(0,1fr)_auto]">
+            <div>
+                <p className="text-sm font-bold">
+                    {sessionDay(session.scheduledAt)}
+                </p>
                 <p className="mt-1 text-xs text-scholarly-slate">
-                    {session.time}
+                    {localTime(session.scheduledAt)}
                 </p>
             </div>
-            <div className="h-10 w-1 rounded-full bg-scholarly-blue" />
             <div
-                className={`flex size-10 items-center justify-center rounded-full text-xs font-bold ${toneClasses[session.tone]}`}
+                className={`hidden size-10 items-center justify-center rounded-full text-xs font-bold sm:flex ${toneClasses[session.tone]}`}
             >
                 {session.initials}
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0">
                 <p className="text-sm font-bold">{session.learner}</p>
                 <p className="mt-1 text-xs text-scholarly-slate">
                     {session.topic} · {session.duration}
                 </p>
-                <p className="mt-1 text-[11px] text-scholarly-slate-light">
+                <p className="mt-1 text-xs text-scholarly-slate-light">
                     {session.statusLabel}
                     {session.requestedByStudent
                         ? ' · requested by learner'
                         : ''}
                 </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="col-start-2 flex flex-wrap items-center gap-2 empty:hidden sm:col-start-auto">
                 {session.meetingUrl && (
                     <a
                         href={session.meetingUrl}
@@ -73,23 +78,41 @@ function SessionRow({ session }: { session: MentorSessionDetail }) {
                         Confirm
                     </button>
                 )}
-                {session.status === 'confirmed' && (
+                {session.status === 'requested' && (
+                    <button
+                        type="button"
+                        onClick={() => update('cancelled')}
+                        className="rounded-lg border border-scholarly-border px-3 py-2 text-xs font-bold text-scholarly-slate hover:border-scholarly-coral hover:text-scholarly-coral-dark"
+                    >
+                        Decline
+                    </button>
+                )}
+                {session.status === 'confirmed' && hasStarted && (
                     <>
                         <button
                             type="button"
                             onClick={() => update('completed', 'attended')}
-                            className="rounded-lg bg-scholarly-teal px-3 py-2 text-xs font-bold text-white hover:bg-scholarly-teal-dark"
+                            className="rounded-lg bg-scholarly-teal px-3 py-2 text-xs font-bold text-white hover:bg-scholarly-teal-deep"
                         >
                             Complete
                         </button>
                         <button
                             type="button"
-                            onClick={() => update('cancelled')}
+                            onClick={() => update('no_show', 'missed')}
                             className="rounded-lg border border-scholarly-border px-3 py-2 text-xs font-bold text-scholarly-slate hover:border-scholarly-coral hover:text-scholarly-coral-dark"
                         >
-                            Cancel
+                            No-show
                         </button>
                     </>
+                )}
+                {session.status === 'confirmed' && (
+                    <button
+                        type="button"
+                        onClick={() => update('cancelled')}
+                        className="rounded-lg border border-scholarly-border px-3 py-2 text-xs font-bold text-scholarly-slate hover:border-scholarly-coral hover:text-scholarly-coral-dark"
+                    >
+                        Cancel
+                    </button>
                 )}
             </div>
         </div>
@@ -115,6 +138,10 @@ export default function MentorSessions({
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        form.transform((data) => ({
+            ...data,
+            scheduled_at: localInputToIso(data.scheduled_at),
+        }));
         form.post('/mentor-sessions', {
             preserveScroll: true,
             onSuccess: () => form.reset('topic', 'scheduled_at', 'notes'),
@@ -125,65 +152,44 @@ export default function MentorSessions({
         <>
             <Head title="Sessions" />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-6xl space-y-7">
-                    <header className="flex flex-col gap-5 border-b border-scholarly-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <p className="text-sm font-semibold text-scholarly-blue">
-                                Make space for good conversations
-                            </p>
-                            <h1 className="mt-2 font-display text-4xl tracking-[-0.03em] sm:text-5xl">
-                                Sessions
-                            </h1>
-                            <p className="mt-3 text-sm leading-6 text-scholarly-slate">
-                                Manage your upcoming learner conversations and
-                                availability.
-                            </p>
-                        </div>
+                <div className="mx-auto max-w-6xl space-y-6">
+                    <PageHeader
+                        title="Sessions"
+                        description="Manage your upcoming learner conversations and availability."
+                    >
                         <a
                             href="#schedule"
-                            className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl bg-scholarly-blue px-4 text-sm font-bold text-white hover:bg-scholarly-blue-dark sm:self-auto"
+                            className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl bg-scholarly-blue px-4 text-sm font-bold whitespace-nowrap text-white hover:bg-scholarly-blue-dark sm:self-auto"
                         >
                             <Plus className="size-4" /> Schedule a session
                         </a>
-                    </header>
-                    <section className="grid gap-4 sm:grid-cols-3">
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <CalendarDays className="size-5 text-scholarly-blue" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.upcoming}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Upcoming sessions
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <Clock3 className="size-5 text-scholarly-teal" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.availableHours}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Available each week
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-scholarly-navy p-5 text-white shadow-sm">
-                            <Check className="size-5 text-scholarly-gold" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.attendanceRate}%
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Attendance rate
-                            </p>
-                            <p className="mt-1 text-xs text-white/60">
-                                {stats.attendanceSample} tracked sessions
-                            </p>
-                        </div>
-                    </section>
-                    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+                    </PageHeader>
+                    <StatStrip>
+                        <Stat
+                            icon={CalendarDays}
+                            label="Upcoming sessions"
+                            value={stats.upcoming}
+                        />
+                        <Stat
+                            icon={Clock3}
+                            label="Available each week"
+                            value={stats.availableHours}
+                        />
+                        <Stat
+                            icon={Check}
+                            label="Attendance rate"
+                            value={<>{stats.attendanceRate}%</>}
+                            note={
+                                <>{stats.attendanceSample} tracked sessions</>
+                            }
+                        />
+                    </StatStrip>
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
                         <div className="space-y-6">
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
+                            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
                                 <div className="flex items-center justify-between border-b border-scholarly-border pb-4">
                                     <div>
-                                        <h2 className="text-xl font-bold">
+                                        <h2 className="text-lg font-bold tracking-[-0.01em]">
                                             Your week
                                         </h2>
                                         <p className="mt-1 text-sm text-scholarly-slate">
@@ -191,7 +197,7 @@ export default function MentorSessions({
                                         </p>
                                     </div>
                                 </div>
-                                <div className="mt-5 space-y-3">
+                                <div className="mt-5 divide-y divide-scholarly-border-soft">
                                     {upcoming.map((session) => (
                                         <SessionRow
                                             key={session.id}
@@ -208,11 +214,11 @@ export default function MentorSessions({
                             </section>
 
                             {recent.length > 0 && (
-                                <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
-                                    <h2 className="text-xl font-bold">
+                                <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
+                                    <h2 className="text-lg font-bold tracking-[-0.01em]">
                                         Recent sessions
                                     </h2>
-                                    <div className="mt-5 space-y-3">
+                                    <div className="mt-5 divide-y divide-scholarly-border-soft">
                                         {recent.map((session) => (
                                             <SessionRow
                                                 key={session.id}
@@ -225,9 +231,9 @@ export default function MentorSessions({
 
                             <section
                                 id="schedule"
-                                className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6"
+                                className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6"
                             >
-                                <h2 className="text-xl font-bold">
+                                <h2 className="text-lg font-bold tracking-[-0.01em]">
                                     Schedule a session
                                 </h2>
                                 <p className="mt-1 text-sm text-scholarly-slate">
@@ -236,13 +242,17 @@ export default function MentorSessions({
                                 </p>
                                 <form
                                     onSubmit={submit}
-                                    className="mt-5 grid gap-4 sm:grid-cols-2"
+                                    className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2"
                                 >
                                     <div>
-                                        <label className="text-xs font-bold">
+                                        <label
+                                            htmlFor="session-learner"
+                                            className="text-xs font-bold"
+                                        >
                                             Learner
                                         </label>
                                         <select
+                                            id="session-learner"
                                             value={form.data.mentorship_id}
                                             onChange={(event) =>
                                                 form.setData(
@@ -250,7 +260,7 @@ export default function MentorSessions({
                                                     event.target.value,
                                                 )
                                             }
-                                            className="mt-1 h-10 w-full rounded-lg border border-scholarly-border bg-white px-3 text-sm outline-none focus:border-scholarly-blue"
+                                            className="mt-1 h-10 w-full rounded-lg border border-scholarly-border bg-scholarly-surface px-3 text-sm outline-none focus:border-scholarly-blue"
                                         >
                                             {learners.map((learner) => (
                                                 <option
@@ -267,10 +277,14 @@ export default function MentorSessions({
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-xs font-bold">
+                                        <label
+                                            htmlFor="session-topic"
+                                            className="text-xs font-bold"
+                                        >
                                             Topic
                                         </label>
                                         <input
+                                            id="session-topic"
                                             value={form.data.topic}
                                             onChange={(event) =>
                                                 form.setData(
@@ -279,7 +293,7 @@ export default function MentorSessions({
                                                 )
                                             }
                                             placeholder="Statement of purpose review"
-                                            className="mt-1 h-10 w-full rounded-lg border border-scholarly-border bg-white px-3 text-sm outline-none focus:border-scholarly-blue"
+                                            className="mt-1 h-10 w-full rounded-lg border border-scholarly-border bg-scholarly-surface px-3 text-sm outline-none focus:border-scholarly-blue"
                                         />
                                         <InputError
                                             message={form.errors.topic}
@@ -287,10 +301,14 @@ export default function MentorSessions({
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-xs font-bold">
+                                        <label
+                                            htmlFor="session-time"
+                                            className="text-xs font-bold"
+                                        >
                                             Date and time
                                         </label>
                                         <input
+                                            id="session-time"
                                             type="datetime-local"
                                             value={form.data.scheduled_at}
                                             onChange={(event) =>
@@ -299,7 +317,7 @@ export default function MentorSessions({
                                                     event.target.value,
                                                 )
                                             }
-                                            className="mt-1 h-10 w-full rounded-lg border border-scholarly-border bg-white px-3 text-sm outline-none focus:border-scholarly-blue"
+                                            className="mt-1 h-10 w-full rounded-lg border border-scholarly-border bg-scholarly-surface px-3 text-sm outline-none focus:border-scholarly-blue"
                                         />
                                         <InputError
                                             message={form.errors.scheduled_at}
@@ -307,10 +325,14 @@ export default function MentorSessions({
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-xs font-bold">
+                                        <label
+                                            htmlFor="session-duration"
+                                            className="text-xs font-bold"
+                                        >
                                             Duration
                                         </label>
                                         <select
+                                            id="session-duration"
                                             value={form.data.duration_minutes}
                                             onChange={(event) =>
                                                 form.setData(
@@ -318,7 +340,7 @@ export default function MentorSessions({
                                                     event.target.value,
                                                 )
                                             }
-                                            className="mt-1 h-10 w-full rounded-lg border border-scholarly-border bg-white px-3 text-sm outline-none focus:border-scholarly-blue"
+                                            className="mt-1 h-10 w-full rounded-lg border border-scholarly-border bg-scholarly-surface px-3 text-sm outline-none focus:border-scholarly-blue"
                                         >
                                             <option value="30">
                                                 30 minutes
@@ -341,10 +363,14 @@ export default function MentorSessions({
                                         />
                                     </div>
                                     <div className="sm:col-span-2">
-                                        <label className="text-xs font-bold">
+                                        <label
+                                            htmlFor="session-link"
+                                            className="text-xs font-bold"
+                                        >
                                             Meeting link (optional)
                                         </label>
                                         <input
+                                            id="session-link"
                                             value={form.data.meeting_url}
                                             onChange={(event) =>
                                                 form.setData(
@@ -353,7 +379,7 @@ export default function MentorSessions({
                                                 )
                                             }
                                             placeholder="https://meet.example.com/..."
-                                            className="mt-1 h-10 w-full rounded-lg border border-scholarly-border bg-white px-3 text-sm outline-none focus:border-scholarly-blue"
+                                            className="mt-1 h-10 w-full rounded-lg border border-scholarly-border bg-scholarly-surface px-3 text-sm outline-none focus:border-scholarly-blue"
                                         />
                                         <InputError
                                             message={form.errors.meeting_url}
@@ -361,10 +387,14 @@ export default function MentorSessions({
                                         />
                                     </div>
                                     <div className="sm:col-span-2">
-                                        <label className="text-xs font-bold">
+                                        <label
+                                            htmlFor="session-notes"
+                                            className="text-xs font-bold"
+                                        >
                                             Notes (optional)
                                         </label>
                                         <textarea
+                                            id="session-notes"
                                             value={form.data.notes}
                                             onChange={(event) =>
                                                 form.setData(
@@ -373,7 +403,7 @@ export default function MentorSessions({
                                                 )
                                             }
                                             rows={3}
-                                            className="mt-1 w-full rounded-lg border border-scholarly-border bg-white p-3 text-sm outline-none focus:border-scholarly-blue"
+                                            className="mt-1 w-full rounded-lg border border-scholarly-border bg-scholarly-surface p-3 text-sm outline-none focus:border-scholarly-blue"
                                         />
                                         <InputError
                                             message={form.errors.notes}
@@ -384,7 +414,7 @@ export default function MentorSessions({
                                         <button
                                             type="submit"
                                             disabled={form.processing}
-                                            className="inline-flex h-10 items-center justify-center rounded-lg bg-scholarly-blue px-5 text-sm font-bold text-white hover:bg-scholarly-blue-dark disabled:opacity-60"
+                                            className="inline-flex h-10 items-center justify-center rounded-lg bg-scholarly-blue px-5 text-sm font-bold whitespace-nowrap text-white hover:bg-scholarly-blue-dark disabled:opacity-60"
                                         >
                                             Schedule session
                                         </button>
@@ -393,7 +423,7 @@ export default function MentorSessions({
                             </section>
                         </div>
                         <aside className="space-y-6">
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
+                            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5">
                                 <h2 className="text-base font-bold">
                                     Availability
                                 </h2>
@@ -401,7 +431,7 @@ export default function MentorSessions({
                                     Let learners know when they can request a
                                     conversation.
                                 </p>
-                                <div className="mt-5 space-y-3">
+                                <div className="mt-5 divide-y divide-scholarly-border-soft">
                                     {availability.length > 0 ? (
                                         availability.map((slot) => (
                                             <div

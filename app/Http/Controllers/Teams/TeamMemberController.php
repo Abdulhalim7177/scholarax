@@ -20,6 +20,8 @@ class TeamMemberController extends Controller
     {
         Gate::authorize('updateMember', $team);
 
+        abort_if($team->owner()?->is($user), 403, __('The team owner role cannot be changed.'));
+
         $newRole = TeamRole::from($request->validated('role'));
 
         $team->memberships()
@@ -46,7 +48,7 @@ class TeamMemberController extends Controller
             ->delete();
 
         if ($user->isCurrentTeam($team)) {
-            $user->switchTeam($user->personalTeam());
+            $user->leaveCurrentTeam($team);
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Member removed.')]);

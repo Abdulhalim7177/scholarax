@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\ActivityEvent;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 final class ActivityLogger
 {
@@ -28,6 +29,8 @@ final class ActivityLogger
             'subject_type' => $subject === null ? null : $subject::class,
             'subject_id' => $subject?->getKey(),
             'metadata' => $metadata === [] ? null : $metadata,
+            // People do not need to be alerted about their own actions.
+            'read_at' => Auth::id() === $user->id ? now() : null,
         ]);
     }
 }

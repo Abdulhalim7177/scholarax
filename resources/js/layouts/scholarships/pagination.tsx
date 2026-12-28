@@ -32,7 +32,7 @@ export default function Pagination({
                     return (
                         <span
                             key={`${link.label}-${index}`}
-                            className="rounded-lg border border-scholarly-border bg-white px-3 py-2 text-xs font-semibold text-scholarly-slate-light"
+                            className="rounded-lg border border-scholarly-border bg-scholarly-surface px-3 py-2 text-xs font-semibold text-scholarly-slate-light"
                         >
                             {label}
                         </span>
@@ -47,7 +47,7 @@ export default function Pagination({
                         className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
                             link.active
                                 ? 'border-scholarly-blue bg-scholarly-blue text-white'
-                                : 'border-scholarly-border bg-white text-scholarly-slate hover:border-scholarly-blue hover:text-scholarly-blue'
+                                : 'border-scholarly-border bg-scholarly-surface text-scholarly-slate hover:border-scholarly-blue hover:text-scholarly-blue'
                         }`}
                     >
                         {label}

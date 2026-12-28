@@ -16,8 +16,7 @@ const inputClass =
     'mt-1.5 h-11 w-full rounded-lg border border-scholarly-border bg-scholarly-blue-white px-3 text-sm text-scholarly-navy outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft';
 const textAreaClass =
     'mt-1.5 w-full rounded-lg border border-scholarly-border bg-scholarly-blue-white px-3 py-2.5 text-sm leading-6 text-scholarly-navy outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft';
-const labelClass =
-    'text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase';
+const labelClass = 'text-xs font-bold text-scholarly-slate';
 
 export default function ProfileForm({ profile, options }: Props) {
     const form = useForm({
@@ -39,16 +38,21 @@ export default function ProfileForm({ profile, options }: Props) {
     };
 
     return (
-        <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
             <div>
-                <h2 className="text-xl font-bold">Scholarship profile</h2>
+                <h2 className="text-lg font-bold tracking-[-0.01em]">
+                    Scholarship profile
+                </h2>
                 <p className="mt-1 text-sm text-scholarly-slate">
                     These details power your applications and scholarship
                     matches.
                 </p>
             </div>
 
-            <form onSubmit={submit} className="mt-5 grid gap-5 sm:grid-cols-2">
+            <form
+                onSubmit={submit}
+                className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2"
+            >
                 <label className="block sm:col-span-2">
                     <span className={labelClass}>Headline</span>
                     <input
@@ -205,7 +209,7 @@ export default function ProfileForm({ profile, options }: Props) {
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="inline-flex h-11 items-center gap-2 rounded-xl bg-scholarly-blue px-5 text-sm font-bold text-white transition hover:bg-scholarly-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex h-11 items-center gap-2 rounded-xl bg-scholarly-blue px-5 text-sm font-bold whitespace-nowrap text-white transition hover:bg-scholarly-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <Save className="size-4" /> Save profile
                     </button>

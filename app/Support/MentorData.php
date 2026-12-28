@@ -3,13 +3,16 @@
 namespace App\Support;
 
 use App\Enums\AvailabilityStatus;
+use App\Enums\VerificationStatus;
 use App\Models\Country;
 use App\Models\ExpertiseTag;
 use App\Models\MentorAvailabilitySlot;
 use App\Models\MentorProfile;
+use App\Models\MentorReview;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 final class MentorData
 {
@@ -66,7 +69,23 @@ final class MentorData
                 ? null
                 : Storage::disk('public')->url($profile->intro_video_path),
             'verifiedAt' => $profile->verified_at?->toIso8601String(),
+            'reviewItems' => $profile->reviews()
+                ->with('student')
+                ->latest()
+                ->limit(5)
+                ->get()
+                ->map(fn (MentorReview $review) => [
+                    'id' => $review->id,
+                    'author' => Str::before($review->student->name, ' '),
+                    'rating' => $review->rating,
+                    'comment' => $review->comment,
+                    'createdAt' => $review->created_at?->toIso8601String(),
+                    'studentId' => $review->student_id,
+                ])
+                ->values()
+                ->all(),
             'slots' => $profile->availabilitySlots
+                ->filter(fn (MentorAvailabilitySlot $slot) => $slot->is_active)
                 ->map(fn (MentorAvailabilitySlot $slot) => self::slot($slot))
                 ->values()
                 ->all(),
@@ -105,6 +124,9 @@ final class MentorData
             'verification' => [
                 'status' => $profile->verification_status->value,
                 'label' => $profile->verification_status->label(),
+                'note' => $profile->verification_status === VerificationStatus::Rejected
+                    ? $profile->verification_note
+                    : null,
                 'verifiedAt' => $profile->verified_at?->toIso8601String(),
             ],
             'expertise' => self::tags($attachedTags),
@@ -187,13 +209,13 @@ final class MentorData
     public static function stats(): array
     {
         return [
-            'mentors' => MentorProfile::query()->verified()->count(),
-            'sessions' => (int) MentorProfile::query()->verified()->sum('sessions_count'),
+            'mentors' => MentorProfile::query()->listed()->count(),
+            'sessions' => (int) MentorProfile::query()->listed()->sum('sessions_count'),
             'rating' => number_format(
-                (float) (MentorProfile::query()->verified()->avg('rating_avg') ?? 0),
+                (float) (MentorProfile::query()->listed()->avg('rating_avg') ?? 0),
                 1,
             ),
-            'reviews' => (int) MentorProfile::query()->verified()->sum('reviews_count'),
+            'reviews' => (int) MentorProfile::query()->listed()->sum('reviews_count'),
         ];
     }
 
@@ -205,7 +227,7 @@ final class MentorData
     public static function featured(): ?array
     {
         $profile = MentorProfile::query()
-            ->verified()
+            ->listed()
             ->with(['user', 'country', 'expertiseTags'])
             ->orderByDesc('is_featured')
             ->orderByDesc('rating_avg')

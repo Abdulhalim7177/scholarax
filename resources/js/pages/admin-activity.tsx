@@ -1,10 +1,12 @@
-import { Head, router } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { Activity, Search, ShieldCheck, UsersRound } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
 
+import { useSearchFilters } from '@/hooks/use-search-filters';
 import Pagination from '@/layouts/scholarships/pagination';
 import { relativeTime } from '@/lib/format';
 import type { AdminActivityProps } from '@/types/domain';
+import PageHeader from '@/components/page-header';
+import StatStrip, { Stat } from '@/components/stat-strip';
 
 export default function AdminActivity({
     logs,
@@ -13,88 +15,40 @@ export default function AdminActivity({
     admins,
     stats,
 }: AdminActivityProps) {
-    const [query, setQuery] = useState(filters.q);
-
-    useEffect(() => {
-        setQuery(filters.q);
-    }, [filters.q]);
-
-    const applyFilters = useCallback(
-        (next: Partial<typeof filters>) => {
-            const merged = { ...filters, ...next };
-
-            router.get(
-                '/admin-activity',
-                {
-                    q: merged.q || undefined,
-                    action: merged.action || undefined,
-                    admin: merged.admin || undefined,
-                },
-                { preserveState: true, preserveScroll: true, replace: true },
-            );
-        },
-        [filters],
+    const { query, setQuery, applyFilters } = useSearchFilters(
+        '/admin-activity',
+        filters,
     );
-
-    useEffect(() => {
-        if (query === filters.q) {
-            return;
-        }
-
-        const timer = window.setTimeout(() => {
-            applyFilters({ q: query });
-        }, 350);
-
-        return () => window.clearTimeout(timer);
-    }, [applyFilters, filters.q, query]);
 
     return (
         <>
             <Head title="Activity log" />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-7xl space-y-7">
-                    <header>
-                        <p className="text-sm font-semibold text-scholarly-blue">
-                            Accountability
-                        </p>
-                        <h1 className="mt-2 font-display text-4xl tracking-[-0.03em] sm:text-5xl">
-                            Activity log
-                        </h1>
-                        <p className="mt-3 max-w-2xl text-sm leading-6 text-scholarly-slate">
-                            Every administrative action is recorded here so
-                            decisions stay traceable.
-                        </p>
-                    </header>
+                <div className="mx-auto max-w-7xl space-y-6">
+                    <PageHeader
+                        title="Activity log"
+                        description="Every administrative action is recorded here so decisions stay traceable."
+                    />
 
-                    <section className="grid gap-4 sm:grid-cols-3">
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <Activity className="size-5 text-scholarly-blue" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.total.toLocaleString()}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Recorded actions
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <ShieldCheck className="size-5 text-scholarly-teal" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.today.toLocaleString()}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">Today</p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <UsersRound className="size-5 text-scholarly-gold-dark" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.admins.toLocaleString()}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Admins active
-                            </p>
-                        </div>
-                    </section>
+                    <StatStrip>
+                        <Stat
+                            icon={Activity}
+                            label="Recorded actions"
+                            value={stats.total.toLocaleString()}
+                        />
+                        <Stat
+                            icon={ShieldCheck}
+                            label="Today"
+                            value={stats.today.toLocaleString()}
+                        />
+                        <Stat
+                            icon={UsersRound}
+                            label="Admins active"
+                            value={stats.admins.toLocaleString()}
+                        />
+                    </StatStrip>
 
-                    <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
+                    <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
                         <div className="flex flex-col gap-3 border-b border-scholarly-border pb-5 md:flex-row md:items-center">
                             <label className="relative block flex-1">
                                 <span className="sr-only">Search activity</span>
@@ -109,6 +63,7 @@ export default function AdminActivity({
                                 />
                             </label>
                             <select
+                                aria-label="Filter by action"
                                 value={filters.action}
                                 onChange={(event) =>
                                     applyFilters({
@@ -128,6 +83,7 @@ export default function AdminActivity({
                                 ))}
                             </select>
                             <select
+                                aria-label="Filter by admin"
                                 value={filters.admin}
                                 onChange={(event) =>
                                     applyFilters({
@@ -156,11 +112,11 @@ export default function AdminActivity({
                                 >
                                     <div>
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <span className="rounded-full bg-scholarly-blue-soft px-2 py-0.5 text-[10px] font-bold text-scholarly-blue">
+                                            <span className="w-fit shrink-0 rounded-full bg-scholarly-blue-soft px-2 py-0.5 text-xs font-bold whitespace-nowrap text-scholarly-blue">
                                                 {log.action}
                                             </span>
                                             {log.subjectType !== null && (
-                                                <span className="text-[11px] text-scholarly-slate">
+                                                <span className="text-xs text-scholarly-slate">
                                                     {log.subjectType}
                                                     {log.subjectId !== null
                                                         ? ` #${log.subjectId}`

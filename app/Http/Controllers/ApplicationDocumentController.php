@@ -84,22 +84,34 @@ class ApplicationDocumentController extends Controller
         }
 
         $file = $request->file('file');
+        $replacedPath = null;
 
         if ($file !== null) {
-            if ($document->file_path !== null) {
-                Storage::disk('local')->delete($document->file_path);
-            }
-
             $path = $file->store('application-documents/'.$application->id, 'local');
 
             abort_if($path === false, 500, 'Unable to store the document.');
 
+            $replacedPath = $document->file_path;
             $document->file_path = $path;
             $document->original_name = $file->getClientOriginalName();
             $document->version++;
+
+            // A decision only applies to the version that was reviewed.
+            if (! array_key_exists('status', $data) && in_array($document->status, [
+                ApplicationDocumentStatus::Approved,
+                ApplicationDocumentStatus::ChangesRequested,
+            ], true)) {
+                $document->status = ApplicationDocumentStatus::Draft;
+                $document->submitted_at = null;
+            }
         }
 
         $document->save();
+
+        if ($replacedPath !== null) {
+            Storage::disk('local')->delete($replacedPath);
+        }
+
         $application->recalculateProgress();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Document updated.')]);

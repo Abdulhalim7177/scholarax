@@ -1,5 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 
+import PendingInvitations from '@/components/pending-invitations';
+import { firstNameOf } from '@/lib/format';
 import ActivityCard from '@/layouts/dashboard/activity-card';
 import ApplicationOverview from '@/layouts/dashboard/application-overview';
 import ApplicationStrength from '@/layouts/dashboard/application-strength';
@@ -24,9 +26,10 @@ export default function Dashboard() {
         tasks,
         activity,
         focus,
+        pendingInvitations,
     } = usePage<StudentDashboardProps & { auth: Auth }>().props;
 
-    const firstName = auth?.user?.name?.split(' ')[0] ?? 'there';
+    const firstName = firstNameOf(auth?.user?.name ?? 'there');
 
     return (
         <>
@@ -34,6 +37,7 @@ export default function Dashboard() {
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
                 <div className="mx-auto max-w-7xl space-y-6">
                     <DashboardHeader firstName={firstName} />
+                    <PendingInvitations invitations={pendingInvitations} />
                     <OverviewMetrics metrics={metrics} />
                     <ApplicationOverview
                         currentApplication={currentApplication}
@@ -42,7 +46,7 @@ export default function Dashboard() {
                     />
                     <ApplicationStrength strength={strength} />
                     <SavedScholarships scholarships={savedScholarships} />
-                    <section className="grid gap-6 lg:grid-cols-2">
+                    <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                         <ActivityCard activity={activity} />
                         <TasksCard tasks={tasks} />
                     </section>

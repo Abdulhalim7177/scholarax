@@ -2,10 +2,9 @@ import { Form, Head } from '@inertiajs/react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
+import TextField from '@/components/text-field';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { describePasswordRules } from '@/lib/password-rules';
 import { edit } from '@/routes/security';
 import type { Props as ManagePasskeysProps } from '@/components/manage-passkeys';
 import ManagePasskeys from '@/components/manage-passkeys';
@@ -31,8 +30,8 @@ export default function Security(props: Props) {
             <div className="space-y-6">
                 <Heading
                     variant="small"
-                    title="Update password"
-                    description="Ensure your account is using a long, random password to stay secure"
+                    title="Password"
+                    description="Changing it logs you out on every other device."
                 />
 
                 <Form
@@ -55,68 +54,48 @@ export default function Security(props: Props) {
                             currentPasswordInput.current?.focus();
                         }
                     }}
-                    className="space-y-6"
+                    className="max-w-md space-y-5"
                 >
                     {({ errors, processing }) => (
                         <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="current_password">
-                                    Current password
-                                </Label>
-
-                                <PasswordInput
-                                    id="current_password"
-                                    ref={currentPasswordInput}
-                                    name="current_password"
-                                    className="mt-1 block w-full"
-                                    autoComplete="current-password"
-                                    placeholder="Current password"
-                                />
-
-                                <InputError message={errors.current_password} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="password">New password</Label>
-
-                                <PasswordInput
-                                    id="password"
-                                    ref={passwordInput}
-                                    name="password"
-                                    className="mt-1 block w-full"
-                                    autoComplete="new-password"
-                                    placeholder="New password"
-                                    passwordrules={props.passwordRules}
-                                />
-
-                                <InputError message={errors.password} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="password_confirmation">
-                                    Confirm password
-                                </Label>
-
-                                <PasswordInput
-                                    id="password_confirmation"
-                                    name="password_confirmation"
-                                    className="mt-1 block w-full"
-                                    autoComplete="new-password"
-                                    placeholder="Confirm password"
-                                    passwordrules={props.passwordRules}
-                                />
-
-                                <InputError
-                                    message={errors.password_confirmation}
-                                />
-                            </div>
+                            <TextField
+                                label="Current password"
+                                name="current_password"
+                                type="password"
+                                required
+                                ref={currentPasswordInput}
+                                autoComplete="current-password"
+                                error={errors.current_password}
+                            />
+                            <TextField
+                                label="New password"
+                                name="password"
+                                type="password"
+                                required
+                                ref={passwordInput}
+                                autoComplete="new-password"
+                                passwordrules={props.passwordRules}
+                                hint={describePasswordRules(
+                                    props.passwordRules,
+                                )}
+                                error={errors.password}
+                            />
+                            <TextField
+                                label="Confirm new password"
+                                name="password_confirmation"
+                                type="password"
+                                required
+                                autoComplete="new-password"
+                                passwordrules={props.passwordRules}
+                                error={errors.password_confirmation}
+                            />
 
                             <div className="flex items-center gap-4">
                                 <Button
                                     disabled={processing}
                                     data-test="update-password-button"
                                 >
-                                    Save
+                                    Change password
                                 </Button>
                             </div>
                         </>

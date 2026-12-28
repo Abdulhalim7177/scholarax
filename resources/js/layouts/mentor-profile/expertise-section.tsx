@@ -40,9 +40,11 @@ export default function MentorExpertiseSection({
     };
 
     return (
-        <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
             <div>
-                <h2 className="text-xl font-bold">Areas of expertise</h2>
+                <h2 className="text-lg font-bold tracking-[-0.01em]">
+                    Areas of expertise
+                </h2>
                 <p className="mt-1 text-sm text-scholarly-slate">
                     Help learners understand where you can help most.
                 </p>
@@ -53,7 +55,7 @@ export default function MentorExpertiseSection({
                     {expertise.map((tag) => (
                         <span
                             key={tag.id}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-scholarly-blue-soft px-3 py-1.5 text-xs font-semibold text-scholarly-blue"
+                            className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-scholarly-blue-soft px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-scholarly-blue"
                         >
                             {tag.name}
                             <button
@@ -76,6 +78,7 @@ export default function MentorExpertiseSection({
             {availableExpertise.length > 0 ? (
                 <div className="mt-5 flex flex-col gap-2 sm:flex-row">
                     <select
+                        aria-label="Area of expertise"
                         value={selected}
                         onChange={(event) => setSelected(event.target.value)}
                         className="h-11 flex-1 rounded-lg border border-scholarly-border bg-scholarly-blue-white px-3 text-sm text-scholarly-navy outline-none focus:border-scholarly-blue"
@@ -91,7 +94,7 @@ export default function MentorExpertiseSection({
                         type="button"
                         onClick={add}
                         disabled={processing || !selected}
-                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-scholarly-navy px-4 text-xs font-bold text-white transition hover:bg-scholarly-navy/90 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-scholarly-navy px-4 text-xs font-bold whitespace-nowrap text-white transition hover:bg-scholarly-navy/90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <Plus className="size-3.5" /> Add
                     </button>

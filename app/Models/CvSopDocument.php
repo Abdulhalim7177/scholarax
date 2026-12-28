@@ -98,7 +98,8 @@ class CvSopDocument extends Model
      */
     public function applicationDocuments(): HasMany
     {
-        return $this->hasMany(ApplicationDocument::class, 'builder_document_id');
+        return $this->hasMany(ApplicationDocument::class, 'builder_document_id')
+            ->whereHas('application');
     }
 
     /**
