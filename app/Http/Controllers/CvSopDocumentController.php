@@ -94,6 +94,8 @@ class CvSopDocumentController extends Controller
             (int) $request->validated('application_id'),
         );
 
+        abort_unless($application->student_id === $request->user()->id, 403);
+
         $type = $document->type === BuilderTemplateType::Cv
             ? ApplicationDocumentType::Cv
             : ApplicationDocumentType::Sop;

@@ -3,6 +3,7 @@ import { ArrowLeft, CheckCheck, Search, Save, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { confirmAction } from '@/components/confirm-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import type {
     AdminScholarshipFormProps,
@@ -50,14 +51,14 @@ function MultiSelectList({
     const errorId = `${title.toLowerCase().replaceAll(' ', '-')}-error`;
 
     return (
-        <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
             <fieldset aria-describedby={error ? errorId : undefined}>
                 <legend className="text-lg font-bold">{title}</legend>
                 <p className="mt-1 text-xs text-scholarly-slate">
                     {description}
                 </p>
                 {options.length > 0 ? (
-                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {options.map((option) => {
                             const inputId = `${errorId}-${option.value}`;
 
@@ -106,7 +107,13 @@ function MultiSelectList({
     );
 }
 
-const countryRegions = ['Africa', 'America', 'Asia', 'Europe', 'Oceania'] as const;
+const countryRegions = [
+    'Africa',
+    'America',
+    'Asia',
+    'Europe',
+    'Oceania',
+] as const;
 
 type CountryMultiSelectProps = {
     options: ScholarshipOption[];
@@ -122,7 +129,9 @@ function CountryMultiSelect({
     onSetSelected,
 }: CountryMultiSelectProps) {
     const [query, setQuery] = useState('');
-    const [region, setRegion] = useState<(typeof countryRegions)[number] | 'All'>('All');
+    const [region, setRegion] = useState<
+        (typeof countryRegions)[number] | 'All'
+    >('All');
 
     const filteredOptions = useMemo(() => {
         const normalizedQuery = query.trim().toLowerCase();
@@ -151,13 +160,14 @@ function CountryMultiSelect({
     };
 
     return (
-        <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
             <fieldset>
                 <legend className="text-lg font-bold">
                     Eligible applicant countries
                 </legend>
                 <p className="mt-1 text-xs text-scholarly-slate">
-                    Search countries or select a region. You can still choose individual countries.
+                    Search countries or select a region. You can still choose
+                    individual countries.
                 </p>
 
                 <div className="mt-4 flex flex-col gap-3 lg:flex-row">
@@ -172,6 +182,7 @@ function CountryMultiSelect({
                         />
                     </label>
                     <select
+                        aria-label="Region"
                         value={region}
                         onChange={(event) =>
                             setRegion(event.target.value as typeof region)
@@ -191,7 +202,7 @@ function CountryMultiSelect({
                     <button
                         type="button"
                         onClick={selectVisible}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-scholarly-blue/30 bg-scholarly-blue-soft px-3 py-2 text-xs font-bold text-scholarly-blue-dark transition hover:bg-scholarly-blue hover:text-white"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-scholarly-blue/30 bg-scholarly-blue-soft px-3 py-2 text-xs font-bold whitespace-nowrap text-scholarly-blue-dark transition hover:bg-scholarly-blue hover:text-white"
                     >
                         <CheckCheck className="size-3.5" />
                         Select {region === 'All' ? 'visible' : region}
@@ -200,26 +211,29 @@ function CountryMultiSelect({
                         type="button"
                         onClick={clearAll}
                         disabled={selectedValues.length === 0}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-scholarly-border px-3 py-2 text-xs font-bold text-scholarly-slate transition hover:border-scholarly-coral-dark hover:text-scholarly-coral-dark disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-scholarly-border px-3 py-2 text-xs font-bold whitespace-nowrap text-scholarly-slate transition hover:border-scholarly-coral-dark hover:text-scholarly-coral-dark disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <X className="size-3.5" />
                         Clear all
                     </button>
                     <span className="text-xs text-scholarly-slate">
-                        {selectedValues.length} selected · {filteredOptions.length} shown
+                        {selectedValues.length} selected ·{' '}
+                        {filteredOptions.length} shown
                     </span>
                 </div>
 
                 {selectedValues.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-2">
                         {options
-                            .filter((option) => selectedValues.includes(option.value))
+                            .filter((option) =>
+                                selectedValues.includes(option.value),
+                            )
                             .map((option) => (
                                 <button
                                     key={option.value}
                                     type="button"
                                     onClick={() => onToggle(option.value)}
-                                    className="inline-flex items-center gap-1 rounded-full bg-scholarly-blue-soft px-2.5 py-1 text-xs font-semibold text-scholarly-blue-dark"
+                                    className="inline-flex w-fit shrink-0 items-center gap-1 rounded-full bg-scholarly-blue-soft px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-scholarly-blue-dark"
                                 >
                                     {option.label}
                                     <X className="size-3" />
@@ -228,7 +242,7 @@ function CountryMultiSelect({
                     </div>
                 )}
 
-                <div className="mt-4 grid max-h-96 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
+                <div className="mt-4 grid max-h-96 grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
                     {filteredOptions.map((option) => (
                         <label
                             key={option.value}
@@ -243,7 +257,8 @@ function CountryMultiSelect({
                     ))}
                 </div>
                 <p className="mt-3 text-xs text-scholarly-slate">
-                    Optional — leave every option unchecked when this scholarship has no restriction.
+                    Optional — leave every option unchecked when this
+                    scholarship has no restriction.
                 </p>
             </fieldset>
         </section>
@@ -302,7 +317,7 @@ export default function AdminScholarshipsForm({
         }));
 
         if (scholarship) {
-            form.patch(`/admin-scholarships/${scholarship.id}`, {
+            form.patch(`/admin-scholarships/${scholarship.slug}`, {
                 preserveScroll: true,
             });
 
@@ -312,28 +327,28 @@ export default function AdminScholarshipsForm({
         form.post('/admin-scholarships', { preserveScroll: true });
     };
 
-    const destroy = () => {
+    const destroy = async () => {
         if (!scholarship) {
             return;
         }
 
         if (
-            !window.confirm(
-                `Delete “${scholarship.title}”? This can be restored by an administrator later.`,
-            )
+            !(await confirmAction({
+                title: `Delete “${scholarship.title}”?`,
+                description: `This can be restored by an administrator later.`,
+            }))
         ) {
             return;
         }
 
-        router.delete(`/admin-scholarships/${scholarship.id}`);
+        router.delete(`/admin-scholarships/${scholarship.slug}`);
     };
 
     const inputClass =
         'mt-1.5 h-11 w-full rounded-lg border border-scholarly-border bg-scholarly-blue-white px-3 text-sm text-scholarly-navy outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft';
     const textAreaClass =
         'mt-1.5 w-full rounded-lg border border-scholarly-border bg-scholarly-blue-white px-3 py-2.5 text-sm leading-6 text-scholarly-navy outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft';
-    const labelClass =
-        'text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase';
+    const labelClass = 'text-xs font-bold text-scholarly-slate';
 
     return (
         <>
@@ -353,7 +368,7 @@ export default function AdminScholarshipsForm({
                                 <ArrowLeft className="size-4" /> Back to
                                 scholarships
                             </Link>
-                            <h1 className="mt-3 font-display text-4xl tracking-[-0.03em]">
+                            <h1 className="mt-3 font-display text-3xl leading-tight tracking-[-0.02em] sm:text-4xl">
                                 {scholarship
                                     ? 'Edit scholarship'
                                     : 'Add a new scholarship'}
@@ -367,7 +382,7 @@ export default function AdminScholarshipsForm({
                             <button
                                 type="button"
                                 onClick={destroy}
-                                className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl border border-scholarly-coral-dark/30 px-4 text-sm font-bold text-scholarly-coral-dark transition hover:bg-scholarly-coral-soft sm:self-auto"
+                                className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl border border-scholarly-coral-dark/30 px-4 text-sm font-bold whitespace-nowrap text-scholarly-coral-dark transition hover:bg-scholarly-coral-soft sm:self-auto"
                             >
                                 <Trash2 className="size-4" /> Delete
                             </button>
@@ -376,14 +391,14 @@ export default function AdminScholarshipsForm({
 
                     <form
                         onSubmit={submit}
-                        className="grid gap-6 lg:grid-cols-3"
+                        className="grid grid-cols-1 gap-6 lg:grid-cols-3"
                     >
                         <div className="space-y-6 lg:col-span-2">
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+                            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                                 <h2 className="text-lg font-bold">
                                     Opportunity details
                                 </h2>
-                                <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                                <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
                                     <label className="block sm:col-span-2">
                                         <span className={labelClass}>
                                             Title
@@ -569,7 +584,7 @@ export default function AdminScholarshipsForm({
                         </div>
 
                         <aside className="space-y-6">
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+                            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                                 <h2 className="text-lg font-bold">
                                     Publishing
                                 </h2>
@@ -688,7 +703,7 @@ export default function AdminScholarshipsForm({
                             <button
                                 type="submit"
                                 disabled={form.processing}
-                                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-scholarly-blue px-4 text-sm font-bold text-white transition hover:bg-scholarly-blue-dark disabled:opacity-60"
+                                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-scholarly-blue px-4 text-sm font-bold whitespace-nowrap text-white transition hover:bg-scholarly-blue-dark disabled:opacity-60"
                             >
                                 <Save className="size-4" />
                                 {form.processing
@@ -716,7 +731,7 @@ AdminScholarshipsForm.layout = (props: AdminScholarshipFormProps) => ({
         {
             title: props.scholarship ? 'Edit scholarship' : 'Add scholarship',
             href: props.scholarship
-                ? `/admin-scholarships/${props.scholarship.id}/edit`
+                ? `/admin-scholarships/${props.scholarship.slug}/edit`
                 : '/admin-scholarships/create',
         },
     ],

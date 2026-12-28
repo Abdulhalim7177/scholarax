@@ -85,7 +85,8 @@ class Application extends Model
      */
     public function scholarship(): BelongsTo
     {
-        return $this->belongsTo(Scholarship::class);
+        // Deleted scholarships stay readable so existing applications keep working.
+        return $this->belongsTo(Scholarship::class)->withTrashed();
     }
 
     /**
@@ -137,6 +138,40 @@ class Application extends Model
     public function isOwnedBy(User $user): bool
     {
         return $this->student_id === $user->id;
+    }
+
+    /**
+     * Move the application to a new status and record the change.
+     */
+    public function transitionTo(ApplicationStatus $status, User $actor, ?string $note = null): bool
+    {
+        $previous = $this->status;
+        $this->status = $status;
+
+        if (in_array($status, [ApplicationStatus::Submitted, ApplicationStatus::OfferReceived], true)) {
+            $this->submitted_at ??= CarbonImmutable::now();
+        } elseif ($status === ApplicationStatus::Draft) {
+            $this->submitted_at = null;
+        }
+
+        if (in_array($status, [ApplicationStatus::OfferReceived, ApplicationStatus::Rejected], true)) {
+            $this->decision_at ??= CarbonImmutable::now();
+        } elseif ($status !== ApplicationStatus::Withdrawn) {
+            $this->decision_at = null;
+        }
+
+        if ($status === $previous) {
+            return false;
+        }
+
+        $this->statusHistories()->create([
+            'from_status' => $previous,
+            'to_status' => $status,
+            'changed_by' => $actor->id,
+            'note' => $note,
+        ]);
+
+        return true;
     }
 
     /**

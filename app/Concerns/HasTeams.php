@@ -94,6 +94,21 @@ trait HasTeams
     }
 
     /**
+     * Move the user off a team they no longer have access to.
+     */
+    public function leaveCurrentTeam(Team $team): void
+    {
+        $next = $this->personalTeam() ?? $this->fallbackTeam($team);
+
+        if ($next instanceof Team && $next->id !== $team->id && $this->switchTeam($next)) {
+            return;
+        }
+
+        $this->update(['current_team_id' => null]);
+        $this->unsetRelation('currentTeam');
+    }
+
+    /**
      * Determine if the user belongs to the given team.
      */
     public function belongsToTeam(Team $team): bool

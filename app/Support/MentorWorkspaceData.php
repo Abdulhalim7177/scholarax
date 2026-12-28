@@ -176,6 +176,7 @@ final class MentorWorkspaceData
                 'topic' => $session->topic,
                 'date' => self::dateLabel($session->scheduled_at),
                 'time' => $session->scheduled_at->format('g:i A'),
+                'scheduledAt' => $session->scheduled_at->toIso8601String(),
                 'status' => $session->status->value,
                 'statusLabel' => $session->status->label(),
             ])
@@ -371,6 +372,7 @@ final class MentorWorkspaceData
         $dueToday = DocumentReview::query()
             ->where('mentor_id', $profile->user_id)
             ->open()
+            ->whereHas('applicationDocument.application')
             ->whereDate('due_at', $today->toDateString())
             ->count();
 
@@ -433,6 +435,7 @@ final class MentorWorkspaceData
                     'fromMentor' => $message->sender_id === $user->id,
                     'senderName' => $message->sender->name,
                     'time' => $message->created_at?->format('g:i A'),
+                    'sentAt' => $message->created_at?->toIso8601String(),
                     'date' => $message->created_at?->isToday()
                         ? 'Today'
                         : $message->created_at?->format('j M Y'),
@@ -471,6 +474,7 @@ final class MentorWorkspaceData
                     'initials' => self::initials($active->student->name),
                     'avatarUrl' => $active->student->avatar_url,
                     'goal' => $active->goals,
+                    'canMessage' => $active->status->allowsMessages(),
                 ]
                 : null,
             'thread' => $thread,
@@ -503,6 +507,7 @@ final class MentorWorkspaceData
             'goals' => $mentorship->goals,
             'startedAt' => $mentorship->started_at?->format('j M Y'),
             'canRequestSession' => $mentorship->status->isActive(),
+            'canRestart' => ! $mentorship->status->allowsMessages(),
             'hasPendingSession' => $mentorship->sessions->contains(
                 fn (MentorSession $session) => $session->status === MentorSessionStatus::Requested,
             ),
@@ -511,6 +516,7 @@ final class MentorWorkspaceData
                     'topic' => $nextSession->topic,
                     'date' => self::dateLabel($nextSession->scheduled_at),
                     'time' => $nextSession->scheduled_at->format('g:i A'),
+                    'scheduledAt' => $nextSession->scheduled_at->toIso8601String(),
                     'statusLabel' => $nextSession->status->label(),
                 ]
                 : null,
@@ -527,6 +533,7 @@ final class MentorWorkspaceData
         $query = DocumentReview::query()
             ->where('mentor_id', $profile->user_id)
             ->open()
+            ->whereHas('applicationDocument.application')
             ->with([
                 'applicationDocument.application.scholarship',
                 'applicationDocument.application.student',
@@ -578,6 +585,11 @@ final class MentorWorkspaceData
             'status' => $isOverdue ? DocumentReviewStatus::Overdue->value : $review->status->value,
             'statusLabel' => $isOverdue ? DocumentReviewStatus::Overdue->label() : $review->status->label(),
             'feedback' => $review->feedback,
+            'documentUrl' => match (true) {
+                $document->hasFile() => route('application-documents.download', [$application, $document]),
+                $document->builder_document_id !== null => route('builder-documents.preview', $document->builder_document_id),
+                default => null,
+            },
             'tone' => self::accent($review->id),
         ];
     }
@@ -630,6 +642,7 @@ final class MentorWorkspaceData
             'progress' => $progress,
             'next' => $next,
             'status' => $status,
+            'mentorshipStatus' => $mentorship->status->value,
             'statusTone' => $statusTone,
             'tone' => self::accent($mentorship->id),
             'started' => $mentorship->started_at?->diffForHumans(),
@@ -639,6 +652,7 @@ final class MentorWorkspaceData
                     'topic' => $nextSession->topic,
                     'date' => self::dateLabel($nextSession->scheduled_at),
                     'time' => $nextSession->scheduled_at->format('g:i A'),
+                    'scheduledAt' => $nextSession->scheduled_at->toIso8601String(),
                 ]
                 : null,
             'messageUrl' => '/mentor-messages?mentorship='.$mentorship->id,
@@ -661,6 +675,7 @@ final class MentorWorkspaceData
             'topic' => $session->topic,
             'time' => $session->scheduled_at->format('g:i A'),
             'date' => self::dateLabel($session->scheduled_at),
+            'scheduledAt' => $session->scheduled_at->toIso8601String(),
             'status' => $session->status->value,
             'statusLabel' => $session->status->label(),
             'tone' => self::accent($session->id),
@@ -679,7 +694,6 @@ final class MentorWorkspaceData
         return [
             ...self::sessionSummary($session),
             'mentorshipId' => $session->mentorship_id,
-            'scheduledAt' => $session->scheduled_at->toIso8601String(),
             'dateLabel' => $session->scheduled_at->format('D j M'),
             'duration' => $session->duration_minutes.' min',
             'meetingUrl' => $session->meeting_url,
@@ -707,7 +721,9 @@ final class MentorWorkspaceData
             'message' => Str::limit((string) $message?->body, 60),
             'time' => $message?->created_at?->diffForHumans(),
             'tone' => self::accent($mentorship->id),
-            'unread' => $message !== null && $message->read_at === null,
+            'unread' => $message !== null
+                && $message->read_at === null
+                && $message->sender_id === $student->id,
         ];
     }
 

@@ -3,12 +3,12 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 
+import { confirmAction } from '@/components/confirm-dialog';
 import type { TestScoreRecord } from '@/types/domain';
 
 const inputClass =
     'mt-1.5 h-11 w-full rounded-lg border border-scholarly-border bg-scholarly-blue-white px-3 text-sm text-scholarly-navy outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft';
-const labelClass =
-    'text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase';
+const labelClass = 'text-xs font-bold text-scholarly-slate';
 
 const emptyScore = {
     type: '',
@@ -35,8 +35,13 @@ function ScoreRow({ score }: { score: TestScoreRecord }) {
         });
     };
 
-    const remove = () => {
-        if (!window.confirm(`Remove your ${score.type} score?`)) {
+    const remove = async () => {
+        if (
+            !(await confirmAction({
+                title: `Remove your ${score.type} score?`,
+                confirmLabel: 'Remove',
+            }))
+        ) {
             return;
         }
 
@@ -49,9 +54,9 @@ function ScoreRow({ score }: { score: TestScoreRecord }) {
         return (
             <form
                 onSubmit={submit}
-                className="rounded-xl border border-scholarly-blue bg-white p-4"
+                className="rounded-xl border border-scholarly-blue bg-scholarly-surface p-4"
             >
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <label className="block">
                         <span className={labelClass}>Test</span>
                         <input
@@ -99,14 +104,14 @@ function ScoreRow({ score }: { score: TestScoreRecord }) {
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="inline-flex h-10 items-center justify-center rounded-lg bg-scholarly-blue px-4 text-sm font-bold text-white disabled:opacity-50"
+                        className="inline-flex h-10 items-center justify-center rounded-lg bg-scholarly-blue px-4 text-sm font-bold whitespace-nowrap text-white disabled:opacity-50"
                     >
                         Save
                     </button>
                     <button
                         type="button"
                         onClick={() => setEditing(false)}
-                        className="inline-flex h-10 items-center justify-center rounded-lg border border-scholarly-border px-4 text-sm font-bold text-scholarly-slate"
+                        className="inline-flex h-10 items-center justify-center rounded-lg border border-scholarly-border px-4 text-sm font-bold whitespace-nowrap text-scholarly-slate"
                     >
                         Cancel
                     </button>
@@ -131,14 +136,15 @@ function ScoreRow({ score }: { score: TestScoreRecord }) {
                 <button
                     type="button"
                     onClick={() => setEditing(true)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-scholarly-border px-3 text-xs font-bold text-scholarly-slate transition hover:border-scholarly-blue hover:text-scholarly-blue"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-scholarly-border px-3 text-xs font-bold whitespace-nowrap text-scholarly-slate transition hover:border-scholarly-blue hover:text-scholarly-blue"
                 >
                     <Pencil className="size-3.5" /> Edit
                 </button>
                 <button
                     type="button"
                     onClick={remove}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-scholarly-coral-dark/30 px-3 text-xs font-bold text-scholarly-coral-dark transition hover:bg-scholarly-coral-soft"
+                    aria-label={`Remove your ${score.type} score`}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-scholarly-coral-dark/30 px-3 text-xs font-bold whitespace-nowrap text-scholarly-coral-dark transition hover:bg-scholarly-coral-soft"
                 >
                     <Trash2 className="size-3.5" />
                 </button>
@@ -168,10 +174,12 @@ export default function TestScoresSection({
     };
 
     return (
-        <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
             <div className="flex items-center justify-between gap-3">
                 <div>
-                    <h2 className="text-xl font-bold">Test scores</h2>
+                    <h2 className="text-lg font-bold tracking-[-0.01em]">
+                        Test scores
+                    </h2>
                     <p className="mt-1 text-sm text-scholarly-slate">
                         Language and admissions tests linked to your profile.
                     </p>
@@ -180,7 +188,7 @@ export default function TestScoresSection({
                     <button
                         type="button"
                         onClick={() => setAdding(true)}
-                        className="inline-flex h-10 items-center gap-2 rounded-lg bg-scholarly-navy px-4 text-sm font-bold text-white transition hover:bg-scholarly-navy/90"
+                        className="inline-flex h-10 items-center gap-2 rounded-lg bg-scholarly-navy px-4 text-sm font-bold whitespace-nowrap text-white transition hover:bg-scholarly-navy/90"
                     >
                         <Plus className="size-4" /> Add
                     </button>
@@ -203,7 +211,7 @@ export default function TestScoresSection({
                     onSubmit={submit}
                     className="mt-5 rounded-xl bg-scholarly-blue-white p-4"
                 >
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <label className="block">
                             <span className={labelClass}>Test</span>
                             <input
@@ -269,7 +277,7 @@ export default function TestScoresSection({
                         <button
                             type="submit"
                             disabled={form.processing}
-                            className="inline-flex h-10 items-center justify-center rounded-lg bg-scholarly-blue px-4 text-sm font-bold text-white disabled:opacity-50"
+                            className="inline-flex h-10 items-center justify-center rounded-lg bg-scholarly-blue px-4 text-sm font-bold whitespace-nowrap text-white disabled:opacity-50"
                         >
                             Save score
                         </button>
@@ -279,7 +287,7 @@ export default function TestScoresSection({
                                 form.reset();
                                 setAdding(false);
                             }}
-                            className="inline-flex h-10 items-center justify-center rounded-lg border border-scholarly-border px-4 text-sm font-bold text-scholarly-slate"
+                            className="inline-flex h-10 items-center justify-center rounded-lg border border-scholarly-border px-4 text-sm font-bold whitespace-nowrap text-scholarly-slate"
                         >
                             Cancel
                         </button>

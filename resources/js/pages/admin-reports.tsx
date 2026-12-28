@@ -13,8 +13,12 @@ import {
     UsersRound,
 } from 'lucide-react';
 
+import { confirmAction } from '@/components/confirm-dialog';
 import { relativeTime } from '@/lib/format';
 import type { AdminReportProps } from '@/types/domain';
+import PageHeader from '@/components/page-header';
+import StatStrip, { Stat } from '@/components/stat-strip';
+import BarChart from '@/components/bar-chart';
 
 const destinationColours = [
     'bg-scholarly-blue',
@@ -75,8 +79,8 @@ export default function AdminReports({
         );
     };
 
-    const deleteExport = (id: number) => {
-        if (!window.confirm(`Delete export #${id}?`)) {
+    const deleteExport = async (id: number) => {
+        if (!(await confirmAction({ title: `Delete export #${id}?` }))) {
             return;
         }
 
@@ -89,83 +93,66 @@ export default function AdminReports({
         <>
             <Head title="Reports and insights" />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-7xl space-y-7">
-                    <header className="flex flex-col gap-5 border-b border-scholarly-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <p className="text-sm font-semibold text-scholarly-blue">
-                                Understand the platform
-                            </p>
-                            <h1 className="mt-2 font-display text-4xl tracking-[-0.03em] sm:text-5xl">
-                                Reports & insights
-                            </h1>
-                            <p className="mt-3 text-sm leading-6 text-scholarly-slate">
-                                A clear view of growth, engagement, and the
-                                outcomes Scholarly is creating.
-                            </p>
-                        </div>
+                <div className="mx-auto max-w-7xl space-y-6">
+                    <PageHeader
+                        title="Reports & insights"
+                        description="A clear view of growth, engagement, and the outcomes Scholarly is creating."
+                    >
                         <button
                             type="button"
                             onClick={requestExport}
-                            className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl border border-scholarly-border bg-white px-4 text-sm font-bold hover:border-scholarly-blue hover:text-scholarly-blue sm:self-auto"
+                            className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl border border-scholarly-border bg-scholarly-surface px-4 text-sm font-bold whitespace-nowrap hover:border-scholarly-blue hover:text-scholarly-blue sm:self-auto"
                         >
                             <Download className="size-4" /> Export report
                         </button>
-                    </header>
-                    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <UsersRound className="size-5 text-scholarly-blue" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.activeUsers.value.toLocaleString()}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Monthly active users
-                            </p>
-                            <ChangeBadge change={stats.activeUsers.change} />
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <GraduationCap className="size-5 text-scholarly-teal" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.completion.value}%
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Application completion
-                            </p>
-                            <ChangeBadge
-                                change={stats.completion.change}
-                                suffix=" pts"
-                            />
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <HeartHandshake className="size-5 text-scholarly-coral" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.matchRate.value}%
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Mentor match success
-                            </p>
-                            <ChangeBadge
-                                change={stats.matchRate.change}
-                                suffix=" pts"
-                            />
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-scholarly-navy p-5 text-white shadow-sm">
-                            <BarChart3 className="size-5 text-scholarly-gold" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.satisfaction.value}%
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Platform satisfaction
-                            </p>
-                            <p className="mt-2 text-xs text-white/60">
-                                From {stats.satisfaction.responses} reviews
-                            </p>
-                        </div>
-                    </section>
-                    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)]">
-                        <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
-                            <div className="flex items-center justify-between">
+                    </PageHeader>
+                    <StatStrip>
+                        <Stat
+                            icon={UsersRound}
+                            label="Monthly active users"
+                            value={stats.activeUsers.value.toLocaleString()}
+                            note={
+                                <ChangeBadge
+                                    change={stats.activeUsers.change}
+                                />
+                            }
+                        />
+                        <Stat
+                            icon={GraduationCap}
+                            label="Application completion"
+                            value={<>{stats.completion.value}%</>}
+                            note={
+                                <ChangeBadge
+                                    change={stats.completion.change}
+                                    suffix=" pts"
+                                />
+                            }
+                        />
+                        <Stat
+                            icon={HeartHandshake}
+                            label="Mentor match success"
+                            value={<>{stats.matchRate.value}%</>}
+                            note={
+                                <ChangeBadge
+                                    change={stats.matchRate.change}
+                                    suffix=" pts"
+                                />
+                            }
+                        />
+                        <Stat
+                            icon={BarChart3}
+                            label="Platform satisfaction"
+                            value={<>{stats.satisfaction.value}%</>}
+                            note={
+                                <>From {stats.satisfaction.responses} reviews</>
+                            }
+                        />
+                    </StatStrip>
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.6fr)]">
+                        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
+                            <div className="flex items-start justify-between gap-4">
                                 <div>
-                                    <h2 className="text-xl font-bold">
+                                    <h2 className="text-lg font-bold tracking-[-0.01em]">
                                         Platform growth
                                     </h2>
                                     <p className="mt-1 text-sm text-scholarly-slate">
@@ -173,52 +160,39 @@ export default function AdminReports({
                                         months.
                                     </p>
                                 </div>
-                                <span className="rounded-lg bg-scholarly-blue-white px-3 py-2 text-xs font-bold text-scholarly-slate">
+                                <span className="shrink-0 text-xs whitespace-nowrap text-scholarly-slate">
                                     Generated {relativeTime(generatedAt)}
                                 </span>
                             </div>
-                            <div className="mt-8 flex h-60 items-end gap-3 border-b border-l border-scholarly-border p-4">
-                                {series.map((point) => (
-                                    <div
-                                        key={point.label}
-                                        className="group flex flex-1 items-end gap-1"
-                                        title={`${point.label}: ${point.users} new users, ${point.applications} applications`}
-                                    >
-                                        <div
-                                            className="w-1/2 rounded-t bg-scholarly-blue transition group-hover:bg-scholarly-teal"
-                                            style={{
-                                                height: `${point.usersHeight}%`,
-                                            }}
-                                        />
-                                        <div
-                                            className="w-1/2 rounded-t bg-scholarly-gold"
-                                            style={{
-                                                height: `${point.applicationsHeight}%`,
-                                            }}
-                                        />
-                                    </div>
-                                ))}
-                            </div>
-                            <div className="mt-3 grid grid-cols-6 text-center text-[11px] font-semibold text-scholarly-slate">
-                                {series.map((point) => (
-                                    <span key={point.label}>{point.label}</span>
-                                ))}
-                            </div>
-                            <div className="mt-4 flex gap-5 text-xs text-scholarly-slate">
-                                <span className="inline-flex items-center gap-2">
-                                    <span className="size-2 rounded-full bg-scholarly-blue" />{' '}
-                                    New users
-                                </span>
-                                <span className="inline-flex items-center gap-2">
-                                    <span className="size-2 rounded-full bg-scholarly-gold" />{' '}
-                                    Applications
-                                </span>
+                            <div className="mt-6">
+                                <BarChart
+                                    title="New users and applications, last six months"
+                                    categories={series.map(
+                                        (point) => point.label,
+                                    )}
+                                    series={[
+                                        {
+                                            label: 'New users',
+                                            color: 'bg-scholarly-blue',
+                                            values: series.map(
+                                                (point) => point.users,
+                                            ),
+                                        },
+                                        {
+                                            label: 'Applications',
+                                            color: 'bg-scholarly-gold',
+                                            values: series.map(
+                                                (point) => point.applications,
+                                            ),
+                                        },
+                                    ]}
+                                />
                             </div>
                         </section>
-                        <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
-                            <div className="flex items-center justify-between">
+                        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
+                            <div className="flex items-start justify-between gap-4">
                                 <div>
-                                    <h2 className="text-xl font-bold">
+                                    <h2 className="text-lg font-bold tracking-[-0.01em]">
                                         Top destinations
                                     </h2>
                                     <p className="mt-1 text-sm text-scholarly-slate">
@@ -242,7 +216,7 @@ export default function AdminReports({
                                                 }}
                                             />
                                         </div>
-                                        <p className="mt-1 text-[11px] text-scholarly-slate">
+                                        <p className="mt-1 text-xs text-scholarly-slate">
                                             {destination.count} applications
                                         </p>
                                     </div>
@@ -256,10 +230,10 @@ export default function AdminReports({
                             </div>
                         </section>
                     </div>
-                    <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
-                        <div className="flex items-center justify-between">
+                    <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
+                        <div className="flex items-start justify-between gap-4">
                             <div>
-                                <h2 className="text-xl font-bold">
+                                <h2 className="text-lg font-bold tracking-[-0.01em]">
                                     Recent exports
                                 </h2>
                                 <p className="mt-1 text-sm text-scholarly-slate">
@@ -309,7 +283,7 @@ export default function AdminReports({
                                         {item.downloadUrl !== null ? (
                                             <a
                                                 href={item.downloadUrl}
-                                                className="inline-flex h-9 items-center gap-2 rounded-lg bg-scholarly-blue px-3 text-xs font-bold text-white hover:bg-scholarly-blue-dark"
+                                                className="inline-flex h-9 items-center gap-2 rounded-lg bg-scholarly-blue px-3 text-xs font-bold whitespace-nowrap text-white hover:bg-scholarly-blue-dark"
                                             >
                                                 <Download className="size-3.5" />
                                                 Download
@@ -322,7 +296,7 @@ export default function AdminReports({
                                                 onClick={() =>
                                                     retryExport(item.id)
                                                 }
-                                                className="inline-flex h-9 items-center gap-2 rounded-lg border border-scholarly-border px-3 text-xs font-bold text-scholarly-slate hover:border-scholarly-blue hover:text-scholarly-blue"
+                                                className="inline-flex h-9 items-center gap-2 rounded-lg border border-scholarly-border px-3 text-xs font-bold whitespace-nowrap text-scholarly-slate hover:border-scholarly-blue hover:text-scholarly-blue"
                                             >
                                                 <RefreshCw className="size-3.5" />
                                                 Retry

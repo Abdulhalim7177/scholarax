@@ -4,13 +4,6 @@ import DeleteUser from '@/components/delete-user';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { edit, update } from '@/routes/profile';
@@ -38,11 +31,14 @@ export default function Profile({
     });
 
     const onSubmit = () => {
+        // PHP only reads uploads from POST, so the method travels in the body.
         form.transform((data) => ({
             ...data,
+            _method: 'patch',
             avatar: data.avatar ?? undefined,
         }));
-        form.put(update.url(), {
+        form.post(update.url(), {
+            preserveScroll: true,
             onSuccess: () => {
                 form.reset('avatar');
             },
@@ -55,191 +51,171 @@ export default function Profile({
 
             <h1 className="sr-only">Profile settings</h1>
 
-            <div className="mx-auto max-w-2xl space-y-8">
+            <div className="space-y-8">
                 <Heading
                     variant="small"
                     title="Profile"
                     description="Manage your account details and profile picture"
                 />
 
-                <Card className="space-y-6">
-                    <CardHeader>
-                        <CardTitle>Profile picture</CardTitle>
-                        <CardDescription>
-                            Upload a profile picture to personalize your
-                            account.
-                        </CardDescription>
-                    </CardHeader>
-
-                    <CardContent>
-                        <form
-                            onSubmit={(e) => {
-                                e.preventDefault();
-                                onSubmit();
-                            }}
-                            className="space-y-6"
-                        >
-                            <div className="grid items-center gap-4 sm:grid-cols-2">
-                                <div className="flex flex-col items-center justify-center space-y-3">
-                                    <div className="group relative">
-                                        <Avatar className="size-32 rounded-full border-2 border-border bg-muted">
-                                            {auth.user.avatar_url ? (
-                                                <AvatarImage
-                                                    src={auth.user.avatar_url}
-                                                    alt={auth.user.name}
-                                                    className="size-32 rounded-full object-cover"
-                                                />
-                                            ) : null}
-                                            <AvatarFallback className="text-xl">
-                                                {auth.user.name
-                                                    .charAt(0)
-                                                    .toUpperCase()}
-                                            </AvatarFallback>
-                                        </Avatar>
-
-                                        <input
-                                            id="avatar"
-                                            type="file"
-                                            accept="image/*"
-                                            name="avatar"
-                                            className="sr-only"
-                                            onChange={(event) => {
-                                                const file =
-                                                    event.target.files?.[0] ??
-                                                    null;
-                                                form.setData('avatar', file);
-                                            }}
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        onSubmit();
+                    }}
+                    className="space-y-6"
+                >
+                    <div className="space-y-6">
+                        <div>
+                            <div className="flex items-center gap-5">
+                                <Avatar className="size-20 rounded-full border-2 border-border bg-muted">
+                                    {auth.user.avatar_url ? (
+                                        <AvatarImage
+                                            src={auth.user.avatar_url}
+                                            alt={auth.user.name}
+                                            className="size-20 rounded-full object-cover"
                                         />
+                                    ) : null}
+                                    <AvatarFallback className="text-xl">
+                                        {auth.user.name.charAt(0).toUpperCase()}
+                                    </AvatarFallback>
+                                </Avatar>
 
-                                        <label
-                                            htmlFor="avatar"
-                                            className="flex w-full cursor-pointer items-center justify-center"
-                                        >
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                type="button"
-                                                asChild
-                                            >
-                                                <span>Change photo</span>
-                                            </Button>
-                                        </label>
-                                    </div>
-                                    <p className="text-xs text-muted-foreground">
-                                        JPG, PNG or WebP up to 2 MB
-                                    </p>
+                                <input
+                                    id="avatar"
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp"
+                                    name="avatar"
+                                    className="sr-only"
+                                    onChange={(event) => {
+                                        const file =
+                                            event.target.files?.[0] ?? null;
+                                        form.setData('avatar', file);
+                                    }}
+                                />
+
+                                <label
+                                    htmlFor="avatar"
+                                    className="cursor-pointer rounded-md focus-within:ring-2"
+                                >
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        type="button"
+                                        asChild
+                                    >
+                                        <span>Change photo</span>
+                                    </Button>
+                                </label>
+                            </div>
+                            <p className="mt-2 text-xs text-muted-foreground">
+                                {form.data.avatar
+                                    ? `${form.data.avatar.name} selected. Save changes to use it.`
+                                    : 'JPG, PNG or WebP up to 2 MB'}
+                            </p>
+                            <InputError
+                                className="mt-2"
+                                message={form.errors.avatar}
+                            />
+                        </div>
+
+                        <div className="max-w-md">
+                            <div className="space-y-6">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="name">Full name</Label>
+                                    <Input
+                                        id="name"
+                                        className="mt-1 block w-full"
+                                        value={form.data.name}
+                                        onChange={(e) =>
+                                            form.setData('name', e.target.value)
+                                        }
+                                        name="name"
+                                        required
+                                        autoComplete="name"
+                                        placeholder="Jane Doe"
+                                    />
+                                    <InputError
+                                        className="mt-2"
+                                        message={
+                                            form.errors.name as
+                                                | string
+                                                | undefined
+                                        }
+                                    />
                                 </div>
 
-                                <div className="col-span-1 flex flex-col space-y-6 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
-                                    <div className="space-y-6">
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="name">
-                                                Full name
-                                            </Label>
-                                            <Input
-                                                id="name"
-                                                className="mt-1 block w-full"
-                                                value={form.data.name}
-                                                onChange={(e) =>
-                                                    form.setData(
-                                                        'name',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                name="name"
-                                                required
-                                                autoComplete="name"
-                                                placeholder="Jane Doe"
-                                            />
-                                            <InputError
-                                                className="mt-2"
-                                                message={
-                                                    form.errors.name as
-                                                        | string
-                                                        | undefined
-                                                }
-                                            />
-                                        </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="email">Email address</Label>
+                                    <Input
+                                        id="email"
+                                        type="email"
+                                        className="mt-1 block w-full"
+                                        value={form.data.email}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'email',
+                                                e.target.value,
+                                            )
+                                        }
+                                        name="email"
+                                        required
+                                        autoComplete="username"
+                                        placeholder="email@example.com"
+                                    />
+                                    <InputError
+                                        className="mt-2"
+                                        message={
+                                            form.errors.email as
+                                                | string
+                                                | undefined
+                                        }
+                                    />
+                                </div>
 
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="email">
-                                                Email address
-                                            </Label>
-                                            <Input
-                                                id="email"
-                                                type="email"
-                                                className="mt-1 block w-full"
-                                                value={form.data.email}
-                                                onChange={(e) =>
-                                                    form.setData(
-                                                        'email',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                name="email"
-                                                required
-                                                autoComplete="username"
-                                                placeholder="email@example.com"
-                                            />
-                                            <InputError
-                                                className="mt-2"
-                                                message={
-                                                    form.errors.email as
-                                                        | string
-                                                        | undefined
-                                                }
-                                            />
-                                        </div>
+                                {mustVerifyEmail &&
+                                    auth.user.email_verified_at === null && (
+                                        <div>
+                                            <p className="-mt-4 text-sm text-muted-foreground">
+                                                Your email address is
+                                                unverified.{' '}
+                                                <Link
+                                                    href={send()}
+                                                    as="button"
+                                                    className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
+                                                >
+                                                    Click here to re-send the
+                                                    verification email.
+                                                </Link>
+                                            </p>
 
-                                        {mustVerifyEmail &&
-                                            auth.user.email_verified_at ===
-                                                null && (
-                                                <div>
-                                                    <p className="-mt-4 text-sm text-muted-foreground">
-                                                        Your email address is
-                                                        unverified.{' '}
-                                                        <Link
-                                                            href={send()}
-                                                            as="button"
-                                                            className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
-                                                        >
-                                                            Click here to
-                                                            re-send the
-                                                            verification email.
-                                                        </Link>
-                                                    </p>
-
-                                                    {status ===
-                                                        'verification-link-sent' && (
-                                                        <div className="mt-2 text-sm font-medium text-green-600">
-                                                            A new verification
-                                                            link has been sent
-                                                            to your email
-                                                            address.
-                                                        </div>
-                                                    )}
+                                            {status ===
+                                                'verification-link-sent' && (
+                                                <div className="mt-2 text-sm font-medium text-scholarly-teal-dark">
+                                                    A new verification link has
+                                                    been sent to your email
+                                                    address.
                                                 </div>
                                             )}
-
-                                        <div className="flex items-center gap-4">
-                                            <Button
-                                                type="submit"
-                                                disabled={
-                                                    form.processing ||
-                                                    !form.isDirty
-                                                }
-                                                data-test="update-profile-button"
-                                                className="bg-scholarly-blue text-white shadow-lg hover:bg-scholarly-blue-dark focus-visible:ring-scholarly-blue"
-                                            >
-                                                Save changes
-                                            </Button>
                                         </div>
-                                    </div>
+                                    )}
+
+                                <div className="flex items-center gap-4">
+                                    <Button
+                                        type="submit"
+                                        disabled={
+                                            form.processing || !form.isDirty
+                                        }
+                                        data-test="update-profile-button"
+                                        className="bg-scholarly-blue text-white hover:bg-scholarly-blue-dark focus-visible:ring-scholarly-blue"
+                                    >
+                                        Save changes
+                                    </Button>
                                 </div>
                             </div>
-                        </form>
-                    </CardContent>
-                </Card>
+                        </div>
+                    </div>
+                </form>
 
                 <DeleteUser />
             </div>

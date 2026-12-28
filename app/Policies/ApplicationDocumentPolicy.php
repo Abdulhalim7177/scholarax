@@ -22,7 +22,9 @@ class ApplicationDocumentPolicy
      */
     public function view(User $user, ApplicationDocument $document): bool
     {
-        return $document->application->isOwnedBy($user) || $user->role === UserRole::Admin;
+        return $document->application->isOwnedBy($user)
+            || $user->role === UserRole::Admin
+            || $document->reviews()->where('mentor_id', $user->id)->exists();
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\ApplicationStatusHistory;
 use App\Models\ApplicationTask;
+use App\Models\DocumentReview;
 
 final class ApplicationData
 {
@@ -33,6 +34,7 @@ final class ApplicationData
             'statusLabel' => $application->status->label(),
             'progress' => $application->progress,
             'nextStep' => self::nextStep($application, $nextTask),
+            'customNextStep' => $application->next_step,
             'deadline' => $deadline?->format('j M Y'),
             'deadlineAt' => $deadline?->toIso8601String(),
             'deadlineLabel' => ScholarshipData::deadlineLabel($daysLeft),
@@ -66,7 +68,7 @@ final class ApplicationData
             'scholarship.fieldsOfStudy',
             'scholarship.hostCountry',
             'tasks',
-            'documents',
+            'documents.reviews.mentor',
             'statusHistories.changedBy',
         ]);
 
@@ -155,6 +157,22 @@ final class ApplicationData
                     'document' => $document->id,
                 ])
                 : null,
+            'previewUrl' => $document->builder_document_id === null
+                ? null
+                : route('builder-documents.preview', $document->builder_document_id),
+            'reviews' => $document->reviews
+                ->sortByDesc('updated_at')
+                ->map(fn (DocumentReview $review) => [
+                    'id' => $review->id,
+                    'mentor' => $review->mentor->name,
+                    'status' => $review->status->value,
+                    'statusLabel' => $review->status->label(),
+                    'isOpen' => $review->status->isOpen(),
+                    'feedback' => $review->status->isOpen() ? null : $review->feedback,
+                    'reviewedAt' => $review->reviewed_at?->toIso8601String(),
+                ])
+                ->values()
+                ->all(),
             'submittedAt' => $document->submitted_at?->toIso8601String(),
             'createdAt' => $document->created_at?->toIso8601String(),
         ];
@@ -212,7 +230,7 @@ final class ApplicationData
     }
 
     /**
-     * Get the document status options.
+     * Get the document statuses a student can set themselves.
      *
      * @return array<int, array{value: string, label: string}>
      */
@@ -223,7 +241,7 @@ final class ApplicationData
                 'value' => $status->value,
                 'label' => $status->label(),
             ],
-            ApplicationDocumentStatus::cases(),
+            [ApplicationDocumentStatus::Draft, ApplicationDocumentStatus::Submitted],
         );
     }
 

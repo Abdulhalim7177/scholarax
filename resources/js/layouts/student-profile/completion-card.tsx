@@ -8,8 +8,8 @@ type Props = {
 
 export default function CompletionCard({ completion }: Props) {
     return (
-        <section className="rounded-2xl border border-scholarly-border bg-scholarly-navy p-6 text-white shadow-sm">
-            <p className="text-xs font-bold tracking-[0.15em] text-scholarly-sky uppercase">
+        <section className="rounded-2xl border border-scholarly-border bg-scholarly-navy p-6 text-white">
+            <p className="text-xs font-bold text-scholarly-navy-muted">
                 Profile completion
             </p>
             <div className="mt-4 flex items-end justify-between">

@@ -1,8 +1,10 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { CheckCircle2, Clock3, FileText, Search } from 'lucide-react';
+import { CheckCircle2, Clock3, Download, FileText, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
 import type { MentorReviewItem, MentorReviewQueueProps } from '@/types/domain';
+import PageHeader from '@/components/page-header';
+import StatStrip, { Stat } from '@/components/stat-strip';
 
 const filters = ['All reviews', 'Needs attention', 'On track'];
 
@@ -35,7 +37,7 @@ function ReviewRow({ item }: { item: MentorReviewItem }) {
 
     return (
         <div className="py-5">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center">
                 <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-scholarly-blue-soft text-xs font-bold text-scholarly-blue">
                     {item.initials}
                 </div>
@@ -43,20 +45,20 @@ function ReviewRow({ item }: { item: MentorReviewItem }) {
                     <div className="flex flex-wrap items-center gap-2">
                         <h2 className="font-bold">{item.learner}</h2>
                         <span
-                            className={`rounded-full px-2 py-1 text-[10px] font-bold ${item.priority === 'Needs attention' ? 'bg-scholarly-coral-soft text-scholarly-coral-dark' : 'bg-scholarly-teal-soft text-scholarly-teal-dark'}`}
+                            className={`w-fit shrink-0 rounded-full px-2 py-1 text-xs font-bold whitespace-nowrap ${item.priority === 'Needs attention' ? 'bg-scholarly-coral-soft text-scholarly-coral-dark' : 'bg-scholarly-teal-soft text-scholarly-teal-dark'}`}
                         >
                             {item.priority}
                         </span>
-                        <span className="rounded-full bg-scholarly-blue-white px-2 py-1 text-[10px] font-bold text-scholarly-slate">
+                        <span className="w-fit shrink-0 rounded-full bg-scholarly-blue-white px-2 py-1 text-xs font-bold whitespace-nowrap text-scholarly-slate">
                             {item.statusLabel}
                         </span>
                     </div>
                     <p className="mt-1 flex items-center gap-1.5 text-sm text-scholarly-slate">
-                        <FileText className="size-3.5" />
+                        <FileText className="size-3.5 shrink-0" />
                         {item.document} · {item.scholarship}
                     </p>
                     <p className="mt-1 flex items-center gap-1.5 text-xs text-scholarly-slate-light">
-                        <Clock3 className="size-3.5" />
+                        <Clock3 className="size-3.5 shrink-0" />
                         {item.submitted} ·{' '}
                         <strong
                             className={
@@ -70,11 +72,22 @@ function ReviewRow({ item }: { item: MentorReviewItem }) {
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                    {item.documentUrl && (
+                        <a
+                            href={item.documentUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-scholarly-border px-4 py-2.5 text-xs font-bold whitespace-nowrap text-scholarly-navy hover:border-scholarly-blue hover:text-scholarly-blue"
+                        >
+                            <Download className="size-3.5 shrink-0" /> View
+                            document
+                        </a>
+                    )}
                     {item.status !== 'in_review' && (
                         <button
                             type="button"
                             onClick={startReview}
-                            className="inline-flex items-center justify-center rounded-lg border border-scholarly-border px-4 py-2.5 text-xs font-bold text-scholarly-navy hover:border-scholarly-blue hover:text-scholarly-blue"
+                            className="inline-flex items-center justify-center rounded-lg border border-scholarly-border px-4 py-2.5 text-xs font-bold whitespace-nowrap text-scholarly-navy hover:border-scholarly-blue hover:text-scholarly-blue"
                         >
                             Start review
                         </button>
@@ -82,7 +95,7 @@ function ReviewRow({ item }: { item: MentorReviewItem }) {
                     <button
                         type="button"
                         onClick={() => setOpen((value) => !value)}
-                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-scholarly-blue px-4 py-2.5 text-xs font-bold text-white hover:bg-scholarly-blue-dark"
+                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-scholarly-blue px-4 py-2.5 text-xs font-bold whitespace-nowrap text-white hover:bg-scholarly-blue-dark"
                     >
                         {open ? 'Close review' : 'Open review'}
                     </button>
@@ -111,7 +124,7 @@ function ReviewRow({ item }: { item: MentorReviewItem }) {
                         }
                         rows={4}
                         placeholder="Share one honest observation and one practical next step."
-                        className="mt-2 w-full rounded-lg border border-scholarly-border bg-white p-3 text-sm outline-none focus:border-scholarly-blue"
+                        className="mt-2 w-full rounded-lg border border-scholarly-border bg-scholarly-surface p-3 text-sm outline-none focus:border-scholarly-blue"
                     />
                     <InputError
                         message={form.errors.feedback}
@@ -121,7 +134,7 @@ function ReviewRow({ item }: { item: MentorReviewItem }) {
                         <button
                             type="submit"
                             disabled={form.processing}
-                            className="inline-flex items-center justify-center rounded-lg bg-scholarly-teal px-4 py-2.5 text-xs font-bold text-white hover:bg-scholarly-teal-dark disabled:opacity-60"
+                            className="inline-flex items-center justify-center rounded-lg bg-scholarly-teal px-4 py-2.5 text-xs font-bold whitespace-nowrap text-white hover:bg-scholarly-teal-deep disabled:opacity-60"
                         >
                             Approve document
                         </button>
@@ -129,7 +142,7 @@ function ReviewRow({ item }: { item: MentorReviewItem }) {
                             type="button"
                             disabled={form.processing}
                             onClick={() => submit('request_changes')}
-                            className="inline-flex items-center justify-center rounded-lg border border-scholarly-coral px-4 py-2.5 text-xs font-bold text-scholarly-coral-dark hover:bg-scholarly-coral-soft disabled:opacity-60"
+                            className="inline-flex items-center justify-center rounded-lg border border-scholarly-coral px-4 py-2.5 text-xs font-bold whitespace-nowrap text-scholarly-coral-dark hover:bg-scholarly-coral-soft disabled:opacity-60"
                         >
                             Request changes
                         </button>
@@ -165,71 +178,47 @@ export default function MentorReviewQueue({
         <>
             <Head title="Review queue" />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-6xl space-y-7">
-                    <header>
-                        <p className="text-sm font-semibold text-scholarly-blue">
-                            Mentor workspace
-                        </p>
-                        <h1 className="mt-2 font-display text-4xl tracking-[-0.03em] sm:text-5xl">
-                            Review queue
-                        </h1>
-                        <p className="mt-3 max-w-2xl text-sm leading-6 text-scholarly-slate">
-                            Give each learner feedback they can act on. Your
-                            thoughtful review is the next step in their journey.
-                        </p>
-                    </header>
-                    <section className="grid gap-4 sm:grid-cols-3">
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <p className="text-3xl font-bold">
-                                {stats.waiting}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Waiting for review
-                            </p>
-                            <p className="mt-1 text-xs text-scholarly-slate">
-                                Across your active learners
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <p className="text-3xl font-bold text-scholarly-coral-dark">
-                                {stats.dueToday}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Due today
-                            </p>
-                            <p className="mt-1 text-xs text-scholarly-slate">
-                                Documents that need a look today
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-scholarly-navy p-5 text-white shadow-sm">
-                            <p className="text-3xl font-bold">
-                                {stats.helpfulness}%
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Feedback helpfulness
-                            </p>
-                            <p className="mt-1 text-xs text-white/60">
-                                Based on learner responses
-                            </p>
-                        </div>
-                    </section>
-                    <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
-                        <div className="flex flex-col gap-4 border-b border-scholarly-border pb-5 lg:flex-row lg:items-center lg:justify-between">
-                            <div className="flex gap-1 overflow-x-auto rounded-xl bg-scholarly-blue-white p-1">
+                <div className="mx-auto max-w-6xl space-y-6">
+                    <PageHeader
+                        title="Review queue"
+                        description="Give each learner feedback they can act on. Your thoughtful review is the next step in their journey."
+                    />
+                    <StatStrip>
+                        <Stat
+                            label="Waiting for review"
+                            value={stats.waiting}
+                            note="Across your active learners"
+                        />
+                        <Stat
+                            label="Due today"
+                            alert={stats.dueToday > 0}
+                            value={stats.dueToday}
+                            note="Documents that need a look today"
+                        />
+                        <Stat
+                            label="Feedback helpfulness"
+                            value={<>{stats.helpfulness}%</>}
+                            note="Based on learner responses"
+                        />
+                    </StatStrip>
+                    <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-scholarly-border pb-5">
+                            <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-scholarly-blue-white p-1">
                                 {filters.map((item) => (
                                     <button
                                         key={item}
                                         type="button"
                                         onClick={() => setFilter(item)}
-                                        className={`rounded-lg px-3 py-2 text-xs font-bold whitespace-nowrap ${filter === item ? 'bg-scholarly-blue text-white' : 'text-scholarly-slate hover:text-scholarly-navy'}`}
+                                        className={`rounded-lg px-3 py-2 text-xs font-bold whitespace-nowrap ${filter === item ? 'bg-scholarly-surface text-scholarly-navy shadow-sm' : 'text-scholarly-slate hover:text-scholarly-navy'}`}
                                     >
                                         {item}
                                     </button>
                                 ))}
                             </div>
-                            <label className="relative block lg:w-72">
+                            <label className="relative block w-full sm:w-64">
                                 <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-scholarly-slate-light" />
                                 <input
+                                    aria-label="Search learners or documents"
                                     value={query}
                                     onChange={(event) =>
                                         setQuery(event.target.value)

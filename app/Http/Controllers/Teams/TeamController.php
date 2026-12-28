@@ -9,6 +9,7 @@ use App\Http\Requests\Teams\DeleteTeamRequest;
 use App\Http\Requests\Teams\SaveTeamRequest;
 use App\Models\Membership;
 use App\Models\Team;
+use App\Models\TeamInvitation;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,6 +29,7 @@ class TeamController extends Controller
 
         return Inertia::render('teams/index', [
             'teams' => $user->toUserTeams(includeCurrent: true),
+            'pendingInvitations' => TeamInvitation::pendingFor($user),
         ]);
     }
 
@@ -48,6 +50,8 @@ class TeamController extends Controller
      */
     public function edit(Request $request, Team $team): Response
     {
+        Gate::authorize('view', $team);
+
         $user = $request->user();
 
         return Inertia::render('teams/edit', [
@@ -156,7 +160,7 @@ class TeamController extends Controller
         DB::transaction(function () use ($user, $team) {
             User::where('current_team_id', $team->id)
                 ->where('id', '!=', $user->id)
-                ->each(fn (User $affectedUser) => $affectedUser->switchTeam($affectedUser->personalTeam()));
+                ->eachById(fn (User $affectedUser) => $affectedUser->leaveCurrentTeam($team));
 
             $team->invitations()->delete();
             $team->memberships()->delete();

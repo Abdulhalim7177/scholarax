@@ -123,7 +123,7 @@ function AdminSidebarProfile() {
                                 <span className="truncate text-[13px] font-semibold text-white">
                                     {user.name || 'Sarah Admin'}
                                 </span>
-                                <span className="truncate text-[11px] text-white/55">
+                                <span className="truncate text-xs text-white/55">
                                     Administrator
                                 </span>
                             </div>
@@ -157,7 +157,7 @@ export function AdminSidebar() {
         <Sidebar
             collapsible="icon"
             variant="inset"
-            className="[&_[data-sidebar=sidebar]]:bg-scholarly-navy [&_[data-sidebar=sidebar]]:text-white"
+            className="[&_[data-sidebar=sidebar]]:bg-scholarly-rail [&_[data-sidebar=sidebar]]:text-white"
         >
             <SidebarHeader className="px-4 pt-5 pb-6">
                 <SidebarMenu>

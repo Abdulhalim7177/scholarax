@@ -35,7 +35,6 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
     const [showForm, setShowForm] = useState(false);
     const { register, isLoading, error, isSupported } = usePasskeyRegister({
         onSuccess: () => {
-            setName('');
             setShowForm(false);
             onSuccess();
         },
@@ -53,7 +52,6 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
 
     const handleCancel = () => {
         setShowForm(false);
-        setName('');
     };
 
     if (!isSupported) {
@@ -97,7 +95,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
 
             <div className="flex gap-2">
                 <Button type="submit" disabled={isLoading || !name.trim()}>
-                    {isLoading ? 'Registering...' : 'Register passkey'}
+                    {isLoading ? 'Waiting for your device…' : 'Save passkey'}
                 </Button>
                 <Button type="button" variant="ghost" onClick={handleCancel}>
                     Cancel

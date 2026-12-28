@@ -1,13 +1,15 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
-    ArrowRight,
     CalendarDays,
     MessageCircle,
     TrendingUp,
 } from 'lucide-react';
 
+import { confirmAction } from '@/components/confirm-dialog';
+import { localTime, sessionDay } from '@/lib/format';
 import type { MentorLearnerDetailProps } from '@/types/domain';
+import StatStrip, { Stat } from '@/components/stat-strip';
 
 const toneClasses = {
     blue: 'bg-scholarly-blue-soft text-scholarly-blue',
@@ -44,11 +46,31 @@ export default function MentorLearner({
     sessions,
     messageUrl,
 }: MentorLearnerDetailProps) {
+    const changeStatus = async (status: string) => {
+        if (
+            status === 'completed' &&
+            !(await confirmAction({
+                title: `Complete your mentorship with ${learner.name}?`,
+                description:
+                    'Upcoming sessions will be cancelled and messages turned off.',
+                confirmLabel: 'Complete mentorship',
+            }))
+        ) {
+            return;
+        }
+
+        router.patch(
+            `/mentor-learners/${learner.id}`,
+            { status },
+            { preserveScroll: true },
+        );
+    };
+
     return (
         <>
             <Head title={learner.name} />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-6xl space-y-7">
+                <div className="mx-auto max-w-6xl space-y-6">
                     <header className="border-b border-scholarly-border pb-6">
                         <Link
                             href="/mentor-learners"
@@ -59,12 +81,12 @@ export default function MentorLearner({
                         <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                             <div className="flex items-center gap-4">
                                 <span
-                                    className={`flex size-14 items-center justify-center rounded-2xl text-sm font-bold ${toneClasses[learner.tone]}`}
+                                    className={`flex size-14 shrink-0 items-center justify-center rounded-2xl text-sm font-bold ${toneClasses[learner.tone]}`}
                                 >
                                     {learner.initials}
                                 </span>
                                 <div>
-                                    <h1 className="font-display text-4xl tracking-[-0.03em]">
+                                    <h1 className="font-display text-3xl leading-tight tracking-[-0.02em] sm:text-4xl">
                                         {learner.name}
                                     </h1>
                                     <p
@@ -74,47 +96,55 @@ export default function MentorLearner({
                                     </p>
                                 </div>
                             </div>
-                            <Link
-                                href={messageUrl}
-                                className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl bg-scholarly-blue px-4 text-sm font-bold text-white hover:bg-scholarly-blue-dark sm:self-auto"
-                            >
-                                <MessageCircle className="size-4" /> Message
-                                learner
-                            </Link>
+                            <div className="flex flex-wrap items-center gap-3">
+                                <Link
+                                    href={messageUrl}
+                                    className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl bg-scholarly-blue px-4 text-sm font-bold whitespace-nowrap text-white hover:bg-scholarly-blue-dark sm:self-auto"
+                                >
+                                    <MessageCircle className="size-4" /> Message
+                                    learner
+                                </Link>
+                                {learner.mentorshipStatus !== 'cancelled' && (
+                                    <select
+                                        aria-label="Mentorship status"
+                                        value={learner.mentorshipStatus}
+                                        onChange={(event) =>
+                                            changeStatus(event.target.value)
+                                        }
+                                        className="h-11 rounded-xl border border-scholarly-border bg-scholarly-surface px-3 text-sm font-bold outline-none focus:border-scholarly-blue"
+                                    >
+                                        <option value="active">Active</option>
+                                        <option value="paused">Paused</option>
+                                        <option value="completed">
+                                            Completed
+                                        </option>
+                                    </select>
+                                )}
+                            </div>
                         </div>
                     </header>
-                    <section className="grid gap-4 sm:grid-cols-3">
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <TrendingUp className="size-5 text-scholarly-blue" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {learner.progress}%
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Journey progress
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <CalendarDays className="size-5 text-scholarly-teal" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {applications.length}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Tracked applications
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <MessageCircle className="size-5 text-scholarly-coral" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {sessions.length}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Mentorship sessions
-                            </p>
-                        </div>
-                    </section>
-                    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.6fr)]">
-                        <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
-                            <h2 className="text-xl font-bold">Applications</h2>
+                    <StatStrip>
+                        <Stat
+                            icon={TrendingUp}
+                            label="Journey progress"
+                            value={<>{learner.progress}%</>}
+                        />
+                        <Stat
+                            icon={CalendarDays}
+                            label="Tracked applications"
+                            value={applications.length}
+                        />
+                        <Stat
+                            icon={MessageCircle}
+                            label="Mentorship sessions"
+                            value={sessions.length}
+                        />
+                    </StatStrip>
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.6fr)]">
+                        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
+                            <h2 className="text-lg font-bold tracking-[-0.01em]">
+                                Applications
+                            </h2>
                             <p className="mt-1 text-sm text-scholarly-slate">
                                 Where this learner is in each application.
                             </p>
@@ -128,7 +158,7 @@ export default function MentorLearner({
                                             <p className="text-sm font-bold">
                                                 {application.scholarship}
                                             </p>
-                                            <span className="rounded-full bg-scholarly-blue-soft px-2.5 py-1 text-xs font-bold text-scholarly-blue">
+                                            <span className="w-fit shrink-0 rounded-full bg-scholarly-blue-soft px-2.5 py-1 text-xs font-bold whitespace-nowrap text-scholarly-blue">
                                                 {application.statusLabel}
                                             </span>
                                         </div>
@@ -171,7 +201,7 @@ export default function MentorLearner({
                             </div>
                         </section>
                         <aside className="space-y-6">
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
+                            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5">
                                 <h2 className="text-lg font-bold">
                                     Mentorship
                                 </h2>
@@ -197,7 +227,7 @@ export default function MentorLearner({
                                     </div>
                                 </dl>
                             </section>
-                            <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
+                            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5">
                                 <h2 className="text-lg font-bold">Sessions</h2>
                                 <div className="mt-4 space-y-3">
                                     {sessions.map((session) => (
@@ -209,9 +239,13 @@ export default function MentorLearner({
                                                 {session.topic}
                                             </p>
                                             <p className="mt-1 text-xs text-scholarly-slate">
-                                                {session.date} · {session.time}
+                                                {sessionDay(
+                                                    session.scheduledAt,
+                                                )}{' '}
+                                                ·{' '}
+                                                {localTime(session.scheduledAt)}
                                             </p>
-                                            <p className="mt-1 text-[11px] font-semibold text-scholarly-slate-light">
+                                            <p className="mt-1 text-xs font-semibold text-scholarly-slate-light">
                                                 {session.statusLabel}
                                             </p>
                                         </div>
@@ -226,8 +260,7 @@ export default function MentorLearner({
                                     href="/mentor-sessions"
                                     className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-scholarly-blue"
                                 >
-                                    Manage sessions{' '}
-                                    <ArrowRight className="size-3.5" />
+                                    Manage sessions
                                 </Link>
                             </section>
                         </aside>

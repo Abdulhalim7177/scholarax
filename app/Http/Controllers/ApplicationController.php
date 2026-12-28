@@ -10,6 +10,7 @@ use App\Models\ApplicationDocument;
 use App\Models\Scholarship;
 use App\Support\ActivityLogger;
 use App\Support\ApplicationData;
+use App\Support\MentorshipData;
 use App\Support\StudentProfileData;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -144,9 +145,10 @@ class ApplicationController extends Controller
         $appliedScholarshipIds = $user->applications()->withTrashed()->pluck('scholarship_id');
 
         $scholarships = Scholarship::query()
-            ->live()
+            ->open()
             ->with(['hostCountry', 'studyLevels', 'fieldsOfStudy'])
             ->whereNotIn('id', $appliedScholarshipIds)
+            ->orderByRaw('deadline_at is null')
             ->orderBy('deadline_at')
             ->get()
             ->map(fn (Scholarship $scholarship) => [
@@ -176,9 +178,13 @@ class ApplicationController extends Controller
         $user = $request->user();
         $data = $request->validated();
 
-        $scholarship = Scholarship::query()
-            ->live()
-            ->findOrFail((int) $data['scholarship_id']);
+        $scholarship = Scholarship::query()->findOrFail((int) $data['scholarship_id']);
+
+        if (! $scholarship->isOpen()) {
+            throw ValidationException::withMessages([
+                'scholarship_id' => __('This scholarship is no longer accepting applications.'),
+            ]);
+        }
 
         $alreadyApplied = $user->applications()
             ->withTrashed()
@@ -192,13 +198,19 @@ class ApplicationController extends Controller
         }
 
         $application = DB::transaction(function () use ($data, $request, $scholarship, $user): Application {
-            $application = Application::query()->create([
+            // A double submit loses the race here and receives the existing application.
+            $application = Application::query()->createOrFirst([
                 'student_id' => $user->id,
                 'scholarship_id' => $scholarship->id,
+            ], [
                 'status' => ApplicationStatus::Draft,
                 'progress' => 0,
                 'deadline_at' => $data['deadline_at'] ?? $scholarship->deadline_at,
             ]);
+
+            if (! $application->wasRecentlyCreated) {
+                return $application;
+            }
 
             if ($request->boolean('create_default_tasks', true)) {
                 $this->createDefaultTasks($application, $scholarship);
@@ -241,6 +253,7 @@ class ApplicationController extends Controller
             'statuses' => ApplicationData::statusOptions(),
             'documentTypes' => ApplicationData::documentTypeOptions(),
             'documentStatuses' => ApplicationData::documentStatusOptions(),
+            'mentors' => MentorshipData::reviewers($application->student),
         ]);
     }
 
@@ -254,9 +267,8 @@ class ApplicationController extends Controller
         $data = $request->validated();
 
         $user = $request->user();
-        $oldStatus = $application->status;
 
-        DB::transaction(function () use ($application, $data, $oldStatus, $user): void {
+        DB::transaction(function () use ($application, $data, $user): void {
             if (array_key_exists('next_step', $data)) {
                 $application->next_step = $data['next_step'];
             }
@@ -267,29 +279,8 @@ class ApplicationController extends Controller
 
             if (array_key_exists('status', $data)) {
                 $newStatus = ApplicationStatus::from((string) $data['status']);
-                $application->status = $newStatus;
 
-                if (in_array($newStatus, [ApplicationStatus::Submitted, ApplicationStatus::OfferReceived], true)) {
-                    $application->submitted_at ??= CarbonImmutable::now();
-                }
-
-                if ($newStatus === ApplicationStatus::OfferReceived) {
-                    $application->decision_at ??= CarbonImmutable::now();
-                }
-
-                if ($newStatus === ApplicationStatus::Draft) {
-                    $application->submitted_at = null;
-                    $application->decision_at = null;
-                }
-
-                if ($newStatus !== $oldStatus) {
-                    $application->statusHistories()->create([
-                        'from_status' => $oldStatus,
-                        'to_status' => $newStatus,
-                        'changed_by' => $user->id,
-                        'note' => $data['note'] ?? null,
-                    ]);
-
+                if ($application->transitionTo($newStatus, $user, $data['note'] ?? null)) {
                     ActivityLogger::log(
                         $user,
                         'status_changed',
@@ -327,11 +318,15 @@ class ApplicationController extends Controller
             ]);
         }
 
-        $titles->each(function (string $title, int $index) use ($application): void {
+        $deadline = $application->deadline_at;
+
+        $titles->each(function (string $title, int $index) use ($application, $deadline): void {
+            $dueAt = CarbonImmutable::now()->addDays(min(7 * ($index + 1), 21));
+
             $application->tasks()->create([
                 'title' => $title,
                 'description' => 'Required for this application.',
-                'due_at' => now()->addDays(min(7 * ($index + 1), 21)),
+                'due_at' => $deadline !== null && $deadline->lessThan($dueAt) ? $deadline : $dueAt,
                 'sort_order' => $index,
                 'type' => 'document',
             ]);

@@ -3,10 +3,10 @@
 namespace App\Http\Requests\Student;
 
 use App\Enums\UserRole;
-use App\Enums\VerificationStatus;
+use App\Models\MentorProfile;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class MentorshipRequest extends FormRequest
 {
@@ -29,10 +29,11 @@ class MentorshipRequest extends FormRequest
             'mentor_profile_id' => [
                 'required',
                 'integer',
-                Rule::exists('mentor_profiles', 'id')->where(
-                    'verification_status',
-                    VerificationStatus::Verified->value,
-                ),
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (! MentorProfile::query()->listed()->whereKey($value)->exists()) {
+                        $fail(__('This mentor is not accepting requests.'));
+                    }
+                },
             ],
             'goals' => ['nullable', 'string', 'max:1000'],
         ];

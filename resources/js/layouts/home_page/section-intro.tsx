@@ -1,10 +1,8 @@
 export default function SectionIntro({
-    eyebrow,
     title,
     body,
     align = 'left',
 }: {
-    eyebrow: string;
     title: string;
     body?: string;
     align?: 'left' | 'center';
@@ -17,10 +15,7 @@ export default function SectionIntro({
                     : 'max-w-2xl'
             }
         >
-            <p className="mb-3 text-[11px] font-bold tracking-[0.2em] text-scholarly-blue uppercase">
-                {eyebrow}
-            </p>
-            <h2 className="font-display text-4xl leading-[1.08] tracking-[-0.04em] text-scholarly-navy sm:text-[48px]">
+            <h2 className="font-display text-4xl leading-[1.08] tracking-[-0.03em] text-balance text-scholarly-navy sm:text-[48px]">
                 {title}
             </h2>
             {body ? (

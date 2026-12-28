@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\DeleteUser;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Http\Requests\Admin\UpdateUserRoleRequest;
@@ -302,7 +303,7 @@ class AdminUserController extends Controller
     /**
      * Permanently remove a user account.
      */
-    public function destroy(Request $request, User $user): RedirectResponse
+    public function destroy(Request $request, User $user, DeleteUser $deleteUser): RedirectResponse
     {
         Gate::authorize('delete', $user);
 
@@ -322,7 +323,7 @@ class AdminUserController extends Controller
             ['email' => $user->email, 'role' => $user->role->value],
         );
 
-        $user->delete();
+        $deleteUser->handle($user);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('User deleted.')]);
 
@@ -360,12 +361,7 @@ class AdminUserController extends Controller
      */
     private function ensureAnotherAdminExists(User $user): void
     {
-        $remaining = User::query()
-            ->where('role', UserRole::Admin)
-            ->whereKeyNot($user->id)
-            ->count();
-
-        abort_if($remaining === 0, 403, __('The platform must keep at least one administrator.'));
+        abort_unless(DeleteUser::leavesAnAdministrator($user), 403, __('The platform must keep at least one administrator.'));
     }
 
     /**

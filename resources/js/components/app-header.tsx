@@ -30,7 +30,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { UserMenuContent } from '@/components/user-menu-content';
-import { dashboard } from '@/routes';
+import { dashboardUrlFor } from '@/lib/dashboard-url';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useInitials } from '@/hooks/use-initials';
 import { cn, toUrl } from '@/lib/utils';
@@ -61,7 +61,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
     const { auth } = page.props;
     const getInitials = useInitials();
     const { isCurrentUrl, whenCurrentUrl } = useCurrentUrl();
-    const dashboardUrl = dashboard.url();
+    const dashboardUrl = dashboardUrlFor(auth?.user);
 
     const mainNavItems: NavItem[] = [
         {
@@ -82,6 +82,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                 <Button
                                     variant="ghost"
                                     size="icon"
+                                    aria-label="Open navigation menu"
                                     className="mr-2 h-[34px] w-[34px]"
                                 >
                                     <Menu className="h-5 w-5" />
@@ -183,6 +184,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                             <Button
                                 variant="ghost"
                                 size="icon"
+                                aria-label="Search"
                                 className="group h-9 w-9 cursor-pointer"
                             >
                                 <Search className="size-5! opacity-80 group-hover:opacity-100" />

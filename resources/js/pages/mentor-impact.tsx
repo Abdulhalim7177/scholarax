@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import {
     ArrowUpRight,
     Award,
@@ -9,6 +9,9 @@ import {
 } from 'lucide-react';
 
 import type { MentorImpactProps } from '@/types/domain';
+import PageHeader from '@/components/page-header';
+import BarChart from '@/components/bar-chart';
+import StatStrip, { Stat } from '@/components/stat-strip';
 
 export default function MentorImpact({
     stats,
@@ -20,82 +23,49 @@ export default function MentorImpact({
         <>
             <Head title="Impact and insights" />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-7xl space-y-7">
-                    <header className="flex flex-col gap-5 border-b border-scholarly-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <p className="text-sm font-semibold text-scholarly-blue">
-                                The difference you’re making
-                            </p>
-                            <h1 className="mt-2 font-display text-4xl tracking-[-0.03em] sm:text-5xl">
-                                Impact & insights
-                            </h1>
-                            <p className="mt-3 max-w-2xl text-sm leading-6 text-scholarly-slate">
-                                See how your time, feedback, and encouragement
-                                are helping learners move forward.
-                            </p>
-                        </div>
-                        <Link
+                <div className="mx-auto max-w-7xl space-y-6">
+                    <PageHeader
+                        title="Impact & insights"
+                        description="See how your time, feedback, and encouragement are helping learners move forward."
+                    >
+                        <a
                             href="/mentor-impact/export"
-                            className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl border border-scholarly-border bg-white px-4 text-sm font-bold hover:border-scholarly-blue hover:text-scholarly-blue sm:self-auto"
+                            className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl border border-scholarly-border bg-scholarly-surface px-4 text-sm font-bold whitespace-nowrap hover:border-scholarly-blue hover:text-scholarly-blue sm:self-auto"
                         >
                             Download report <ArrowUpRight className="size-4" />
-                        </Link>
-                    </header>
-                    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        {[
-                            [
-                                String(stats.learners),
-                                'Learners supported',
-                                UsersRound,
-                                'This year',
-                            ],
-                            [
-                                `${stats.progress}%`,
-                                'Application progress',
-                                TrendingUp,
-                                'Across active applications',
-                            ],
-                            [
-                                stats.rating,
-                                'Average rating',
-                                Star,
-                                `${stats.reviews} learner reviews`,
-                            ],
-                            [
-                                `${stats.offerRate}%`,
-                                'Offer success rate',
-                                Award,
-                                'For completed journeys',
-                            ],
-                        ].map(([value, label, Icon, note]) => (
-                            <div
-                                key={label as string}
-                                className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm"
-                            >
-                                <Icon className="size-5 text-scholarly-blue" />
-                                <p className="mt-5 text-3xl font-bold tracking-[-0.04em]">
-                                    {value as string}
-                                    {label === 'Average rating' && (
-                                        <span className="text-xl text-scholarly-gold">
-                                            {' '}
-                                            ★
-                                        </span>
-                                    )}
-                                </p>
-                                <p className="mt-1 text-sm font-semibold">
-                                    {label as string}
-                                </p>
-                                <p className="mt-1 text-xs text-scholarly-slate">
-                                    {note as string}
-                                </p>
-                            </div>
-                        ))}
-                    </section>
-                    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(300px,0.7fr)]">
-                        <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+                        </a>
+                    </PageHeader>
+                    <StatStrip>
+                        <Stat
+                            icon={UsersRound}
+                            label="Learners supported"
+                            value={stats.learners}
+                            note="This year"
+                        />
+                        <Stat
+                            icon={TrendingUp}
+                            label="Application progress"
+                            value={`${stats.progress}%`}
+                            note="Across active applications"
+                        />
+                        <Stat
+                            icon={Star}
+                            label="Average rating"
+                            value={stats.rating}
+                            note={`${stats.reviews} learner reviews`}
+                        />
+                        <Stat
+                            icon={Award}
+                            label="Offer success rate"
+                            value={`${stats.offerRate}%`}
+                            note="For completed journeys"
+                        />
+                    </StatStrip>
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(300px,0.7fr)]">
+                        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <h2 className="text-xl font-bold">
+                                    <h2 className="text-lg font-bold tracking-[-0.01em]">
                                         Learner outcomes
                                     </h2>
                                     <p className="mt-1 text-sm text-scholarly-slate">
@@ -105,29 +75,25 @@ export default function MentorImpact({
                                 </div>
                                 <TrendingUp className="size-5 text-scholarly-teal" />
                             </div>
-                            <div className="mt-8 flex h-56 items-end gap-3 border-b border-l border-scholarly-border p-4">
-                                {series.map((point) => (
-                                    <div
-                                        key={point.label}
-                                        className="group flex flex-1 flex-col items-center gap-2"
-                                    >
-                                        <span className="text-[10px] font-bold text-scholarly-slate">
-                                            {point.value}
-                                        </span>
-                                        <div
-                                            className="w-full rounded-t-md bg-scholarly-blue transition group-hover:bg-scholarly-teal"
-                                            style={{
-                                                height: `${Math.max(point.height, 4)}%`,
-                                            }}
-                                        />
-                                        <span className="text-[10px] text-scholarly-slate-light">
-                                            {point.label}
-                                        </span>
-                                    </div>
-                                ))}
+                            <div className="mt-6">
+                                <BarChart
+                                    title="Completed sessions, last six months"
+                                    categories={series.map(
+                                        (point) => point.label,
+                                    )}
+                                    series={[
+                                        {
+                                            label: 'Completed sessions',
+                                            color: 'bg-scholarly-blue',
+                                            values: series.map((point) =>
+                                                Number(point.value),
+                                            ),
+                                        },
+                                    ]}
+                                />
                             </div>
                         </section>
-                        <section className="rounded-2xl border border-scholarly-border bg-scholarly-navy p-6 text-white shadow-sm">
+                        <section className="rounded-2xl border border-scholarly-border bg-scholarly-navy p-6 text-white">
                             <div className="flex size-11 items-center justify-center rounded-xl bg-white/10 text-scholarly-gold">
                                 <HeartHandshake className="size-5" />
                             </div>
@@ -149,9 +115,11 @@ export default function MentorImpact({
                             </div>
                         </section>
                     </div>
-                    <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
-                        <h2 className="text-xl font-bold">Learner voices</h2>
-                        <div className="mt-5 grid gap-4 md:grid-cols-3">
+                    <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
+                        <h2 className="text-lg font-bold tracking-[-0.01em]">
+                            Learner voices
+                        </h2>
+                        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
                             {voices.map((voice) => (
                                 <blockquote
                                     key={`${voice.learner}-${voice.quote}`}

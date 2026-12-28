@@ -15,29 +15,28 @@ export default function ApplicationSection({
     return (
         <section
             id="application"
-            className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:px-10 lg:py-32"
+            className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-10 lg:py-24"
         >
-            <div className="grid items-center gap-14 lg:grid-cols-2">
+            <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-2">
                 <div>
                     <SectionIntro
-                        eyebrow="Build your best application"
                         title="Turn your story into a stronger application."
                         body="Use guided tools to shape a polished CV and a statement of purpose that sounds like you."
                     />
                     <div className="mt-9 flex flex-wrap gap-3 text-sm font-semibold text-scholarly-slate">
-                        <span className="inline-flex items-center gap-2 rounded-full bg-scholarly-teal-soft px-4 py-2 text-scholarly-teal-dark">
+                        <span className="inline-flex items-center gap-2 rounded-full bg-scholarly-teal-soft px-4 py-2 whitespace-nowrap text-scholarly-teal-dark">
                             <Check className="size-4" /> Guided templates
                         </span>
-                        <span className="inline-flex items-center gap-2 rounded-full bg-scholarly-blue-soft px-4 py-2 text-scholarly-blue">
+                        <span className="inline-flex items-center gap-2 rounded-full bg-scholarly-blue-soft px-4 py-2 whitespace-nowrap text-scholarly-blue">
                             <Check className="size-4" /> Mentor feedback
                         </span>
                     </div>
                 </div>
                 <div className="rounded-[30px] bg-scholarly-navy p-4 shadow-xl sm:p-6">
-                    <div className="rounded-2xl bg-white p-5 sm:p-7">
+                    <div className="rounded-2xl bg-scholarly-surface p-5 sm:p-7">
                         <div className="flex items-center justify-between border-b border-scholarly-border-soft pb-5">
                             <div>
-                                <p className="text-xs font-bold tracking-wider text-scholarly-blue uppercase">
+                                <p className="text-xs font-bold text-scholarly-blue">
                                     My application
                                 </p>
                                 <p className="mt-1 text-lg font-bold text-scholarly-navy">
@@ -48,7 +47,7 @@ export default function ApplicationSection({
                                 <p className="text-2xl font-bold text-scholarly-blue">
                                     {preview.progress}%
                                 </p>
-                                <p className="text-[11px] font-semibold text-scholarly-slate-light">
+                                <p className="text-xs font-semibold text-scholarly-slate-light">
                                     complete
                                 </p>
                             </div>
@@ -59,7 +58,7 @@ export default function ApplicationSection({
                                 style={{ width: `${preview.progress}%` }}
                             />
                         </div>
-                        <div className="mt-7 grid gap-3 sm:grid-cols-2">
+                        <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
                             {steps.map((step, index) => {
                                 const complete = index < preview.completedSteps;
 

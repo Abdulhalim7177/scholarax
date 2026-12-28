@@ -23,13 +23,8 @@ export default function TemplateCard({
         <button
             type="button"
             onClick={onSelect}
-            className={`relative w-full rounded-xl border p-4 text-left transition ${selected ? 'border-scholarly-blue bg-scholarly-blue-white shadow-sm' : 'border-scholarly-border bg-white hover:border-scholarly-border-strong'}`}
+            className={`relative w-full rounded-xl border p-4 text-left transition ${selected ? 'border-scholarly-blue bg-scholarly-blue-white shadow-sm' : 'border-scholarly-border bg-scholarly-surface hover:border-scholarly-border-strong'}`}
         >
-            {template.recommended && (
-                <span className="absolute -top-2.5 right-3 rounded-full bg-scholarly-blue px-2.5 py-1 text-[10px] font-bold text-white">
-                    Recommended
-                </span>
-            )}
             <div className="flex items-start gap-3">
                 <span
                     className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${accentClasses[template.accent]}`}
@@ -39,6 +34,11 @@ export default function TemplateCard({
                 <span className="min-w-0 flex-1">
                     <span className="block text-sm font-bold text-scholarly-navy">
                         {template.name}
+                        {template.recommended && (
+                            <span className="ml-2 text-xs font-semibold text-scholarly-blue">
+                                Recommended
+                            </span>
+                        )}
                     </span>
                     <span className="mt-1 block text-xs leading-5 text-scholarly-slate">
                         {template.description}

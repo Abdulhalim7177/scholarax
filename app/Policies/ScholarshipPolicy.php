@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\ScholarshipStatus;
 use App\Enums\UserRole;
 use App\Models\Scholarship;
 use App\Models\User;
@@ -21,7 +22,10 @@ class ScholarshipPolicy
      */
     public function view(?User $user, Scholarship $scholarship): bool
     {
-        return $scholarship->isLive() || $user?->role === UserRole::Admin;
+        // Closed scholarships stay readable for students who saved or applied to them.
+        return $scholarship->isLive()
+            || $scholarship->status === ScholarshipStatus::Closed
+            || $user?->role === UserRole::Admin;
     }
 
     /**

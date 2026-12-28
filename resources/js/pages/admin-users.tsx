@@ -1,17 +1,13 @@
-import { Head, Link, router } from '@inertiajs/react';
-import {
-    ArrowRight,
-    Search,
-    ShieldCheck,
-    UserPlus,
-    UsersRound,
-} from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { Head, Link } from '@inertiajs/react';
+import { Search, ShieldCheck, UserPlus, UsersRound } from 'lucide-react';
 
+import { useSearchFilters } from '@/hooks/use-search-filters';
 import Pagination from '@/layouts/scholarships/pagination';
 import { adminToneClasses } from '@/lib/admin-tones';
 import { relativeTime } from '@/lib/format';
 import type { AdminUsersProps } from '@/types/domain';
+import PageHeader from '@/components/page-header';
+import StatStrip, { Stat } from '@/components/stat-strip';
 
 const statusClasses: Record<string, string> = {
     active: 'text-scholarly-teal-dark',
@@ -26,108 +22,53 @@ export default function AdminUsers({
     statuses,
     stats,
 }: AdminUsersProps) {
-    const [query, setQuery] = useState(filters.q);
-
-    useEffect(() => {
-        setQuery(filters.q);
-    }, [filters.q]);
-
-    const applyFilters = useCallback(
-        (next: Partial<typeof filters>) => {
-            const merged = { ...filters, ...next };
-
-            router.get(
-                '/admin-users',
-                {
-                    q: merged.q || undefined,
-                    role: merged.role || undefined,
-                    status: merged.status || undefined,
-                },
-                { preserveState: true, preserveScroll: true, replace: true },
-            );
-        },
-        [filters],
+    const { query, setQuery, applyFilters } = useSearchFilters(
+        '/admin-users',
+        filters,
     );
-
-    useEffect(() => {
-        if (query === filters.q) {
-            return;
-        }
-
-        const timer = window.setTimeout(() => {
-            applyFilters({ q: query });
-        }, 350);
-
-        return () => window.clearTimeout(timer);
-    }, [applyFilters, filters.q, query]);
 
     return (
         <>
             <Head title="Users" />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-7xl space-y-7">
-                    <header className="flex flex-col gap-5 border-b border-scholarly-border pb-6 lg:flex-row lg:items-end lg:justify-between">
-                        <div>
-                            <p className="text-sm font-semibold text-scholarly-blue">
-                                Platform directory
-                            </p>
-                            <h1 className="mt-2 font-display text-4xl tracking-[-0.03em] sm:text-5xl">
-                                Users
-                            </h1>
-                            <p className="mt-3 text-sm leading-6 text-scholarly-slate">
-                                Manage the people who make Scholarly useful,
-                                safe, and welcoming.
-                            </p>
-                        </div>
+                <div className="mx-auto max-w-7xl space-y-6">
+                    <PageHeader
+                        title="Users"
+                        description="Manage the people who make Scholarly useful, safe, and welcoming."
+                    >
                         <Link
                             href="/admin-mentors?status=pending"
-                            className="inline-flex h-11 items-center gap-2 self-start rounded-xl border border-scholarly-border bg-white px-4 text-sm font-bold text-scholarly-navy hover:border-scholarly-blue hover:text-scholarly-blue lg:self-auto"
+                            className="inline-flex h-11 items-center gap-2 self-start rounded-xl border border-scholarly-border bg-scholarly-surface px-4 text-sm font-bold whitespace-nowrap text-scholarly-navy hover:border-scholarly-blue hover:text-scholarly-blue lg:self-auto"
                         >
                             <ShieldCheck className="size-4" /> Verification
                             queue
                         </Link>
-                    </header>
-                    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <UsersRound className="size-5 text-scholarly-blue" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.total.toLocaleString()}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Total users
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <ShieldCheck className="size-5 text-scholarly-teal" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.verifiedMentors.toLocaleString()}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Verified mentors
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <UserPlus className="size-5 text-scholarly-gold-dark" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.newThisWeek.toLocaleString()}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                New this week
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <UsersRound className="size-5 text-scholarly-coral-dark" />
-                            <p className="mt-5 text-3xl font-bold">
-                                {stats.suspended.toLocaleString()}
-                            </p>
-                            <p className="mt-1 text-sm font-semibold">
-                                Suspended accounts
-                            </p>
-                        </div>
-                    </section>
-                    <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
-                        <div className="flex flex-col gap-3 border-b border-scholarly-border pb-5 md:flex-row md:items-center md:justify-between">
-                            <div className="flex gap-1 overflow-x-auto rounded-xl bg-scholarly-blue-white p-1">
+                    </PageHeader>
+                    <StatStrip>
+                        <Stat
+                            icon={UsersRound}
+                            label="Total users"
+                            value={stats.total.toLocaleString()}
+                        />
+                        <Stat
+                            icon={ShieldCheck}
+                            label="Verified mentors"
+                            value={stats.verifiedMentors.toLocaleString()}
+                        />
+                        <Stat
+                            icon={UserPlus}
+                            label="New this week"
+                            value={stats.newThisWeek.toLocaleString()}
+                        />
+                        <Stat
+                            icon={UsersRound}
+                            label="Suspended accounts"
+                            value={stats.suspended.toLocaleString()}
+                        />
+                    </StatStrip>
+                    <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-scholarly-border pb-5">
+                            <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-scholarly-blue-white p-1">
                                 {roles.map((option) => (
                                     <button
                                         key={option.value || 'all'}
@@ -137,13 +78,13 @@ export default function AdminUsers({
                                                 role: option.value,
                                             })
                                         }
-                                        className={`rounded-lg px-3 py-2 text-xs font-bold whitespace-nowrap ${filters.role === option.value ? 'bg-scholarly-blue text-white' : 'text-scholarly-slate'}`}
+                                        className={`rounded-lg px-3 py-2 text-xs font-bold whitespace-nowrap ${filters.role === option.value ? 'bg-scholarly-surface text-scholarly-navy shadow-sm' : 'text-scholarly-slate hover:text-scholarly-navy'}`}
                                     >
                                         {option.label}
                                     </button>
                                 ))}
                             </div>
-                            <label className="relative block md:w-72">
+                            <label className="relative block w-full sm:w-64">
                                 <span className="sr-only">Search users</span>
                                 <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-scholarly-slate-light" />
                                 <input
@@ -156,6 +97,7 @@ export default function AdminUsers({
                                 />
                             </label>
                             <select
+                                aria-label="Filter by status"
                                 value={filters.status}
                                 onChange={(event) =>
                                     applyFilters({ status: event.target.value })
@@ -172,15 +114,19 @@ export default function AdminUsers({
                                 ))}
                             </select>
                         </div>
-                        <div className="overflow-x-auto">
-                            <table className="w-full min-w-[680px] text-left">
+                        <div className="@container">
+                            <table className="stack-table w-full text-left">
                                 <thead>
-                                    <tr className="border-b border-scholarly-border text-[11px] font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                                    <tr className="border-b border-scholarly-border text-xs font-bold text-scholarly-slate">
                                         <th className="py-4">User</th>
                                         <th>Role</th>
                                         <th>Status</th>
                                         <th>Joined</th>
-                                        <th />
+                                        <th>
+                                            <span className="sr-only">
+                                                Actions
+                                            </span>
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-scholarly-border-soft">
@@ -189,7 +135,7 @@ export default function AdminUsers({
                                             <td className="py-4">
                                                 <div className="flex items-center gap-3">
                                                     <span
-                                                        className={`flex size-10 items-center justify-center rounded-full text-xs font-bold ${adminToneClasses[user.tone]}`}
+                                                        className={`flex size-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${adminToneClasses[user.tone]}`}
                                                     >
                                                         {user.initials}
                                                     </span>
@@ -207,7 +153,7 @@ export default function AdminUsers({
                                                 </div>
                                             </td>
                                             <td>
-                                                <span className="rounded-full bg-scholarly-blue-soft px-2.5 py-1 text-xs font-semibold text-scholarly-blue">
+                                                <span className="w-fit shrink-0 rounded-full bg-scholarly-blue-soft px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-scholarly-blue">
                                                     {user.roleLabel}
                                                 </span>
                                             </td>
@@ -218,7 +164,10 @@ export default function AdminUsers({
                                                     {user.statusLabel}
                                                 </span>
                                             </td>
-                                            <td className="text-xs text-scholarly-slate">
+                                            <td
+                                                data-label="Joined"
+                                                className="text-xs text-scholarly-slate"
+                                            >
                                                 {relativeTime(user.joinedAt)}
                                             </td>
                                             <td className="text-right">
@@ -236,8 +185,7 @@ export default function AdminUsers({
                                                         href={`/admin-users/${user.id}`}
                                                         className="inline-flex items-center gap-1 text-xs font-bold text-scholarly-blue"
                                                     >
-                                                        Manage{' '}
-                                                        <ArrowRight className="size-3.5" />
+                                                        Manage
                                                     </Link>
                                                 </div>
                                             </td>

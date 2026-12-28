@@ -10,19 +10,27 @@ import type {
 type Props = {
     slots: MentorAvailabilitySlotPayload[];
     weekdays: ScholarshipOption[];
+    defaultTimezone: string;
 };
+
+const timezones = ['UTC', ...Intl.supportedValuesOf('timeZone')].filter(
+    (zone, index, zones) => zones.indexOf(zone) === index,
+);
 
 const inputClass =
     'h-11 w-full rounded-lg border border-scholarly-border bg-scholarly-blue-white px-3 text-sm text-scholarly-navy outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft';
-const labelClass =
-    'mb-1.5 block text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase';
+const labelClass = 'mb-1.5 block text-xs font-bold text-scholarly-slate';
 
-export default function MentorAvailabilitySection({ slots, weekdays }: Props) {
+export default function MentorAvailabilitySection({
+    slots,
+    weekdays,
+    defaultTimezone,
+}: Props) {
     const form = useForm({
         weekday: weekdays[0]?.value ?? '1',
         start_time: '09:00',
         end_time: '12:00',
-        timezone: 'UTC',
+        timezone: defaultTimezone,
         is_active: true,
     });
 
@@ -58,9 +66,11 @@ export default function MentorAvailabilitySection({ slots, weekdays }: Props) {
     };
 
     return (
-        <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
             <div>
-                <h2 className="text-xl font-bold">Availability</h2>
+                <h2 className="text-lg font-bold tracking-[-0.01em]">
+                    Availability
+                </h2>
                 <p className="mt-1 text-sm text-scholarly-slate">
                     Choose when learners can request your time.
                 </p>
@@ -77,7 +87,7 @@ export default function MentorAvailabilitySection({ slots, weekdays }: Props) {
                                 <p className="text-xs font-semibold text-scholarly-navy">
                                     {slot.label}
                                 </p>
-                                <p className="mt-0.5 text-[11px] text-scholarly-slate">
+                                <p className="mt-0.5 text-xs text-scholarly-slate">
                                     {slot.timezone}
                                     {!slot.isActive && ' · paused'}
                                 </p>
@@ -86,7 +96,7 @@ export default function MentorAvailabilitySection({ slots, weekdays }: Props) {
                                 <button
                                     type="button"
                                     onClick={() => toggle(slot)}
-                                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                                    className={`rounded-full px-2.5 py-1 text-xs font-bold transition ${
                                         slot.isActive
                                             ? 'bg-scholarly-teal-soft text-scholarly-teal-dark hover:bg-scholarly-teal/20'
                                             : 'bg-scholarly-gold-soft text-scholarly-gold-dark hover:bg-scholarly-gold/20'
@@ -114,7 +124,7 @@ export default function MentorAvailabilitySection({ slots, weekdays }: Props) {
 
             <form
                 onSubmit={submit}
-                className="mt-5 grid gap-3 border-t border-scholarly-border pt-5 sm:grid-cols-2"
+                className="mt-5 grid grid-cols-1 gap-3 border-t border-scholarly-border pt-5 sm:grid-cols-2"
             >
                 <label className="block sm:col-span-2">
                     <span className={labelClass}>Weekday</span>
@@ -169,21 +179,26 @@ export default function MentorAvailabilitySection({ slots, weekdays }: Props) {
 
                 <label className="block">
                     <span className={labelClass}>Timezone</span>
-                    <input
+                    <select
                         value={form.data.timezone}
                         onChange={(event) =>
                             form.setData('timezone', event.target.value)
                         }
-                        placeholder="UTC"
                         className={inputClass}
-                    />
+                    >
+                        {timezones.map((zone) => (
+                            <option key={zone} value={zone}>
+                                {zone.replaceAll('_', ' ')}
+                            </option>
+                        ))}
+                    </select>
                 </label>
 
                 <div className="flex items-end">
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-scholarly-navy px-4 text-xs font-bold text-white transition hover:bg-scholarly-navy/90 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-scholarly-navy px-4 text-xs font-bold whitespace-nowrap text-white transition hover:bg-scholarly-navy/90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <CalendarPlus className="size-3.5" /> Add slot
                     </button>

@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ArrowRight, Clock3, FileText } from 'lucide-react';
+import { Clock3, FileText } from 'lucide-react';
 
 import type { MentorReviewItem } from '@/types/domain';
 
@@ -14,17 +14,17 @@ const toneClasses = {
 
 export default function ReviewQueue({ items }: ReviewQueueProps) {
     return (
-        <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
+        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
             <div className="flex items-start justify-between gap-4">
                 <div>
-                    <h2 className="text-xl font-bold text-scholarly-navy">
+                    <h2 className="text-lg font-bold tracking-[-0.01em] text-scholarly-navy">
                         Review queue
                     </h2>
                     <p className="mt-1 text-sm text-scholarly-slate">
                         Give learners clear, useful next steps.
                     </p>
                 </div>
-                <span className="rounded-full bg-scholarly-coral-soft px-3 py-1.5 text-xs font-bold text-scholarly-coral-dark">
+                <span className="w-fit shrink-0 rounded-full bg-scholarly-coral-soft px-3 py-1.5 text-xs font-bold whitespace-nowrap text-scholarly-coral-dark">
                     {items.length} waiting
                 </span>
             </div>
@@ -45,17 +45,17 @@ export default function ReviewQueue({ items }: ReviewQueueProps) {
                                     {item.learner}
                                 </p>
                                 <span
-                                    className={`rounded-full px-2 py-1 text-[10px] font-bold ${item.priority === 'Needs attention' ? 'bg-scholarly-coral-soft text-scholarly-coral-dark' : 'bg-scholarly-teal-soft text-scholarly-teal-dark'}`}
+                                    className={`w-fit shrink-0 rounded-full px-2 py-1 text-xs font-bold whitespace-nowrap ${item.priority === 'Needs attention' ? 'bg-scholarly-coral-soft text-scholarly-coral-dark' : 'bg-scholarly-teal-soft text-scholarly-teal-dark'}`}
                                 >
                                     {item.priority}
                                 </span>
                             </div>
                             <p className="mt-1 flex items-center gap-1.5 text-sm text-scholarly-slate">
-                                <FileText className="size-3.5 text-scholarly-blue" />
+                                <FileText className="size-3.5 shrink-0 text-scholarly-blue" />
                                 {item.document} · {item.scholarship}
                             </p>
                             <p className="mt-1 flex items-center gap-1.5 text-xs text-scholarly-slate-light">
-                                <Clock3 className="size-3.5" />
+                                <Clock3 className="size-3.5 shrink-0" />
                                 {item.submitted} ·{' '}
                                 <strong
                                     className={
@@ -70,9 +70,9 @@ export default function ReviewQueue({ items }: ReviewQueueProps) {
                         </div>
                         <Link
                             href="/mentor-review-queue"
-                            className="inline-flex items-center justify-center gap-1.5 self-start rounded-lg border border-scholarly-blue px-3 py-2 text-xs font-bold text-scholarly-blue transition hover:bg-scholarly-blue hover:text-white sm:self-auto"
+                            className="inline-flex items-center justify-center gap-1.5 self-start rounded-lg border border-scholarly-blue px-3 py-2 text-xs font-bold whitespace-nowrap text-scholarly-blue transition hover:bg-scholarly-blue hover:text-white sm:self-auto"
                         >
-                            Review <ArrowRight className="size-3.5" />
+                            Review
                         </Link>
                     </div>
                 ))}
@@ -81,7 +81,7 @@ export default function ReviewQueue({ items }: ReviewQueueProps) {
                 href="/mentor-review-queue"
                 className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-scholarly-blue"
             >
-                View all reviews <ArrowRight className="size-4" />
+                View all reviews
             </Link>
         </section>
     );

@@ -2,6 +2,20 @@
 
 namespace App\Providers;
 
+use App\Models\ActivityEvent;
+use App\Models\Application;
+use App\Models\ApplicationDocument;
+use App\Models\ApplicationTask;
+use App\Models\ContentReport;
+use App\Models\DocumentReview;
+use App\Models\MentorProfile;
+use App\Models\MentorReview;
+use App\Models\MentorSession;
+use App\Models\Mentorship;
+use App\Models\ReportExport;
+use App\Models\Scholarship;
+use App\Models\User;
+use App\Support\AggregateCache;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +38,34 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->registerAggregateInvalidation();
+    }
+
+    /**
+     * Invalidate cached dashboard and report aggregates when records change.
+     */
+    protected function registerAggregateInvalidation(): void
+    {
+        $models = [
+            ActivityEvent::class,
+            Application::class,
+            ApplicationDocument::class,
+            ApplicationTask::class,
+            ContentReport::class,
+            DocumentReview::class,
+            MentorProfile::class,
+            MentorReview::class,
+            MentorSession::class,
+            Mentorship::class,
+            ReportExport::class,
+            Scholarship::class,
+            User::class,
+        ];
+
+        foreach ($models as $model) {
+            $model::saved(static fn () => AggregateCache::forget());
+            $model::deleted(static fn () => AggregateCache::forget());
+        }
     }
 
     /**

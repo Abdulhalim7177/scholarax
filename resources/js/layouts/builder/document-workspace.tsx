@@ -54,13 +54,13 @@ export default function DocumentWorkspace({
     const words = content.trim().split(/\s+/).filter(Boolean).length;
 
     return (
-        <section className="rounded-2xl border border-scholarly-border bg-white shadow-sm">
+        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface">
             <div className="flex flex-col gap-4 border-b border-scholarly-border p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
                 <div>
-                    <p className="text-xs font-bold tracking-[0.14em] text-scholarly-blue uppercase">
+                    <p className="text-xs font-bold text-scholarly-blue">
                         {isCv ? 'CV draft' : 'Statement draft'}
                     </p>
-                    <h2 className="mt-1 text-xl font-bold text-scholarly-navy">
+                    <h2 className="mt-1 text-lg font-bold tracking-[-0.01em] text-scholarly-navy">
                         {document.title}
                     </h2>
                     <p className="mt-1 text-xs text-scholarly-slate">
@@ -70,7 +70,7 @@ export default function DocumentWorkspace({
                 <div className="flex gap-2">
                     <Link
                         href={`/cv-sop-builder/documents/${document.id}/preview`}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-scholarly-border px-3 text-xs font-bold text-scholarly-navy hover:border-scholarly-blue hover:text-scholarly-blue"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-scholarly-border px-3 text-xs font-bold whitespace-nowrap text-scholarly-navy hover:border-scholarly-blue hover:text-scholarly-blue"
                     >
                         <Eye className="size-3.5" /> Preview
                     </Link>
@@ -78,7 +78,7 @@ export default function DocumentWorkspace({
                         type="button"
                         onClick={onSave}
                         disabled={saving}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-scholarly-blue px-3 text-xs font-bold text-white transition hover:bg-scholarly-blue-dark disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-scholarly-blue px-3 text-xs font-bold whitespace-nowrap text-white transition hover:bg-scholarly-blue-dark disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         {saving ? (
                             <Loader2 className="size-3.5 animate-spin" />
@@ -89,9 +89,9 @@ export default function DocumentWorkspace({
                     </button>
                 </div>
             </div>
-            <div className="grid lg:grid-cols-[180px_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 lg:grid-cols-[180px_minmax(0,1fr)]">
                 <nav className="border-b border-scholarly-border p-3 lg:border-r lg:border-b-0">
-                    <p className="px-2 pb-2 text-[10px] font-bold tracking-[0.14em] text-scholarly-slate uppercase">
+                    <p className="px-2 pb-2 text-xs font-bold text-scholarly-slate">
                         Sections
                     </p>
                     <div className="flex gap-1 overflow-x-auto lg:block lg:space-y-1">
@@ -108,7 +108,7 @@ export default function DocumentWorkspace({
                                     className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition lg:w-full ${activeSection?.id === section.id ? 'bg-scholarly-blue-soft text-scholarly-blue' : 'text-scholarly-slate hover:bg-scholarly-blue-white hover:text-scholarly-navy'}`}
                                 >
                                     <span
-                                        className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] ${activeSection?.id === section.id ? 'bg-scholarly-blue text-white' : 'bg-scholarly-blue-white'}`}
+                                        className={`flex size-5 shrink-0 items-center justify-center rounded-full text-xs ${activeSection?.id === section.id ? 'bg-scholarly-blue text-white' : 'bg-scholarly-blue-white'}`}
                                     >
                                         {filled ? (
                                             <Check className="size-3" />
@@ -127,7 +127,7 @@ export default function DocumentWorkspace({
                         )}
                     </div>
                 </nav>
-                <div className="grid xl:grid-cols-[minmax(0,1fr)_240px]">
+                <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_240px]">
                     <div className="space-y-5 p-5 sm:p-6">
                         {isCv && (
                             <label className="block">
@@ -139,7 +139,7 @@ export default function DocumentWorkspace({
                                     readOnly
                                     className="h-11 w-full rounded-lg border border-scholarly-border bg-scholarly-blue-white/60 px-3 text-sm text-scholarly-slate outline-none"
                                 />
-                                <span className="mt-1.5 block text-[11px] text-scholarly-slate">
+                                <span className="mt-1.5 block text-xs text-scholarly-slate">
                                     Taken from your profile settings.
                                 </span>
                             </label>
@@ -177,7 +177,7 @@ export default function DocumentWorkspace({
                             <label className="block">
                                 <span className="mb-2 flex items-center justify-between gap-3 text-xs font-bold text-scholarly-navy">
                                     {activeSection.title}
-                                    <span className="text-[11px] font-semibold text-scholarly-slate">
+                                    <span className="text-xs font-semibold text-scholarly-slate">
                                         {content.trim()
                                             ? 'Section complete'
                                             : 'In progress'}

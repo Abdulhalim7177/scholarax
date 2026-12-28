@@ -1,133 +1,134 @@
 import { Form, Head, setLayoutProps } from '@inertiajs/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
-import { useMemo, useState } from 'react';
+import { useRef, useState } from 'react';
 import InputError from '@/components/input-error';
+import TextField from '@/components/text-field';
+import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
     InputOTP,
     InputOTPGroup,
     InputOTPSlot,
 } from '@/components/ui/input-otp';
+import { Spinner } from '@/components/ui/spinner';
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
+import { login } from '@/routes';
 import { store } from '@/routes/two-factor/login';
 
 export default function TwoFactorChallenge() {
-    const [showRecoveryInput, setShowRecoveryInput] = useState<boolean>(false);
-    const [code, setCode] = useState<string>('');
+    const [usingRecoveryCode, setUsingRecoveryCode] = useState(false);
+    const [code, setCode] = useState('');
+    const submitButton = useRef<HTMLButtonElement>(null);
 
-    const authConfigContent = useMemo<{
-        title: string;
-        description: string;
-        toggleText: string;
-    }>(() => {
-        if (showRecoveryInput) {
-            return {
-                title: 'Recovery code',
-                description:
-                    'Please confirm access to your account by entering one of your emergency recovery codes.',
-                toggleText: 'login using an authentication code',
-            };
-        }
-
-        return {
-            title: 'Authentication code',
-            description:
-                'Enter the authentication code provided by your authenticator application.',
-            toggleText: 'login using a recovery code',
-        };
-    }, [showRecoveryInput]);
-
-    setLayoutProps({
-        title: authConfigContent.title,
-        description: authConfigContent.description,
-    });
-
-    const toggleRecoveryMode = (clearErrors: () => void): void => {
-        setShowRecoveryInput(!showRecoveryInput);
-        clearErrors();
-        setCode('');
-    };
+    setLayoutProps(
+        usingRecoveryCode
+            ? {
+                  title: 'Use a recovery code',
+                  description:
+                      'Enter one of the codes you saved when you turned on two-factor authentication. Each code works once.',
+              }
+            : {
+                  title: 'Enter your code',
+                  description:
+                      'Open your authenticator app and enter the 6-digit code for Scholarly.',
+              },
+    );
 
     return (
         <>
             <Head title="Two-factor authentication" />
 
-            <div className="space-y-6">
-                <Form
-                    {...store.form()}
-                    className="space-y-4"
-                    resetOnError
-                    resetOnSuccess={!showRecoveryInput}
-                >
-                    {({ errors, processing, clearErrors }) => (
-                        <>
-                            {showRecoveryInput ? (
-                                <>
-                                    <Input
-                                        name="recovery_code"
-                                        type="text"
-                                        placeholder="Enter recovery code"
-                                        autoFocus={showRecoveryInput}
-                                        required
-                                    />
-                                    <InputError
-                                        message={errors.recovery_code}
-                                    />
-                                </>
-                            ) : (
-                                <div className="flex flex-col items-center justify-center space-y-3 text-center">
-                                    <div className="flex w-full items-center justify-center">
-                                        <InputOTP
-                                            name="code"
-                                            maxLength={OTP_MAX_LENGTH}
-                                            value={code}
-                                            onChange={(value) => setCode(value)}
-                                            disabled={processing}
-                                            pattern={REGEXP_ONLY_DIGITS}
-                                            autoFocus
-                                        >
-                                            <InputOTPGroup>
-                                                {Array.from(
-                                                    { length: OTP_MAX_LENGTH },
-                                                    (_, index) => (
-                                                        <InputOTPSlot
-                                                            key={index}
-                                                            index={index}
-                                                        />
-                                                    ),
-                                                )}
-                                            </InputOTPGroup>
-                                        </InputOTP>
-                                    </div>
-                                    <InputError message={errors.code} />
-                                </div>
-                            )}
-
-                            <Button
-                                type="submit"
-                                className="w-full"
-                                disabled={processing}
-                            >
-                                Continue
-                            </Button>
-
-                            <div className="text-center text-sm text-muted-foreground">
-                                <span>or you can </span>
-                                <button
-                                    type="button"
-                                    className="cursor-pointer text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
-                                    onClick={() =>
-                                        toggleRecoveryMode(clearErrors)
+            <Form
+                {...store.form()}
+                className="space-y-5"
+                resetOnError
+                onError={() => setCode('')}
+            >
+                {({ errors, processing, clearErrors }) => (
+                    <>
+                        {usingRecoveryCode ? (
+                            <TextField
+                                label="Recovery code"
+                                name="recovery_code"
+                                required
+                                autoFocus
+                                autoComplete="off"
+                                autoCapitalize="none"
+                                spellCheck={false}
+                                error={errors.recovery_code}
+                            />
+                        ) : (
+                            <div className="space-y-2">
+                                <InputOTP
+                                    name="code"
+                                    aria-label="Authentication code"
+                                    aria-invalid={Boolean(errors.code)}
+                                    aria-describedby="code-error"
+                                    maxLength={OTP_MAX_LENGTH}
+                                    value={code}
+                                    onChange={setCode}
+                                    onComplete={() =>
+                                        submitButton.current?.click()
                                     }
+                                    readOnly={processing}
+                                    pattern={REGEXP_ONLY_DIGITS}
+                                    autoFocus
                                 >
-                                    {authConfigContent.toggleText}
-                                </button>
+                                    <InputOTPGroup>
+                                        {Array.from(
+                                            { length: OTP_MAX_LENGTH },
+                                            (_, index) => (
+                                                <InputOTPSlot
+                                                    key={index}
+                                                    index={index}
+                                                    className="size-12 text-lg font-semibold"
+                                                />
+                                            ),
+                                        )}
+                                    </InputOTPGroup>
+                                </InputOTP>
+                                <InputError
+                                    id="code-error"
+                                    role="alert"
+                                    message={errors.code}
+                                />
                             </div>
-                        </>
-                    )}
-                </Form>
-            </div>
+                        )}
+
+                        <Button
+                            ref={submitButton}
+                            type="submit"
+                            className="h-11 w-full"
+                            disabled={processing}
+                        >
+                            {processing && <Spinner />}
+                            Log in
+                        </Button>
+
+                        <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                            <button
+                                type="button"
+                                className="cursor-pointer font-medium text-scholarly-blue underline underline-offset-4"
+                                onClick={() => {
+                                    setUsingRecoveryCode(!usingRecoveryCode);
+                                    setCode('');
+                                    clearErrors();
+                                }}
+                            >
+                                {usingRecoveryCode
+                                    ? 'Use your authenticator app'
+                                    : 'Use a recovery code'}
+                            </button>
+                            <TextLink
+                                href={login()}
+                                className="text-scholarly-slate"
+                            >
+                                Back to log in
+                            </TextLink>
+                        </div>
+                    </>
+                )}
+            </Form>
         </>
     );
 }

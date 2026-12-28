@@ -12,6 +12,7 @@ use App\Models\MentorAvailabilitySlot;
 use App\Models\MentorProfile;
 use App\Models\User;
 use App\Support\MentorData;
+use App\Support\PlatformSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -31,7 +32,10 @@ class MentorProfileController extends Controller
 
         Gate::authorize('update', $profile);
 
-        return Inertia::render('mentor-profile', MentorData::ownProfile($user, $profile));
+        return Inertia::render('mentor-profile', [
+            ...MentorData::ownProfile($user, $profile),
+            'defaultTimezone' => PlatformSettings::get('default_timezone'),
+        ]);
     }
 
     /**
@@ -78,6 +82,11 @@ class MentorProfileController extends Controller
             'website_url' => $data['website_url'] ?? null,
             'availability_status' => AvailabilityStatus::from((string) $data['availability_status']),
         ]);
+
+        // An updated profile goes back to the review queue, as the page promises.
+        if ($profile->verification_status === VerificationStatus::Rejected) {
+            $profile->verification_status = VerificationStatus::Pending;
+        }
 
         if ($request->hasFile('intro_video')) {
             if ($profile->intro_video_path !== null) {

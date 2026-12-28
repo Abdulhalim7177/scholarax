@@ -35,6 +35,7 @@ export type ScholarshipSummary = {
     featured: boolean;
     saved: boolean;
     status: ScholarshipStatus;
+    isOpen: boolean;
 };
 
 export type ScholarshipDetail = ScholarshipSummary & {
@@ -52,6 +53,7 @@ export type ScholarshipFilters = {
     level: string;
     field: string;
     funding: boolean;
+    saved: boolean;
     sort: 'soonest' | 'latest';
 };
 
@@ -166,6 +168,10 @@ export type AdminScholarshipFormProps = {
 export type HomePageData = {
     featuredScholarships: ScholarshipSummary[];
     scholarshipCount: number;
+    searchOptions: {
+        countries: ScholarshipOption[];
+        levels: ScholarshipOption[];
+    };
     countryCount: number;
     studentCount: number;
 };
@@ -202,6 +208,7 @@ export type ApplicationSummary = {
     statusLabel: string;
     progress: number;
     nextStep: string;
+    customNextStep: string | null;
     deadline: string | null;
     deadlineAt: string | null;
     deadlineLabel: string;
@@ -235,6 +242,16 @@ export type ApplicationDocumentItem = {
     builderDocumentId: number | null;
     fileName: string | null;
     downloadUrl: string | null;
+    previewUrl: string | null;
+    reviews: Array<{
+        id: number;
+        mentor: string;
+        status: string;
+        statusLabel: string;
+        isOpen: boolean;
+        feedback: string | null;
+        reviewedAt: string | null;
+    }>;
     submittedAt: string | null;
     createdAt: string | null;
 };
@@ -317,6 +334,7 @@ export type ApplicationShowProps = {
     statuses: ScholarshipOption[];
     documentTypes: ScholarshipOption[];
     documentStatuses: ScholarshipOption[];
+    mentors: ScholarshipOption[];
 };
 
 export type StudentProfileRecord = {
@@ -572,6 +590,16 @@ export type MentorDetail = MentorSummary & {
     introVideoUrl: string | null;
     verifiedAt: string | null;
     slots: MentorAvailabilitySlotPayload[];
+    reviewItems: MentorPublicReview[];
+};
+
+export type MentorPublicReview = {
+    id: number;
+    author: string;
+    rating: number;
+    comment: string | null;
+    createdAt: string | null;
+    studentId: number;
 };
 
 export type MentorFilterState = {
@@ -622,10 +650,12 @@ export type MentorProfileForm = {
 };
 
 export type MentorOwnProfileProps = {
+    defaultTimezone: string;
     profile: MentorProfileForm;
     verification: {
         status: 'pending' | 'verified' | 'rejected';
         label: string;
+        note: string | null;
         verifiedAt: string | null;
     };
     expertise: MentorExpertiseTag[];
@@ -648,10 +678,12 @@ export type StudentMentorship = {
     startedAt: string | null;
     canRequestSession: boolean;
     hasPendingSession: boolean;
+    canRestart: boolean;
     nextSession: {
         topic: string;
         date: string;
         time: string;
+        scheduledAt: string;
         statusLabel: string;
     } | null;
 };
@@ -676,6 +708,7 @@ export type MentorReviewItem = {
     status: 'pending' | 'in_review' | 'completed' | 'overdue';
     statusLabel: string;
     feedback: string | null;
+    documentUrl: string | null;
     tone: MentorAccent;
 };
 
@@ -686,6 +719,7 @@ export type MentorSessionSummary = {
     topic: string;
     time: string;
     date: string;
+    scheduledAt: string;
     status: 'requested' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
     statusLabel: string;
     tone: MentorAccent;
@@ -693,7 +727,6 @@ export type MentorSessionSummary = {
 
 export type MentorSessionDetail = MentorSessionSummary & {
     mentorshipId: number;
-    scheduledAt: string;
     dateLabel: string;
     duration: string;
     meetingUrl: string | null;
@@ -747,6 +780,7 @@ export type MentorLearner = {
     progress: number;
     next: string;
     status: string;
+    mentorshipStatus: 'active' | 'paused' | 'completed' | 'cancelled';
     statusTone: 'active' | 'new' | 'warn' | 'muted';
     tone: MentorAccent;
     started: string | null;
@@ -755,6 +789,7 @@ export type MentorLearner = {
         topic: string;
         date: string;
         time: string;
+        scheduledAt: string;
     } | null;
     messageUrl: string;
 };
@@ -826,6 +861,7 @@ export type MentorMessageThreadItem = {
     senderName: string;
     time: string | null;
     date: string | null;
+    sentAt: string | null;
     read: boolean;
 };
 
@@ -852,6 +888,7 @@ export type MentorMessagesProps = {
         initials: string;
         avatarUrl: string | null;
         goal: string | null;
+        canMessage: boolean;
     } | null;
     thread: MentorMessageThreadItem[];
 };
@@ -1405,6 +1442,8 @@ export type NotificationEntry = {
     type: string;
     title: string;
     body: string | null;
+    isRead: boolean;
+    hasTarget: boolean;
     createdAt: string | null;
 };
 
@@ -1432,6 +1471,7 @@ export type MentorLearnerSession = {
     topic: string;
     date: string;
     time: string;
+    scheduledAt: string;
     status: string;
     statusLabel: string;
 };
@@ -1442,3 +1482,74 @@ export type MentorLearnerDetailProps = {
     sessions: MentorLearnerSession[];
     messageUrl: string;
 };
+
+export type ConversationSummary = {
+    mentorshipId: number;
+    name: string;
+    initials: string;
+    lastMessage: string | null;
+    lastMessageAt: string | null;
+    unread: number;
+    tone: MentorAccent;
+};
+
+export type ConversationMessage = {
+    id: number;
+    body: string;
+    mine: boolean;
+    sentAt: string | null;
+    read: boolean;
+};
+
+export type ActiveConversation = {
+    mentorshipId: number;
+    name: string;
+    initials: string;
+    subtitle: string;
+    canMessage: boolean;
+};
+
+export type StudentMessagesProps = {
+    conversations: ConversationSummary[];
+    active: ActiveConversation | null;
+    thread: ConversationMessage[];
+};
+
+export type StudentSessionItem = {
+    id: number;
+    topic: string;
+    scheduledAt: string;
+    duration: number;
+    status: 'requested' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
+    statusLabel: string;
+    meetingUrl: string | null;
+    canCancel: boolean;
+};
+
+export type StudentMentorshipItem = {
+    id: number;
+    status: 'active' | 'paused' | 'completed' | 'cancelled';
+    statusLabel: string;
+    goals: string | null;
+    startedAt: string | null;
+    unread: number;
+    canRequestSession: boolean;
+    canEnd: boolean;
+    canReview: boolean;
+    mentor: {
+        id: number;
+        name: string;
+        headline: string | null;
+        initials: string;
+        avatarUrl: string | null;
+        tone: MentorAccent;
+    };
+    review: { rating: number; comment: string | null } | null;
+    sessions: StudentSessionItem[];
+};
+
+export type MyMentorsProps = {
+    mentorships: StudentMentorshipItem[];
+};
+
+export type ReportableType = 'mentor' | 'scholarship' | 'message' | 'review';

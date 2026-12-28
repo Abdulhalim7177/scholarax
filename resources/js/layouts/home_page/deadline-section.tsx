@@ -41,9 +41,9 @@ export default function DeadlineSection({ deadline }: DeadlineSectionProps) {
 
     return (
         <section className="bg-scholarly-gold/20 py-20 sm:py-24">
-            <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:px-10">
+            <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-5 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:px-10">
                 <div className="flex justify-center">
-                    <div className="w-full max-w-[330px] rounded-3xl bg-white p-5 shadow-xl">
+                    <div className="w-full max-w-[330px] rounded-3xl bg-scholarly-surface p-5 shadow-xl">
                         <div className="flex items-center justify-between">
                             <ChevronRight className="size-4 rotate-180 text-scholarly-slate-light" />
                             <p className="text-sm font-bold text-scholarly-navy">
@@ -52,7 +52,7 @@ export default function DeadlineSection({ deadline }: DeadlineSectionProps) {
                             <ChevronRight className="size-4 text-scholarly-slate-light" />
                         </div>
                         {cells.length > 0 ? (
-                            <div className="mt-5 grid grid-cols-7 gap-2 text-center text-[10px] font-semibold text-scholarly-slate-light">
+                            <div className="mt-5 grid grid-cols-7 gap-2 text-center text-xs font-semibold text-scholarly-slate-light">
                                 {weekdayLabels.map((label) => (
                                     <span key={label}>{label}</span>
                                 ))}
@@ -79,13 +79,12 @@ export default function DeadlineSection({ deadline }: DeadlineSectionProps) {
                 </div>
                 <div>
                     <SectionIntro
-                        eyebrow="Stay on track"
                         title="Never miss a deadline."
                         body="Get personalized reminders for application deadlines, interviews, and important updates."
                     />
                     {deadline !== null && (
-                        <div className="mt-8 rounded-2xl border border-scholarly-border bg-white p-5">
-                            <p className="text-[11px] font-bold tracking-[0.14em] text-scholarly-blue uppercase">
+                        <div className="mt-8 rounded-2xl border border-scholarly-border bg-scholarly-surface p-5">
+                            <p className="text-xs font-bold text-scholarly-blue">
                                 Next deadline
                             </p>
                             <p className="mt-2 text-sm font-bold text-scholarly-navy">
@@ -98,7 +97,7 @@ export default function DeadlineSection({ deadline }: DeadlineSectionProps) {
                     )}
                     <Link
                         href={deadline?.url ?? '/scholarships'}
-                        className="mt-8 inline-flex items-center gap-2 rounded-full bg-scholarly-blue px-6 py-3.5 text-sm font-bold text-white transition hover:bg-scholarly-blue-dark"
+                        className="mt-8 inline-flex items-center gap-2 rounded-full bg-scholarly-blue px-6 py-3.5 text-sm font-bold whitespace-nowrap text-white transition hover:bg-scholarly-blue-dark"
                     >
                         <Bell className="size-4" />
                         {deadline !== null

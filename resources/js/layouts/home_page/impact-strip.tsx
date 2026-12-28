@@ -16,22 +16,22 @@ export default function ImpactStrip({ stats }: ImpactStripProps) {
     }
 
     return (
-        <section className="mt-15 bg-white">
-            <div className="mx-auto grid max-w-7xl grid-cols-1 divide-y divide-scholarly-border-soft px-5 py-7 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-8 lg:px-10">
+        <section className="bg-scholarly-surface">
+            <div className="mx-auto grid max-w-7xl grid-cols-3 divide-x divide-scholarly-border-soft px-5 py-10 sm:px-8 lg:px-10">
                 {stats.map((stat) => {
                     const MetricIcon = homeIcon(stat.icon);
 
                     return (
                         <div
                             key={stat.key}
-                            className="flex items-center justify-center gap-4 py-4 sm:py-1"
+                            className="flex flex-col items-center gap-1 px-2 text-center"
                         >
                             <MetricIcon
-                                className="size-7 text-scholarly-blue"
+                                className="size-5 text-scholarly-blue"
                                 strokeWidth={1.8}
                             />
                             <div>
-                                <p className="text-xl font-bold tracking-tight text-scholarly-navy">
+                                <p className="font-display text-3xl text-scholarly-navy sm:text-4xl">
                                     {compactNumber.format(stat.value)}
                                 </p>
                                 <p className="text-xs font-semibold text-scholarly-slate">

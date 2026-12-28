@@ -26,7 +26,7 @@ export default function MentorFilters({
     onReset,
 }: MentorFiltersProps) {
     return (
-        <aside className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm lg:sticky lg:top-6">
+        <aside className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 lg:sticky lg:top-20">
             <div className="flex items-center justify-between">
                 <div>
                     <p className="text-sm font-bold text-scholarly-navy">
@@ -46,7 +46,7 @@ export default function MentorFilters({
             </div>
             <div className="mt-6 space-y-5">
                 <label className="block">
-                    <span className="mb-2 block text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                    <span className="mb-2 block text-xs font-bold text-scholarly-slate">
                         Expertise
                     </span>
                     <select
@@ -64,7 +64,7 @@ export default function MentorFilters({
                     </select>
                 </label>
                 <label className="block">
-                    <span className="mb-2 block text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                    <span className="mb-2 block text-xs font-bold text-scholarly-slate">
                         Location
                     </span>
                     <select

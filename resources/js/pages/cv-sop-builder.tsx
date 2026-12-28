@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowRight, FileText, Link2, Sparkles, Unlink } from 'lucide-react';
+import { FileText, Link2, Unlink } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import DocumentWorkspace from '@/layouts/builder/document-workspace';
@@ -10,6 +10,7 @@ import type {
     BuilderMode,
     CvSopBuilderProps,
 } from '@/types/domain';
+import PageHeader from '@/components/page-header';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -166,7 +167,10 @@ export default function CvSopBuilder({
     const persist = useCallback(
         async (
             target: BuilderMode,
-            { autosave = false }: { autosave?: boolean } = {},
+            {
+                autosave = false,
+                closing = false,
+            }: { autosave?: boolean; closing?: boolean } = {},
         ): Promise<boolean> => {
             const record = documents[target];
             const targetDraft = drafts[target];
@@ -179,6 +183,8 @@ export default function CvSopBuilder({
                     {
                         method: 'PATCH',
                         credentials: 'same-origin',
+                        // Lets the save finish after the tab has closed.
+                        keepalive: closing,
                         headers: {
                             'Content-Type': 'application/json',
                             Accept: 'application/json',
@@ -235,6 +241,27 @@ export default function CvSopBuilder({
 
         return () => window.clearTimeout(timer);
     }, [dirty, mode, persist]);
+
+    // Leaving within the autosave delay would otherwise lose the last edits.
+    const saveBeforeLeaving = useRef<(closing: boolean) => void>(() => {});
+
+    useEffect(() => {
+        saveBeforeLeaving.current = (closing) => {
+            if (dirty) {
+                void persist(mode, { autosave: true, closing });
+            }
+        };
+    }, [dirty, mode, persist]);
+
+    useEffect(() => {
+        const saveOnClose = () => saveBeforeLeaving.current(true);
+        window.addEventListener('pagehide', saveOnClose);
+
+        return () => {
+            window.removeEventListener('pagehide', saveOnClose);
+            saveBeforeLeaving.current(false);
+        };
+    }, []);
 
     const changeMode = (nextMode: BuilderMode) => {
         if (nextMode === mode) {
@@ -339,48 +366,37 @@ export default function CvSopBuilder({
         <>
             <Head title="CV & SOP builder" />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-7xl space-y-8">
-                    <header className="flex flex-col gap-5 border-b border-scholarly-border pb-6 lg:flex-row lg:items-end lg:justify-between">
-                        <div>
-                            <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-scholarly-blue">
-                                <Sparkles className="size-4" /> Build with
-                                confidence
-                            </p>
-                            <h1 className="font-display text-4xl tracking-[-0.03em] sm:text-5xl">
-                                CV & SOP builder
-                            </h1>
-                            <p className="mt-3 max-w-2xl text-sm leading-6 text-scholarly-slate sm:text-base">
-                                Turn your experiences into a clear, compelling
-                                application with guidance that still sounds like
-                                you.
-                            </p>
-                        </div>
+                <div className="mx-auto max-w-7xl space-y-6">
+                    <PageHeader
+                        title="CV & SOP builder"
+                        description="Turn your experiences into a clear, compelling application with guidance that still sounds like you."
+                    >
                         <Link
                             href="/mentors"
-                            className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl border border-scholarly-border bg-white px-4 text-sm font-bold text-scholarly-navy transition hover:border-scholarly-blue hover:text-scholarly-blue lg:self-auto"
+                            className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl border border-scholarly-border bg-scholarly-surface px-4 text-sm font-bold whitespace-nowrap text-scholarly-navy transition hover:border-scholarly-blue hover:text-scholarly-blue lg:self-auto"
                         >
-                            Ask a mentor <ArrowRight className="size-4" />
+                            Ask a mentor
                         </Link>
-                    </header>
-                    <div className="flex rounded-xl border border-scholarly-border bg-white p-1 sm:w-fit">
+                    </PageHeader>
+                    <div className="flex rounded-xl border border-scholarly-border bg-scholarly-surface p-1 sm:w-fit">
                         <button
                             type="button"
                             onClick={() => changeMode('cv')}
-                            className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition ${mode === 'cv' ? 'bg-scholarly-blue text-white' : 'text-scholarly-slate hover:text-scholarly-navy'}`}
+                            className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition ${mode === 'cv' ? 'bg-scholarly-surface text-scholarly-navy shadow-sm' : 'text-scholarly-slate hover:text-scholarly-navy'}`}
                         >
                             <FileText className="size-4" /> Build my CV
                         </button>
                         <button
                             type="button"
                             onClick={() => changeMode('sop')}
-                            className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition ${mode === 'sop' ? 'bg-scholarly-blue text-white' : 'text-scholarly-slate hover:text-scholarly-navy'}`}
+                            className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition ${mode === 'sop' ? 'bg-scholarly-surface text-scholarly-navy shadow-sm' : 'text-scholarly-slate hover:text-scholarly-navy'}`}
                         >
                             <FileText className="size-4" /> Write my SOP
                         </button>
                     </div>
-                    <section className="grid gap-4 sm:grid-cols-3">
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <p className="text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                    <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <div className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5">
+                            <p className="text-xs font-bold text-scholarly-slate">
                                 {modeLabel} strength
                             </p>
                             <div className="mt-3 flex items-end gap-2">
@@ -400,8 +416,8 @@ export default function CvSopBuilder({
                                 />
                             </div>
                         </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm">
-                            <p className="text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase">
+                        <div className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5">
+                            <p className="text-xs font-bold text-scholarly-slate">
                                 Completion
                             </p>
                             <div className="mt-3 flex items-end gap-2">
@@ -417,8 +433,8 @@ export default function CvSopBuilder({
                                 Keep going—your next improvement is clear.
                             </p>
                         </div>
-                        <div className="rounded-2xl border border-scholarly-border bg-scholarly-navy p-5 text-white shadow-sm">
-                            <p className="text-xs font-bold tracking-[0.12em] text-scholarly-sky uppercase">
+                        <div className="rounded-2xl border border-scholarly-border bg-scholarly-navy p-5 text-white">
+                            <p className="text-xs font-bold text-scholarly-navy-muted">
                                 Next best action
                             </p>
                             <p className="mt-3 text-sm font-semibold">
@@ -432,7 +448,7 @@ export default function CvSopBuilder({
                     <section>
                         <div className="mb-4 flex items-end justify-between">
                             <div>
-                                <h2 className="text-xl font-bold">
+                                <h2 className="text-lg font-bold tracking-[-0.01em]">
                                     Choose a starting template
                                 </h2>
                                 <p className="mt-1 text-sm text-scholarly-slate">
@@ -443,7 +459,7 @@ export default function CvSopBuilder({
                                 Step 1 of 2
                             </span>
                         </div>
-                        <div className="grid gap-4 md:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                             {activeTemplates.map((template) => (
                                 <TemplateCard
                                     key={template.id}
@@ -498,9 +514,9 @@ export default function CvSopBuilder({
                             void persist(mode, { autosave: false });
                         }}
                     />
-                    <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
+                    <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
                         <div>
-                            <h2 className="text-xl font-bold">
+                            <h2 className="text-lg font-bold tracking-[-0.01em]">
                                 Use it in an application
                             </h2>
                             <p className="mt-1 text-sm text-scholarly-slate">
@@ -529,7 +545,7 @@ export default function CvSopBuilder({
                                     <div className="flex gap-2">
                                         <Link
                                             href={`/applications/${attachment.applicationId}`}
-                                            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-scholarly-border px-3 text-xs font-bold text-scholarly-slate transition hover:border-scholarly-blue hover:text-scholarly-blue"
+                                            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-scholarly-border px-3 text-xs font-bold whitespace-nowrap text-scholarly-slate transition hover:border-scholarly-blue hover:text-scholarly-blue"
                                         >
                                             <Link2 className="size-3.5" /> Open
                                             application
@@ -539,7 +555,7 @@ export default function CvSopBuilder({
                                             onClick={() =>
                                                 detach(attachment.applicationId)
                                             }
-                                            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-scholarly-coral-dark/30 px-3 text-xs font-bold text-scholarly-coral-dark transition hover:bg-scholarly-coral-soft"
+                                            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-scholarly-coral-dark/30 px-3 text-xs font-bold whitespace-nowrap text-scholarly-coral-dark transition hover:bg-scholarly-coral-soft"
                                         >
                                             <Unlink className="size-3.5" />{' '}
                                             Detach
@@ -564,7 +580,7 @@ export default function CvSopBuilder({
                                         onChange={(event) =>
                                             setApplicationId(event.target.value)
                                         }
-                                        className="h-10 w-full rounded-lg border border-scholarly-border bg-white px-3 text-sm outline-none focus:border-scholarly-blue"
+                                        className="h-10 w-full rounded-lg border border-scholarly-border bg-scholarly-surface px-3 text-sm outline-none focus:border-scholarly-blue"
                                     >
                                         {availableApplications.map(
                                             (application) => (
@@ -590,7 +606,7 @@ export default function CvSopBuilder({
                                         saveState === 'saving' ||
                                         selectedApplication === ''
                                     }
-                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-scholarly-blue px-4 text-sm font-bold text-white transition hover:bg-scholarly-blue-dark disabled:cursor-not-allowed disabled:opacity-60"
+                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-scholarly-blue px-4 text-sm font-bold whitespace-nowrap text-white transition hover:bg-scholarly-blue-dark disabled:cursor-not-allowed disabled:opacity-60"
                                 >
                                     <Link2 className="size-4" /> Attach{' '}
                                     {modeLabel}

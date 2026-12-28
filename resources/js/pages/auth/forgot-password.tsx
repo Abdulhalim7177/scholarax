@@ -1,10 +1,9 @@
 import { Form, Head } from '@inertiajs/react';
+import StatusMessage from '@/components/status-message';
+import TextField from '@/components/text-field';
 import TextLink from '@/components/text-link';
-import { ArrowLeft } from 'lucide-react';
-import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
 import { email } from '@/routes/password';
 
@@ -13,91 +12,47 @@ export default function ForgotPassword({ status }: { status?: string }) {
         <>
             <Head title="Forgot password" />
 
-            <div className="flex min-h-screen items-center justify-center bg-scholarly-blue-white px-4 py-12">
-                <div className="w-full max-w-md space-y-8">
-                    <div className="flex items-center gap-2">
+            {status && <StatusMessage>{status}</StatusMessage>}
+
+            <Form {...email.form()} className="space-y-5">
+                {({ processing, errors }) => (
+                    <>
+                        <TextField
+                            label="Email address"
+                            name="email"
+                            type="email"
+                            required
+                            autoFocus
+                            autoComplete="username"
+                            error={errors.email}
+                        />
                         <Button
-                            variant="ghost"
-                            size="icon"
-                            asChild
-                            className="-ml-1"
+                            type="submit"
+                            className="h-11 w-full"
+                            disabled={processing}
+                            data-test="email-password-reset-link-button"
                         >
-                            <a href={login.url()} rel="noopener noreferrer">
-                                <ArrowLeft className="size-5" />
-                            </a>
+                            {processing && <Spinner />}
+                            Send reset link
                         </Button>
-                    </div>
+                    </>
+                )}
+            </Form>
 
-                    <div className="text-center">
-                        <div className="flex justify-center">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-scholarly-blue text-white shadow-lg">
-                                <span className="text-xl">🔑</span>
-                            </div>
-                        </div>
-                        <h2 className="mt-6 text-2xl font-bold tracking-tight text-scholarly-navy">
-                            Forgot password
-                        </h2>
-                        <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-                            Enter your email and we'll send you a link to reset
-                            your password.
-                        </p>
-                    </div>
-
-                    {status && (
-                        <div className="mb-4 text-center text-sm font-medium text-green-600">
-                            {status}
-                        </div>
-                    )}
-
-                    <div className="space-y-6">
-                        <Form {...email.form()}>
-                            {({ processing, errors }) => (
-                                <>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="email">
-                                            Email address
-                                        </Label>
-                                        <Input
-                                            id="email"
-                                            type="email"
-                                            name="email"
-                                            autoComplete="off"
-                                            autoFocus
-                                            placeholder="email@example.com"
-                                        />
-                                        <InputError message={errors.email} />
-                                    </div>
-
-                                    <div className="my-6 flex items-center justify-start">
-                                        <Button
-                                            className="w-full bg-scholarly-blue text-white shadow-lg hover:bg-scholarly-blue-dark focus-visible:ring-scholarly-blue"
-                                            disabled={processing}
-                                            data-test="email-password-reset-link-button"
-                                        >
-                                            Email password reset link
-                                        </Button>
-                                    </div>
-                                </>
-                            )}
-                        </Form>
-
-                        <div className="space-x-1 text-center text-sm text-muted-foreground">
-                            <span>Remember your password?</span>{' '}
-                            <TextLink
-                                href={login.url()}
-                                className="font-medium text-scholarly-blue hover:underline"
-                            >
-                                Log in
-                            </TextLink>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <p className="text-center text-sm text-scholarly-slate">
+                Remember your password?{' '}
+                <TextLink
+                    href={login()}
+                    className="font-medium text-scholarly-blue"
+                >
+                    Log in
+                </TextLink>
+            </p>
         </>
     );
 }
 
 ForgotPassword.layout = {
     title: 'Forgot password',
-    description: 'Enter your email to receive a password reset link',
+    description: 'Enter your email and we’ll send you a link to reset it.',
 };

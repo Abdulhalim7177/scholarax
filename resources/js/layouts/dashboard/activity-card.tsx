@@ -27,19 +27,21 @@ const icons: Record<string, LucideIcon> = {
 
 export default function ActivityCard({ activity }: Props) {
     return (
-        <div className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h2 className="text-xl font-bold">Recent activity</h2>
+                    <h2 className="text-lg font-bold tracking-[-0.01em]">
+                        Recent activity
+                    </h2>
                     <p className="mt-1 text-sm text-scholarly-slate">
                         Here’s what’s happened recently.
                     </p>
                 </div>
                 <Link
-                    href="/profile"
+                    href="/notifications"
                     className="text-sm font-bold text-scholarly-blue"
                 >
-                    Update profile
+                    View all
                 </Link>
             </div>
             <div className="mt-5 space-y-4">

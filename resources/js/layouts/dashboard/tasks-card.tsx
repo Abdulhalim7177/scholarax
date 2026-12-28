@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowRight, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 
 import type { DashboardTask } from '@/types/domain';
 
@@ -17,10 +17,10 @@ export default function TasksCard({ tasks }: Props) {
     };
 
     return (
-        <div className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h2 className="text-xl font-bold">
+                    <h2 className="text-lg font-bold tracking-[-0.01em]">
                         Upcoming application tasks
                     </h2>
                     <p className="mt-1 text-sm text-scholarly-slate">
@@ -71,7 +71,7 @@ export default function TasksCard({ tasks }: Props) {
                 href="/applications"
                 className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-scholarly-blue"
             >
-                Go to applications <ArrowRight className="size-4" />
+                Go to applications
             </Link>
         </div>
     );

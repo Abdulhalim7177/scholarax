@@ -3,7 +3,10 @@
 namespace App\Models;
 
 use App\Enums\AvailabilityStatus;
+use App\Enums\MentorSessionStatus;
+use App\Enums\UserStatus;
 use App\Enums\VerificationStatus;
+use App\Support\PlatformSettings;
 use Carbon\CarbonImmutable;
 use Database\Factories\MentorProfileFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -159,6 +162,40 @@ class MentorProfile extends Model
     public function reviews(): HasMany
     {
         return $this->hasMany(MentorReview::class)->where('is_published', true);
+    }
+
+    /**
+     * Limit the query to mentors other users may see and contact.
+     *
+     * @param  Builder<MentorProfile>  $query
+     */
+    public function scopeListed(Builder $query): void
+    {
+        $query->whereHas('user', fn (Builder $user) => $user->where('status', UserStatus::Active));
+
+        if (PlatformSettings::enabled('require_mentor_verification')) {
+            $query->where('verification_status', VerificationStatus::Verified);
+
+            return;
+        }
+
+        $query->where('verification_status', '!=', VerificationStatus::Rejected);
+    }
+
+    /**
+     * Recalculate the cached rating, learner, and session totals.
+     */
+    public function refreshStats(): void
+    {
+        $this->forceFill([
+            'rating_avg' => round((float) $this->reviews()->avg('rating'), 2),
+            'reviews_count' => $this->reviews()->count(),
+            'learners_count' => $this->mentorships()->distinct()->count('student_id'),
+            'sessions_count' => MentorSession::query()
+                ->whereIn('mentorship_id', $this->mentorships()->select('id'))
+                ->where('status', MentorSessionStatus::Completed)
+                ->count(),
+        ])->save();
     }
 
     /**

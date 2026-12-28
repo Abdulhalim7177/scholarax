@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
  * @property int $id
@@ -18,9 +19,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $subject_type
  * @property int|null $subject_id
  * @property array<string, mixed>|null $metadata
+ * @property CarbonImmutable|null $read_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read User $user
+ * @property-read Model|null $subject
  */
 #[Fillable([
     'user_id',
@@ -30,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'subject_type',
     'subject_id',
     'metadata',
+    'read_at',
 ])]
 class ActivityEvent extends Model
 {
@@ -45,6 +49,7 @@ class ActivityEvent extends Model
     {
         return [
             'metadata' => 'array',
+            'read_at' => 'datetime',
         ];
     }
 
@@ -56,5 +61,15 @@ class ActivityEvent extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Get the record the activity is about.
+     *
+     * @return MorphTo<Model, $this>
+     */
+    public function subject(): MorphTo
+    {
+        return $this->morphTo();
     }
 }

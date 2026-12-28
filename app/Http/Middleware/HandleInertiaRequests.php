@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\MentorMessage;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -44,6 +45,12 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'unreadMessages' => fn (): int => $user === null
+                ? 0
+                : MentorMessage::query()->where('recipient_id', $user->id)->whereNull('read_at')->count(),
+            'unreadNotifications' => fn (): int => $user === null
+                ? 0
+                : $user->activityEvents()->whereNull('read_at')->count(),
             'currentTeam' => null,
             'teams' => [],
         ];

@@ -12,7 +12,7 @@ import ProcessSection from '@/layouts/home_page/process-section';
 import ScholarshipSearchSection from '@/layouts/home_page/scholarship-search-section';
 import SiteFooter from '@/layouts/home_page/site-footer';
 import TestimonialSection from '@/layouts/home_page/testimonial-section';
-import { dashboard } from '@/routes';
+import { dashboardUrlFor } from '@/lib/dashboard-url';
 import type { HomePageProps } from '@/layouts/home_page/types';
 
 export default function Welcome() {
@@ -20,6 +20,7 @@ export default function Welcome() {
         auth,
         currentTeam,
         featuredScholarships = [],
+        searchOptions,
         scholarshipCount = 0,
         featuredMentor = null,
         impactStats = [],
@@ -32,13 +33,13 @@ export default function Welcome() {
         },
         nextDeadline = null,
     } = usePage<HomePageProps>().props;
-    const dashboardUrl = dashboard.url();
+    const dashboardUrl = dashboardUrlFor(auth?.user);
     const pageProps = { auth, currentTeam, dashboardUrl };
 
     return (
         <>
             <Head title="Find scholarships. Build your future." />
-            <div className="min-h-screen overflow-hidden bg-white text-scholarly-navy">
+            <div className="min-h-screen overflow-hidden bg-scholarly-surface text-scholarly-navy">
                 <HomeHeader {...pageProps} />
                 <main>
                     <HeroSection {...pageProps} />
@@ -47,6 +48,7 @@ export default function Welcome() {
                     <ScholarshipSearchSection
                         scholarships={featuredScholarships}
                         total={scholarshipCount}
+                        options={searchOptions}
                     />
                     <ApplicationSection
                         steps={content.applicationSteps}

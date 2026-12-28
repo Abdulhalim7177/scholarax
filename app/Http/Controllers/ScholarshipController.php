@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ScholarshipStatus;
+use App\Enums\UserRole;
 use App\Models\Country;
 use App\Models\FieldOfStudy;
 use App\Models\Scholarship;
@@ -28,11 +30,18 @@ class ScholarshipController extends Controller
             'level' => (string) $request->input('level', ''),
             'field' => (string) $request->input('field', ''),
             'funding' => $request->boolean('funding'),
+            'saved' => $request->boolean('saved'),
             'sort' => $request->input('sort') === 'latest' ? 'latest' : 'soonest',
         ];
 
         $query = Scholarship::query()
-            ->live()
+            ->when(
+                $filters['saved'],
+                fn (Builder $query) => $query
+                    ->whereIn('status', [ScholarshipStatus::Live, ScholarshipStatus::Closed])
+                    ->whereHas('savedByUsers', fn (Builder $query) => $query->where('users.id', $user->id)),
+                fn (Builder $query) => $query->open(),
+            )
             ->with(['hostCountry', 'studyLevels', 'fieldsOfStudy'])
             ->withExists([
                 'savedByUsers as is_saved' => fn (Builder $query) => $query->where('users.id', $user->id),
@@ -85,6 +94,7 @@ class ScholarshipController extends Controller
         $scholarships = $query
             ->orderByRaw('deadline_at is null')
             ->orderBy('deadline_at', $filters['sort'] === 'latest' ? 'desc' : 'asc')
+            ->orderBy('id')
             ->paginate(9)
             ->withQueryString()
             ->through(fn (Scholarship $scholarship) => ScholarshipData::summary(
@@ -96,7 +106,9 @@ class ScholarshipController extends Controller
             'scholarships' => $scholarships,
             'filters' => $filters,
             'options' => $this->filterOptions(),
-            'savedCount' => $user->savedScholarships()->count(),
+            'savedCount' => $user->savedScholarships()
+                ->whereIn('status', [ScholarshipStatus::Live, ScholarshipStatus::Closed])
+                ->count(),
         ]);
     }
 
@@ -106,6 +118,8 @@ class ScholarshipController extends Controller
     public function show(Request $request, Scholarship $scholarship): Response
     {
         Gate::authorize('view', $scholarship);
+
+        $this->recordView($request, $scholarship);
 
         $scholarship->load(['hostCountry', 'studyLevels', 'fieldsOfStudy', 'eligibleCountries']);
 
@@ -127,6 +141,23 @@ class ScholarshipController extends Controller
                     'statusLabel' => $application->status->label(),
                 ],
         ]);
+    }
+
+    /**
+     * Count one view per scholarship and session, ignoring administrators.
+     */
+    private function recordView(Request $request, Scholarship $scholarship): void
+    {
+        $key = 'viewed_scholarships.'.$scholarship->id;
+
+        if ($request->user()->role === UserRole::Admin || $request->session()->has($key)) {
+            return;
+        }
+
+        $request->session()->put($key, true);
+
+        // The base query keeps updated_at and the aggregate cache untouched.
+        Scholarship::query()->whereKey($scholarship->id)->toBase()->increment('views_count');
     }
 
     /**

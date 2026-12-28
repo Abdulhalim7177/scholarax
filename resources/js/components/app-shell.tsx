@@ -1,12 +1,25 @@
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
+import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { SidebarProvider } from '@/components/ui/sidebar';
+import { SidebarProvider, useSidebar } from '@/components/ui/sidebar';
 import type { AppVariant } from '@/types';
 
 type Props = {
     children: ReactNode;
     variant?: AppVariant;
 };
+
+/** Close the phone menu once it has taken someone to another page. */
+function CloseMenuOnNavigate() {
+    const { setOpenMobile } = useSidebar();
+
+    useEffect(
+        () => router.on('navigate', () => setOpenMobile(false)),
+        [setOpenMobile],
+    );
+
+    return null;
+}
 
 export function AppShell({ children, variant = 'sidebar' }: Props) {
     const isOpen = usePage().props.sidebarOpen;
@@ -17,5 +30,10 @@ export function AppShell({ children, variant = 'sidebar' }: Props) {
         );
     }
 
-    return <SidebarProvider defaultOpen={isOpen}>{children}</SidebarProvider>;
+    return (
+        <SidebarProvider defaultOpen={isOpen}>
+            <CloseMenuOnNavigate />
+            {children}
+        </SidebarProvider>
+    );
 }

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -63,6 +64,30 @@ class TeamInvitation extends Model
     public function inviter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'invited_by');
+    }
+
+    /**
+     * Get the open invitations addressed to a user.
+     *
+     * @return Collection<int, array{code: string, inviterName: string, team: array{name: string, slug: string}}>
+     */
+    public static function pendingFor(User $user): Collection
+    {
+        return self::query()
+            ->whereRaw('LOWER(email) = ?', [mb_strtolower($user->email)])
+            ->whereNull('accepted_at')
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->with(['team', 'inviter'])
+            ->get()
+            ->toBase()
+            ->map(fn (TeamInvitation $invitation): array => [
+                'code' => $invitation->code,
+                'inviterName' => $invitation->inviter->name,
+                'team' => [
+                    'name' => $invitation->team->name,
+                    'slug' => $invitation->team->slug,
+                ],
+            ]);
     }
 
     /**

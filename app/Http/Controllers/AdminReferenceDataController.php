@@ -24,7 +24,7 @@ class AdminReferenceDataController extends Controller
     {
         return Inertia::render('admin-reference-data', [
             'countries' => Country::query()
-                ->withCount('scholarships')
+                ->withCount(['scholarships', 'eligibleScholarships', 'studentProfiles', 'mentorProfiles'])
                 ->orderBy('name')
                 ->get()
                 ->map(fn (Country $country) => [
@@ -33,7 +33,10 @@ class AdminReferenceDataController extends Controller
                     'iso2' => $country->iso2,
                     'iso3' => $country->iso3,
                     'isActive' => $country->is_active,
-                    'usage' => $country->scholarships_count,
+                    'usage' => $country->scholarships_count
+                        + $country->eligible_scholarships_count
+                        + $country->student_profiles_count
+                        + $country->mentor_profiles_count,
                 ])
                 ->values(),
             'levels' => StudyLevel::query()
@@ -273,9 +276,12 @@ class AdminReferenceDataController extends Controller
     private function usageCount(Model $record): int
     {
         return match (true) {
-            $record instanceof Country => $record->scholarships()->count(),
-            $record instanceof StudyLevel => $record->scholarships()->count(),
-            $record instanceof FieldOfStudy => $record->scholarships()->count(),
+            $record instanceof Country => $record->scholarships()->withTrashed()->count()
+                + $record->eligibleScholarships()->withTrashed()->count()
+                + $record->studentProfiles()->count()
+                + $record->mentorProfiles()->count(),
+            $record instanceof StudyLevel => $record->scholarships()->withTrashed()->count(),
+            $record instanceof FieldOfStudy => $record->scholarships()->withTrashed()->count(),
             $record instanceof ExpertiseTag => $record->mentorProfiles()->count(),
             default => 0,
         };

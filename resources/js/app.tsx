@@ -1,4 +1,5 @@
 import { createInertiaApp } from '@inertiajs/react';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { FlashToasts } from '@/components/flash-toasts';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -9,15 +10,7 @@ import AdminLayout from '@/layouts/admin-layout';
 import MentorLayout from '@/layouts/mentor-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
-
-const selfContainedAuthPages = [
-    'auth/login',
-    'auth/register',
-    'auth/forgot-password',
-    'auth/reset-password',
-    'auth/verify-email',
-];
+const appName = import.meta.env.VITE_APP_NAME || 'Scholarly';
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
@@ -25,13 +18,14 @@ void createInertiaApp({
         switch (true) {
             case name === 'welcome':
                 return null;
-            case selfContainedAuthPages.includes(name):
-                return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name === 'admin-dashboard':
             case name.startsWith('admin-'):
                 return AdminLayout;
+            // Students browse public mentor profiles from their own workspace.
+            case name === 'mentor-show':
+                return AppLayout;
             case name === 'mentor-dashboard':
             case name.startsWith('mentor-'):
                 return MentorLayout;
@@ -48,6 +42,7 @@ void createInertiaApp({
             <TooltipProvider delayDuration={0}>
                 <FlashToasts />
                 {app}
+                <ConfirmDialog />
                 <Toaster />
             </TooltipProvider>
         );

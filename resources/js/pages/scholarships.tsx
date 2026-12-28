@@ -1,16 +1,13 @@
 import { Head, router } from '@inertiajs/react';
-import { SlidersHorizontal } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { Bookmark, SlidersHorizontal } from 'lucide-react';
+import { useState } from 'react';
 
+import { useSearchFilters } from '@/hooks/use-search-filters';
 import FiltersPanel from '@/layouts/scholarships/filters-panel';
 import Pagination from '@/layouts/scholarships/pagination';
 import ScholarshipCard from '@/layouts/scholarships/scholarship-card';
 import ScholarshipsHeader from '@/layouts/scholarships/scholarships-header';
-import type {
-    ScholarshipFilters,
-    ScholarshipIndexProps,
-    ScholarshipSummary,
-} from '@/types/domain';
+import type { ScholarshipIndexProps, ScholarshipSummary } from '@/types/domain';
 
 export default function Scholarships({
     scholarships,
@@ -18,44 +15,12 @@ export default function Scholarships({
     options,
     savedCount,
 }: ScholarshipIndexProps) {
-    const [query, setQuery] = useState(filters.q);
-    const [showFilters, setShowFilters] = useState(false);
-
-    useEffect(() => {
-        setQuery(filters.q);
-    }, [filters.q]);
-
-    const applyFilters = useCallback(
-        (next: Partial<ScholarshipFilters>) => {
-            const merged = { ...filters, ...next };
-
-            router.get(
-                '/scholarships',
-                {
-                    q: merged.q || undefined,
-                    country: merged.country || undefined,
-                    level: merged.level || undefined,
-                    field: merged.field || undefined,
-                    funding: merged.funding ? 1 : undefined,
-                    sort: merged.sort === 'latest' ? 'latest' : undefined,
-                },
-                { preserveState: true, preserveScroll: true, replace: true },
-            );
-        },
-        [filters],
+    const { query, setQuery, applyFilters } = useSearchFilters(
+        '/scholarships',
+        filters,
+        { sort: 'soonest' },
     );
-
-    useEffect(() => {
-        if (query === filters.q) {
-            return;
-        }
-
-        const timer = window.setTimeout(() => {
-            applyFilters({ q: query });
-        }, 350);
-
-        return () => window.clearTimeout(timer);
-    }, [applyFilters, filters.q, query]);
+    const [showFilters, setShowFilters] = useState(false);
 
     const resetFilters = () => {
         setQuery('');
@@ -65,6 +30,7 @@ export default function Scholarships({
             level: '',
             field: '',
             funding: false,
+            saved: false,
             sort: 'soonest',
         });
     };
@@ -77,7 +43,7 @@ export default function Scholarships({
 
         if (scholarship.saved) {
             router.delete(
-                `/saved-scholarships/${scholarship.id}`,
+                `/saved-scholarships/${scholarship.slug}`,
                 requestOptions,
             );
 
@@ -85,7 +51,7 @@ export default function Scholarships({
         }
 
         router.post(
-            `/saved-scholarships/${scholarship.id}`,
+            `/saved-scholarships/${scholarship.slug}`,
             {},
             requestOptions,
         );
@@ -111,7 +77,7 @@ export default function Scholarships({
         <>
             <Head title="Find scholarships" />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-7xl space-y-8">
+                <div className="mx-auto max-w-7xl space-y-6">
                     <ScholarshipsHeader
                         query={query}
                         onQueryChange={setQuery}
@@ -139,26 +105,33 @@ export default function Scholarships({
                         </div>
                     )}
 
-                    <div className="grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+                    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
                         <div className="hidden lg:block">
                             <FiltersPanel {...panelProps} />
                         </div>
                         <main>
-                            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                <div>
-                                    <p className="text-sm text-scholarly-slate">
+                            <div className="mb-5 flex flex-wrap items-center gap-2">
+                                <div className="mr-auto w-full sm:w-auto">
+                                    <p className="mr-auto text-sm text-scholarly-slate">
                                         <span className="font-bold text-scholarly-navy">
                                             {scholarships.total} scholarships
                                         </span>{' '}
                                         matched to your search
-                                        {savedCount > 0 && (
-                                            <span className="text-scholarly-slate-light">
-                                                {' '}
-                                                · {savedCount} saved
-                                            </span>
-                                        )}
                                     </p>
                                 </div>
+                                <button
+                                    type="button"
+                                    aria-pressed={filters.saved}
+                                    onClick={() =>
+                                        applyFilters({ saved: !filters.saved })
+                                    }
+                                    className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-bold whitespace-nowrap transition ${filters.saved ? 'border-scholarly-blue bg-scholarly-blue-soft text-scholarly-blue' : 'border-scholarly-border bg-scholarly-surface text-scholarly-slate hover:border-scholarly-blue hover:text-scholarly-blue'}`}
+                                >
+                                    <Bookmark
+                                        className={`size-3.5 ${filters.saved ? 'fill-current' : ''}`}
+                                    />
+                                    Saved ({savedCount})
+                                </button>
                                 <button
                                     type="button"
                                     onClick={() =>
@@ -169,7 +142,7 @@ export default function Scholarships({
                                                     : 'soonest',
                                         })
                                     }
-                                    className="inline-flex items-center gap-2 self-start rounded-lg border border-scholarly-border bg-white px-3 py-2 text-xs font-bold text-scholarly-slate transition hover:border-scholarly-blue hover:text-scholarly-blue"
+                                    className="inline-flex items-center gap-2 rounded-lg border border-scholarly-border bg-scholarly-surface px-3 py-2 text-xs font-bold whitespace-nowrap text-scholarly-slate transition hover:border-scholarly-blue hover:text-scholarly-blue"
                                 >
                                     <SlidersHorizontal className="size-3.5" />
                                     Sort:{' '}
@@ -180,7 +153,7 @@ export default function Scholarships({
                             </div>
                             {scholarships.data.length > 0 ? (
                                 <>
-                                    <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
                                         {scholarships.data.map(
                                             (scholarship) => (
                                                 <ScholarshipCard
@@ -194,7 +167,7 @@ export default function Scholarships({
                                     <Pagination paginator={scholarships} />
                                 </>
                             ) : (
-                                <div className="rounded-2xl border border-dashed border-scholarly-border-strong bg-white px-6 py-16 text-center">
+                                <div className="rounded-2xl border border-dashed border-scholarly-border-strong bg-scholarly-surface px-6 py-16 text-center">
                                     <p className="font-display text-2xl text-scholarly-navy">
                                         No scholarships found yet.
                                     </p>

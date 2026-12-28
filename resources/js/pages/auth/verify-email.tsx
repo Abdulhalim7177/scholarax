@@ -1,69 +1,74 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
+import StatusMessage from '@/components/status-message';
 import TextLink from '@/components/text-link';
-import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { logout } from '@/routes';
+import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
 
-export default function VerifyEmail({ status }: { status?: string }) {
+type Props = {
+    email: string;
+    status?: string;
+};
+
+export default function VerifyEmail({ email, status }: Props) {
     return (
         <>
             <Head title="Verify your email" />
 
-            <div className="flex min-h-screen items-center justify-center bg-scholarly-blue-white px-4 py-12">
-                <div className="w-full max-w-md space-y-8 text-center">
-                    <div className="flex justify-center">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-scholarly-blue text-white shadow-lg">
-                            <span className="text-xl">✓</span>
-                        </div>
-                    </div>
+            {status === 'verification-link-sent' && (
+                <StatusMessage>
+                    We’ve sent a new link. It can take a minute to arrive.
+                </StatusMessage>
+            )}
 
-                    <h2 className="mt-6 text-2xl font-bold tracking-tight text-scholarly-navy">
-                        Verify your email
-                    </h2>
-                    <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-                        Please check your inbox and click the verification link
-                        we just sent to activate your account.
-                    </p>
+            <p className="text-sm leading-6 text-scholarly-slate">
+                The link was sent to{' '}
+                <strong className="font-semibold break-all text-scholarly-navy">
+                    {email}
+                </strong>
+                . If you can’t find it, check your spam folder. Wrong address?{' '}
+                <TextLink href={edit()} className="text-scholarly-blue">
+                    Change it
+                </TextLink>
+            </p>
 
-                    {status === 'verification-link-sent' && (
-                        <div className="mt-4 text-sm font-medium text-green-600">
-                            A new verification link has been sent to your email
-                            address.
-                        </div>
-                    )}
-
-                    <div className="space-y-4">
-                        <Form {...send.form()} className="space-y-2">
-                            {({ processing }) => (
-                                <Button
-                                    disabled={processing}
-                                    variant="outline"
-                                    className="w-full bg-scholarly-blue text-white hover:bg-scholarly-blue-dark"
-                                >
-                                    {processing && <Spinner />}
-                                    Resend verification email{' '}
-                                    <ArrowRight className="ml-2 size-4" />
-                                </Button>
-                            )}
-                        </Form>
-
-                        <TextLink
-                            href={logout()}
-                            className="mx-auto block text-sm text-scholarly-blue hover:underline"
+            <Form {...send.form()}>
+                {({ processing, errors }) => (
+                    <div className="space-y-2">
+                        <Button
+                            type="submit"
+                            className="h-11 w-full"
+                            disabled={processing}
                         >
-                            Log out
-                        </TextLink>
+                            {processing && <Spinner />}
+                            Send another link
+                        </Button>
+                        {errors.email && (
+                            <p
+                                role="alert"
+                                className="text-sm text-scholarly-coral-dark"
+                            >
+                                {errors.email}
+                            </p>
+                        )}
                     </div>
-                </div>
-            </div>
+                )}
+            </Form>
+
+            <Link
+                href={logout()}
+                as="button"
+                className="mx-auto block cursor-pointer text-sm font-medium text-scholarly-slate underline underline-offset-4 hover:text-scholarly-navy"
+            >
+                Log out
+            </Link>
         </>
     );
 }
 
 VerifyEmail.layout = {
     title: 'Verify your email',
-    description:
-        'Please verify your email address by clicking on the link we just emailed to you.',
+    description: 'Open the link we emailed you to finish setting up.',
 };

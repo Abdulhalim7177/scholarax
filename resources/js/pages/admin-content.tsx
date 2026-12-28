@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 
+import { confirmAction } from '@/components/confirm-dialog';
+import InputError from '@/components/input-error';
 import type {
     AdminContentBlockRecord,
     AdminContentImpactStat,
@@ -21,6 +23,7 @@ import type {
     AdminContentTestimonial,
     ScholarshipOption,
 } from '@/types/domain';
+import PageHeader from '@/components/page-header';
 
 type TabKey =
     | 'testimonials'
@@ -74,27 +77,19 @@ export default function AdminContent({
         <>
             <Head title="Content" />
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-7xl space-y-7">
-                    <header>
-                        <p className="text-sm font-semibold text-scholarly-blue">
-                            Public experience
-                        </p>
-                        <h1 className="mt-2 font-display text-4xl tracking-[-0.03em] sm:text-5xl">
-                            Content
-                        </h1>
-                        <p className="mt-3 max-w-2xl text-sm leading-6 text-scholarly-slate">
-                            Curate the stories, numbers, and building blocks
-                            that appear across Scholarly.
-                        </p>
-                    </header>
+                <div className="mx-auto max-w-7xl space-y-6">
+                    <PageHeader
+                        title="Content"
+                        description="Curate the stories, numbers, and building blocks that appear across Scholarly."
+                    />
 
-                    <div className="flex gap-1 overflow-x-auto rounded-xl bg-white p-1 shadow-sm">
+                    <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl bg-scholarly-sky/60 p-1">
                         {tabs.map((tab) => (
                             <button
                                 key={tab.key}
                                 type="button"
                                 onClick={() => setActive(tab.key)}
-                                className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold whitespace-nowrap ${active === tab.key ? 'bg-scholarly-blue text-white' : 'text-scholarly-slate hover:text-scholarly-blue'}`}
+                                className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold whitespace-nowrap ${active === tab.key ? 'bg-scholarly-surface text-scholarly-navy shadow-sm' : 'text-scholarly-slate hover:text-scholarly-navy'}`}
                             >
                                 <tab.icon className="size-3.5" />
                                 {tab.label} ({tab.count})
@@ -152,7 +147,7 @@ function ToggleRow({
         <button
             type="button"
             onClick={onToggle}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${visible ? 'bg-scholarly-teal-soft text-scholarly-teal-dark' : 'bg-scholarly-blue-white text-scholarly-slate'}`}
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${visible ? 'bg-scholarly-teal-soft text-scholarly-teal-dark' : 'bg-scholarly-blue-white text-scholarly-slate'}`}
             aria-label={`Toggle visibility for ${label}`}
         >
             {visible ? (
@@ -235,8 +230,8 @@ function TestimonialsManager({
         }
     };
 
-    const remove = (record: AdminContentTestimonial) => {
-        if (!window.confirm('Delete this testimonial?')) {
+    const remove = async (record: AdminContentTestimonial) => {
+        if (!(await confirmAction({ title: 'Delete this testimonial?' }))) {
             return;
         }
 
@@ -246,8 +241,8 @@ function TestimonialsManager({
     };
 
     return (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-            <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
                 <div className="divide-y divide-scholarly-border-soft">
                     {records.map((record) => (
                         <div
@@ -307,7 +302,7 @@ function TestimonialsManager({
                 </div>
             </section>
 
-            <section className="h-fit rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+            <section className="h-fit rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                 <div className="flex items-center justify-between">
                     <h2 className="text-lg font-bold">
                         {editing === null
@@ -480,8 +475,8 @@ function ImpactStatsManager({
         }
     };
 
-    const remove = (record: AdminContentImpactStat) => {
-        if (!window.confirm('Delete this impact stat?')) {
+    const remove = async (record: AdminContentImpactStat) => {
+        if (!(await confirmAction({ title: 'Delete this impact stat?' }))) {
             return;
         }
 
@@ -491,8 +486,8 @@ function ImpactStatsManager({
     };
 
     return (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-            <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
                 <div className="divide-y divide-scholarly-border-soft">
                     {records.map((record) => (
                         <div
@@ -550,7 +545,7 @@ function ImpactStatsManager({
                 </div>
             </section>
 
-            <section className="h-fit rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+            <section className="h-fit rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                 <div className="flex items-center justify-between">
                     <h2 className="text-lg font-bold">
                         {editing === null
@@ -735,8 +730,8 @@ function ContentBlocksManager({
         }
     };
 
-    const remove = (record: AdminContentBlockRecord) => {
-        if (!window.confirm('Delete this content block?')) {
+    const remove = async (record: AdminContentBlockRecord) => {
+        if (!(await confirmAction({ title: 'Delete this content block?' }))) {
             return;
         }
 
@@ -746,8 +741,8 @@ function ContentBlocksManager({
     };
 
     return (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-            <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
                 <div className="divide-y divide-scholarly-border-soft">
                     {records.map((record) => (
                         <div
@@ -755,7 +750,7 @@ function ContentBlocksManager({
                             className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-start"
                         >
                             <div className="min-w-0 flex-1">
-                                <p className="text-xs font-bold text-scholarly-blue uppercase">
+                                <p className="text-xs font-bold text-scholarly-blue">
                                     {record.type}
                                 </p>
                                 <p className="mt-1 text-sm font-bold">
@@ -809,7 +804,7 @@ function ContentBlocksManager({
                 </div>
             </section>
 
-            <section className="h-fit rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+            <section className="h-fit rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                 <div className="flex items-center justify-between">
                     <h2 className="text-lg font-bold">
                         {editing === null
@@ -959,6 +954,7 @@ function TemplatesManager({
         is_active: true,
         sort_order: '0',
     });
+    const [sectionsError, setSectionsError] = useState('');
 
     const reset = () => {
         setEditing(null);
@@ -991,6 +987,8 @@ function TemplatesManager({
     };
 
     const submit = () => {
+        setSectionsError('');
+
         let sections: Array<{ key: string; title: string }> = [];
 
         try {
@@ -999,7 +997,7 @@ function TemplatesManager({
                 sections = parsed;
             }
         } catch {
-            window.alert('Sections must be valid JSON.');
+            setSectionsError('Sections must be valid JSON.');
             return;
         }
 
@@ -1029,8 +1027,12 @@ function TemplatesManager({
         }
     };
 
-    const remove = (record: AdminContentTemplate) => {
-        if (!window.confirm(`Delete template "${record.name}"?`)) {
+    const remove = async (record: AdminContentTemplate) => {
+        if (
+            !(await confirmAction({
+                title: `Delete template "${record.name}"?`,
+            }))
+        ) {
             return;
         }
 
@@ -1040,8 +1042,8 @@ function TemplatesManager({
     };
 
     return (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-            <section className="rounded-2xl border border-scholarly-border bg-white p-5 shadow-sm sm:p-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+            <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
                 <div className="divide-y divide-scholarly-border-soft">
                     {records.map((record) => (
                         <div
@@ -1050,11 +1052,11 @@ function TemplatesManager({
                         >
                             <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <span className="rounded-full bg-scholarly-blue-soft px-2 py-0.5 text-[10px] font-bold text-scholarly-blue">
+                                    <span className="w-fit shrink-0 rounded-full bg-scholarly-blue-soft px-2 py-0.5 text-xs font-bold whitespace-nowrap text-scholarly-blue">
                                         {record.typeLabel}
                                     </span>
                                     {record.isRecommended && (
-                                        <span className="rounded-full bg-scholarly-gold-soft px-2 py-0.5 text-[10px] font-bold text-scholarly-gold-dark">
+                                        <span className="w-fit shrink-0 rounded-full bg-scholarly-gold-soft px-2 py-0.5 text-xs font-bold whitespace-nowrap text-scholarly-gold-dark">
                                             Recommended
                                         </span>
                                     )}
@@ -1065,7 +1067,7 @@ function TemplatesManager({
                                 <p className="mt-1 text-xs text-scholarly-slate">
                                     {record.description}
                                 </p>
-                                <p className="mt-1 text-[11px] text-scholarly-slate-light">
+                                <p className="mt-1 text-xs text-scholarly-slate-light">
                                     {record.usage} documents ·{' '}
                                     {record.sections.length} sections
                                 </p>
@@ -1112,7 +1114,7 @@ function TemplatesManager({
                 </div>
             </section>
 
-            <section className="h-fit rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm">
+            <section className="h-fit rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
                 <div className="flex items-center justify-between">
                     <h2 className="text-lg font-bold">
                         {editing === null ? 'Add template' : 'Edit template'}
@@ -1205,6 +1207,7 @@ function TemplatesManager({
                             }))
                         }
                     />
+                    <InputError message={sectionsError} />
                     <CheckboxField
                         label="Recommended"
                         checked={values.is_recommended}

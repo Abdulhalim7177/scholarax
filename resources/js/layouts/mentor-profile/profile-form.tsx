@@ -11,8 +11,7 @@ const inputClass =
     'mt-1.5 h-11 w-full rounded-lg border border-scholarly-border bg-scholarly-blue-white px-3 text-sm text-scholarly-navy outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft';
 const textAreaClass =
     'mt-1.5 w-full rounded-lg border border-scholarly-border bg-scholarly-blue-white px-3 py-2.5 text-sm leading-6 text-scholarly-navy outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft';
-const labelClass =
-    'text-xs font-bold tracking-[0.12em] text-scholarly-slate uppercase';
+const labelClass = 'text-xs font-bold text-scholarly-slate';
 
 export default function MentorProfileForm({ profile, options }: Props) {
     const avatarInput = useRef<HTMLInputElement>(null);
@@ -77,9 +76,9 @@ export default function MentorProfileForm({ profile, options }: Props) {
     const avatarSrc = avatarPreview ?? profile.avatar_url;
 
     return (
-        <section className="rounded-2xl border border-scholarly-border bg-white p-6 shadow-sm sm:p-8">
+        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6 sm:p-8">
             <div className="flex flex-col gap-6 border-b border-scholarly-border pb-7 sm:flex-row sm:items-center">
-                <div className="relative">
+                <div className="relative w-fit shrink-0">
                     {avatarSrc ? (
                         <img
                             src={avatarSrc}
@@ -92,6 +91,7 @@ export default function MentorProfileForm({ profile, options }: Props) {
                         </div>
                     )}
                     <input
+                        aria-label="Profile photo"
                         ref={avatarInput}
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
@@ -109,7 +109,7 @@ export default function MentorProfileForm({ profile, options }: Props) {
                         type="button"
                         onClick={() => avatarInput.current?.click()}
                         aria-label="Change profile photo"
-                        className="absolute -right-2 -bottom-2 flex size-8 items-center justify-center rounded-full border-2 border-white bg-scholarly-navy text-white"
+                        className="absolute -right-2 -bottom-2 flex size-8 items-center justify-center rounded-full border-2 border-scholarly-surface bg-scholarly-navy text-white"
                     >
                         <Camera className="size-3.5" />
                     </button>
@@ -128,6 +128,7 @@ export default function MentorProfileForm({ profile, options }: Props) {
                     )}
 
                     <input
+                        aria-label="Intro video"
                         ref={videoInput}
                         type="file"
                         accept="video/mp4,video/quicktime,video/webm"
@@ -141,7 +142,7 @@ export default function MentorProfileForm({ profile, options }: Props) {
                     <button
                         type="button"
                         onClick={() => videoInput.current?.click()}
-                        className="mt-3 inline-flex items-center gap-2 rounded-lg border border-scholarly-border px-3 py-2 text-xs font-bold text-scholarly-slate transition hover:border-scholarly-blue hover:text-scholarly-blue"
+                        className="mt-3 inline-flex items-center gap-2 rounded-lg border border-scholarly-border px-3 py-2 text-xs font-bold whitespace-nowrap text-scholarly-slate transition hover:border-scholarly-blue hover:text-scholarly-blue"
                     >
                         <Video className="size-3.5" />
                         {videoName ??
@@ -157,7 +158,10 @@ export default function MentorProfileForm({ profile, options }: Props) {
                 </div>
             </div>
 
-            <form onSubmit={submit} className="mt-7 grid gap-5 sm:grid-cols-2">
+            <form
+                onSubmit={submit}
+                className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2"
+            >
                 <label className="block">
                     <span className={labelClass}>Display name</span>
                     <input
@@ -278,7 +282,7 @@ export default function MentorProfileForm({ profile, options }: Props) {
                         placeholder="English, French"
                         className={inputClass}
                     />
-                    <span className="mt-1 block text-[11px] text-scholarly-slate-light">
+                    <span className="mt-1 block text-xs text-scholarly-slate-light">
                         Separate languages with commas.
                     </span>
                 </label>
@@ -339,7 +343,7 @@ export default function MentorProfileForm({ profile, options }: Props) {
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="inline-flex h-11 items-center gap-2 rounded-xl bg-scholarly-blue px-5 text-sm font-bold text-white transition hover:bg-scholarly-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex h-11 items-center gap-2 rounded-xl bg-scholarly-blue px-5 text-sm font-bold whitespace-nowrap text-white transition hover:bg-scholarly-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <Save className="size-4" /> Save profile
                     </button>
