@@ -14,6 +14,7 @@ use App\Models\MentorSession;
 use App\Models\Mentorship;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 
 final class MentorWorkspaceData
@@ -153,9 +154,7 @@ final class MentorWorkspaceData
 
         $summary = self::learnerSummary($mentorship);
 
-        // Once a mentorship has ended, the learner's applications are private again.
-        $applications = $mentorship->student->applications
-            ->filter(fn () => $mentorship->status->allowsMessages())
+        $applications = self::visibleApplications($mentorship)
             ->sortByDesc('updated_at')
             ->map(fn (Application $application) => [
                 'id' => $application->id,
@@ -604,7 +603,8 @@ final class MentorWorkspaceData
     private static function learnerSummary(Mentorship $mentorship): array
     {
         $student = $mentorship->student;
-        $applications = $student->applications;
+        $hasEnded = ! $mentorship->status->allowsMessages();
+        $applications = self::visibleApplications($mentorship);
         $progress = (int) round((float) ($applications->avg('progress') ?? 0));
 
         $nextTask = $applications
@@ -613,7 +613,7 @@ final class MentorWorkspaceData
 
         $next = $nextTask->title
             ?? $applications->first()->next_step
-            ?? 'Set application goals';
+            ?? ($hasEnded ? 'Mentorship ended' : 'Set application goals');
 
         $status = $mentorship->status->label();
         $statusTone = 'active';
@@ -638,7 +638,7 @@ final class MentorWorkspaceData
             'studentId' => $student->id,
             'name' => $student->name,
             'initials' => self::initials($student->name),
-            'email' => $student->email,
+            'email' => $hasEnded ? null : $student->email,
             'avatarUrl' => $student->avatar_url,
             'goal' => $mentorship->goals ?? $applications->first()?->scholarship->title ?? 'Scholarship preparation',
             'progress' => $progress,
@@ -659,6 +659,18 @@ final class MentorWorkspaceData
                 : null,
             'messageUrl' => '/mentor-messages?mentorship='.$mentorship->id,
         ];
+    }
+
+    /**
+     * Get the applications a mentor may follow, which are private again once the mentorship ends.
+     *
+     * @return Collection<int, Application>
+     */
+    private static function visibleApplications(Mentorship $mentorship): Collection
+    {
+        return $mentorship->status->allowsMessages()
+            ? $mentorship->student->applications
+            : new Collection;
     }
 
     /**

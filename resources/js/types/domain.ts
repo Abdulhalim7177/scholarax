@@ -774,7 +774,7 @@ export type MentorLearner = {
     studentId: number;
     name: string;
     initials: string;
-    email: string;
+    email: string | null;
     avatarUrl: string | null;
     goal: string;
     progress: number;

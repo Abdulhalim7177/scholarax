@@ -60,10 +60,12 @@ class MentorLearnerController extends Controller
 
         $status = MentorshipStatus::from((string) $request->validated('status'));
 
-        // A mentorship the learner ended can only be restarted by the learner.
-        if ($mentorship->status === MentorshipStatus::Cancelled) {
+        // Restarting gives access to the learner's documents, so only they can do it.
+        if (! $mentorship->status->allowsMessages()) {
             throw ValidationException::withMessages([
-                'status' => __('The learner ended this mentorship.'),
+                'status' => $mentorship->status === MentorshipStatus::Cancelled
+                    ? __('The learner ended this mentorship.')
+                    : __('This mentorship has ended. The learner can ask to start it again.'),
             ]);
         }
 

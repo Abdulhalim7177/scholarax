@@ -64,7 +64,24 @@ test('a mentor loses access to documents when the student ends the mentorship', 
         ->and($mentor->can('update', $finishedReview))->toBeFalse();
     $this->actingAs($mentor)
         ->get(route('mentor-learners.show', $mentorship))
-        ->assertInertia(fn (Assert $page) => $page->has('applications', 0));
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('applications', 0)
+            ->where('learner.applicationCount', 0)
+            ->where('learner.email', null));
+});
+
+test('a mentor cannot reopen a mentorship they completed', function () {
+    $mentor = User::factory()->mentor()->create();
+    $mentorship = Mentorship::factory()->create([
+        'mentor_profile_id' => MentorProfile::factory()->for($mentor)->create()->id,
+    ]);
+    $change = fn (string $status) => $this->actingAs($mentor)
+        ->patch(route('mentor-learners.update', $mentorship), ['status' => $status]);
+
+    $change('completed')->assertSessionHasNoErrors();
+    $change('active')->assertSessionHasErrors('status');
+
+    expect($mentorship->refresh()->status->value)->toBe('completed');
 });
 
 test('a review deleted by moderators cannot be posted again', function () {

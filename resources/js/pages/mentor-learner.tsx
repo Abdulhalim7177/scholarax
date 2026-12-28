@@ -52,7 +52,7 @@ export default function MentorLearner({
             !(await confirmAction({
                 title: `Complete your mentorship with ${learner.name}?`,
                 description:
-                    'Upcoming sessions will be cancelled and messages turned off.',
+                    'Upcoming sessions will be cancelled and messages turned off. Only the learner can start it again.',
                 confirmLabel: 'Complete mentorship',
             }))
         ) {
@@ -92,7 +92,8 @@ export default function MentorLearner({
                                     <p
                                         className={`mt-1 text-sm ${statusClasses[learner.statusTone]}`}
                                     >
-                                        {learner.status} · {learner.email}
+                                        {learner.status}
+                                        {learner.email && ` · ${learner.email}`}
                                     </p>
                                 </div>
                             </div>
@@ -104,7 +105,9 @@ export default function MentorLearner({
                                     <MessageCircle className="size-4" /> Message
                                     learner
                                 </Link>
-                                {learner.mentorshipStatus !== 'cancelled' && (
+                                {['active', 'paused'].includes(
+                                    learner.mentorshipStatus,
+                                ) && (
                                     <select
                                         aria-label="Mentorship status"
                                         value={learner.mentorshipStatus}
