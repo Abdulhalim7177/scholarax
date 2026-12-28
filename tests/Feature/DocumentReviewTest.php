@@ -6,6 +6,8 @@ use App\Enums\DocumentReviewStatus;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\DocumentReview;
+use App\Models\MentorProfile;
+use App\Models\Mentorship;
 use App\Models\User;
 
 /**
@@ -17,6 +19,11 @@ function documentReviewSetup(): array
 {
     $mentor = User::factory()->mentor()->create(['name' => 'Dr. Maya Chen']);
     $student = User::factory()->create(['name' => 'Amina Yusuf']);
+
+    Mentorship::factory()->create([
+        'student_id' => $student->id,
+        'mentor_profile_id' => MentorProfile::factory()->for($mentor)->create()->id,
+    ]);
 
     $application = Application::factory()->create([
         'student_id' => $student->id,

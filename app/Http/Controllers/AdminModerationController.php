@@ -233,6 +233,7 @@ class AdminModerationController extends Controller
             $target->forceFill([
                 'verification_status' => VerificationStatus::Rejected,
                 'verified_at' => null,
+                'rejected_at' => CarbonImmutable::now(),
                 'verification_note' => 'Hidden after a moderation review.',
                 'is_featured' => false,
             ])->save();
@@ -268,7 +269,9 @@ class AdminModerationController extends Controller
         }
 
         if ($target instanceof MentorReview) {
-            $target->delete();
+            // The emptied row stays, because a student who could rate again
+            // from scratch would put the removed review straight back.
+            $target->forceFill(['is_published' => false, 'comment' => null])->save();
             $target->mentorProfile->refreshStats();
 
             return;

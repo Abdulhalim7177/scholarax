@@ -153,7 +153,9 @@ final class MentorWorkspaceData
 
         $summary = self::learnerSummary($mentorship);
 
+        // Once a mentorship has ended, the learner's applications are private again.
         $applications = $mentorship->student->applications
+            ->filter(fn () => $mentorship->status->allowsMessages())
             ->sortByDesc('updated_at')
             ->map(fn (Application $application) => [
                 'id' => $application->id,

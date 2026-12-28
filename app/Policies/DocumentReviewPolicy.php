@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Enums\UserRole;
 use App\Models\DocumentReview;
+use App\Models\Mentorship;
 use App\Models\User;
 
 class DocumentReviewPolicy
@@ -13,6 +14,8 @@ class DocumentReviewPolicy
      */
     public function update(User $user, DocumentReview $review): bool
     {
-        return $review->mentor_id === $user->id || $user->role === UserRole::Admin;
+        return $user->role === UserRole::Admin
+            || ($review->mentor_id === $user->id
+                && Mentorship::isCurrentBetween($user, $review->applicationDocument->application->student_id));
     }
 }
