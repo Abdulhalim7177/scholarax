@@ -24,6 +24,7 @@ class AdminMentorVerificationController extends Controller
         $mentorProfile->forceFill([
             'verification_status' => VerificationStatus::Verified,
             'verified_at' => CarbonImmutable::now(),
+            'rejected_at' => null,
             'verification_note' => null,
         ])->save();
 
@@ -59,6 +60,7 @@ class AdminMentorVerificationController extends Controller
         $mentorProfile->forceFill([
             'verification_status' => VerificationStatus::Rejected,
             'verified_at' => null,
+            'rejected_at' => CarbonImmutable::now(),
             'verification_note' => $note,
         ])->save();
 

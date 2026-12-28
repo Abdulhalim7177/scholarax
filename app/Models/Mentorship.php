@@ -150,7 +150,26 @@ class Mentorship extends Model
             $this->sessions()
                 ->whereIn('status', [MentorSessionStatus::Requested, MentorSessionStatus::Confirmed])
                 ->update(['status' => MentorSessionStatus::Cancelled]);
+
+            // Finished feedback stays with the student; unanswered requests go.
+            DocumentReview::query()
+                ->open()
+                ->where('mentor_id', $this->mentorProfile->user_id)
+                ->whereHas('applicationDocument.application', fn (Builder $query) => $query->where('student_id', $this->student_id))
+                ->delete();
         }
+    }
+
+    /**
+     * Determine whether the mentor is working with the student right now.
+     */
+    public static function isCurrentBetween(User $mentor, int $studentId): bool
+    {
+        return self::query()
+            ->where('student_id', $studentId)
+            ->whereIn('status', [MentorshipStatus::Active, MentorshipStatus::Paused])
+            ->whereHas('mentorProfile', fn (Builder $query) => $query->where('user_id', $mentor->id))
+            ->exists();
     }
 
     /**

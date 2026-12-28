@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\UserRole;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
+use App\Models\Mentorship;
 use App\Models\User;
 
 class ApplicationDocumentPolicy
@@ -24,7 +25,8 @@ class ApplicationDocumentPolicy
     {
         return $document->application->isOwnedBy($user)
             || $user->role === UserRole::Admin
-            || $document->reviews()->where('mentor_id', $user->id)->exists();
+            || ($document->reviews()->where('mentor_id', $user->id)->exists()
+                && Mentorship::isCurrentBetween($user, $document->application->student_id));
     }
 
     /**

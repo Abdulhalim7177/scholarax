@@ -35,7 +35,8 @@ class MentorProfilePolicy
             return $profile->verification_status->isVerified();
         }
 
-        return $profile->verification_status !== VerificationStatus::Rejected;
+        return $profile->rejected_at === null
+            && $profile->verification_status !== VerificationStatus::Rejected;
     }
 
     /**

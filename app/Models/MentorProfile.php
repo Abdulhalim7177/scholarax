@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $intro_video_path
  * @property VerificationStatus $verification_status
  * @property CarbonImmutable|null $verified_at
+ * @property CarbonImmutable|null $rejected_at
  * @property string|null $verification_note
  * @property AvailabilityStatus $availability_status
  * @property int $response_time_minutes
@@ -65,6 +66,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'intro_video_path',
     'verification_status',
     'verified_at',
+    'rejected_at',
     'verification_note',
     'availability_status',
     'response_time_minutes',
@@ -91,6 +93,7 @@ class MentorProfile extends Model
             'verification_status' => VerificationStatus::class,
             'availability_status' => AvailabilityStatus::class,
             'verified_at' => 'datetime',
+            'rejected_at' => 'datetime',
             'years_experience' => 'integer',
             'response_time_minutes' => 'integer',
             'rating_avg' => 'decimal:2',
@@ -179,7 +182,10 @@ class MentorProfile extends Model
             return;
         }
 
-        $query->where('verification_status', '!=', VerificationStatus::Rejected);
+        // Stays set until an admin verifies the profile, so a mentor cannot
+        // undo a rejection or takedown by saving their profile.
+        $query->whereNull('rejected_at')
+            ->where('verification_status', '!=', VerificationStatus::Rejected);
     }
 
     /**

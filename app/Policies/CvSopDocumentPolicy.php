@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Enums\UserRole;
 use App\Models\CvSopDocument;
+use App\Models\Mentorship;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -24,9 +25,10 @@ class CvSopDocumentPolicy
     {
         return $document->isOwnedBy($user)
             || $user->role === UserRole::Admin
-            || $document->applicationDocuments()
+            || ($document->applicationDocuments()
                 ->whereHas('reviews', fn (Builder $query) => $query->where('mentor_id', $user->id))
-                ->exists();
+                ->exists()
+                && Mentorship::isCurrentBetween($user, $document->user_id));
     }
 
     /**
