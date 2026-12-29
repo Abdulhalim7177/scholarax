@@ -38,7 +38,7 @@ class CvSopDocumentPolicy
      */
     public function update(User $user, CvSopDocument $document): bool
     {
-        return $document->isOwnedBy($user) || $user->role === UserRole::Admin;
+        return $document->isOwnedBy($user);
     }
 
     /**
@@ -54,6 +54,6 @@ class CvSopDocumentPolicy
      */
     public function attach(User $user, CvSopDocument $document): bool
     {
-        return $document->isOwnedBy($user) || $user->role === UserRole::Admin;
+        return $document->isOwnedBy($user);
     }
 }

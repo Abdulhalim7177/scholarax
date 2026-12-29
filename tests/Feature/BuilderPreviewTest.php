@@ -100,6 +100,10 @@ test('a reviewer receives only what is printed', function () {
             ->missing('document.details.application_notes'));
     $this->get(route('builder-documents.photo', $document))->assertNotFound();
     $this->get(route('builder-documents.edit', $document))->assertForbidden();
+    $this->patchJson(route('builder-documents.update', $document), ['revision' => 99, 'save_id' => 'x', 'title' => 'Changed'])
+        ->assertForbidden()
+        ->assertDontSee('Private');
+    $this->delete(route('builder-documents.photo.destroy', $document))->assertForbidden();
 
     $this->actingAs($document->user)->get(route('builder-documents.photo', $document))->assertOk();
     $this->get(route('builder-documents.preview', $document))
