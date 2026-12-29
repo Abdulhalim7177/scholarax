@@ -65,7 +65,8 @@ class LinkChecker
                 }
 
                 foreach ($addresses as $address) {
-                    if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === false) {
+                    // A valid public address comes back unchanged.
+                    if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) !== $address) {
                         return LinkResult::Refused;
                     }
                 }
