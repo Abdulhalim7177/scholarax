@@ -40,6 +40,7 @@ class ScholarshipFactory extends Factory
             'status' => ScholarshipStatus::Live,
             'is_featured' => false,
             'verified_at' => now(),
+            'checked_at' => now(),
             'published_at' => now(),
             'created_by' => null,
             'approved_by' => null,

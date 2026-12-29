@@ -190,6 +190,10 @@ final class MentorWorkspaceData
             ->map(fn (Application $application) => [
                 'id' => $application->id,
                 'scholarship' => $application->scholarship->title,
+                'scholarshipUrl' => $application->scholarship->isLive() && ! $application->scholarship->trashed()
+                    ? '/scholarships/'.$application->scholarship->slug
+                    : null,
+                'check' => ScholarshipData::check($application->scholarship),
                 'status' => $application->status->value,
                 'statusLabel' => $application->status->label(),
                 'progress' => $application->progress,

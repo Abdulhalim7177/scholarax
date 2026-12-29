@@ -121,6 +121,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::delete('admin-scholarships/{scholarship}', [AdminScholarshipController::class, 'destroy'])->name('admin-scholarships.destroy');
     Route::post('admin-scholarships/{scholarship}/approve', [AdminScholarshipController::class, 'approve'])->name('admin-scholarships.approve');
     Route::post('admin-scholarships/{scholarship}/reject', [AdminScholarshipController::class, 'reject'])->name('admin-scholarships.reject');
+    Route::post('admin-scholarships/{scholarship}/check', [AdminScholarshipController::class, 'check'])->name('admin-scholarships.check');
     Route::post('admin-scholarships/{scholarship}/archive', [AdminScholarshipController::class, 'archive'])->name('admin-scholarships.archive');
     Route::post('admin-scholarships/{scholarship}/feature', [AdminScholarshipController::class, 'toggleFeature'])->name('admin-scholarships.feature');
     Route::post('admin-scholarships/{scholarship}/restore', [AdminScholarshipController::class, 'restore'])->name('admin-scholarships.restore');

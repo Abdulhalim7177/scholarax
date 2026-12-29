@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\FundingType;
+use App\Enums\ReportStatus;
 use App\Enums\ScholarshipStatus;
 use Database\Factories\ScholarshipFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -34,6 +36,11 @@ use Illuminate\Support\Carbon;
  * @property ScholarshipStatus $status
  * @property bool $is_featured
  * @property Carbon|null $verified_at
+ * @property Carbon|null $checked_at
+ * @property Carbon|null $link_checked_at
+ * @property int $link_failures
+ * @property string|null $link_problem
+ * @property int|null $open_reports_count
  * @property Carbon|null $published_at
  * @property int|null $created_by
  * @property int|null $approved_by
@@ -68,6 +75,10 @@ use Illuminate\Support\Carbon;
     'status',
     'is_featured',
     'verified_at',
+    'checked_at',
+    'link_checked_at',
+    'link_failures',
+    'link_problem',
     'published_at',
     'created_by',
     'approved_by',
@@ -79,6 +90,11 @@ class Scholarship extends Model
     use HasFactory, SoftDeletes;
 
     /**
+     * Days after which a listing should be compared with the official page again.
+     */
+    public const RECHECK_AFTER_DAYS = 60;
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -88,6 +104,9 @@ class Scholarship extends Model
         return [
             'deadline_at' => 'datetime',
             'verified_at' => 'datetime',
+            'checked_at' => 'datetime',
+            'link_checked_at' => 'datetime',
+            'link_failures' => 'integer',
             'published_at' => 'datetime',
             'funding_type' => FundingType::class,
             'status' => ScholarshipStatus::class,
@@ -183,6 +202,67 @@ class Scholarship extends Model
     public function applications(): HasMany
     {
         return $this->hasMany(Application::class);
+    }
+
+    /**
+     * Get the reports people sent about the listing that nobody has answered.
+     *
+     * @return MorphMany<ContentReport, $this>
+     */
+    public function openReports(): MorphMany
+    {
+        return $this->morphMany(ContentReport::class, 'reportable')->where('status', ReportStatus::Open);
+    }
+
+    /**
+     * Limit the query to live listings that someone should compare with the official page.
+     *
+     * @param  Builder<Scholarship>  $query
+     */
+    public function scopeNeedsChecking(Builder $query): void
+    {
+        $query
+            ->where('status', ScholarshipStatus::Live)
+            ->where(fn (Builder $query) => $query
+                ->whereNull('checked_at')
+                ->orWhere('checked_at', '<', now()->subDays(self::RECHECK_AFTER_DAYS))
+                ->orWhereNull('application_url')
+                ->orWhereNotNull('link_problem')
+                ->orWhereHas('openReports'));
+    }
+
+    /**
+     * Determine whether the details were last confirmed too long ago to rely on.
+     */
+    public function isStale(): bool
+    {
+        return $this->checked_at === null
+            || $this->checked_at->lessThan(now()->subDays(self::RECHECK_AFTER_DAYS));
+    }
+
+    /**
+     * Explain to an administrator why the listing needs checking.
+     *
+     * @return list<string>
+     */
+    public function checkReasons(): array
+    {
+        if (! $this->isLive()) {
+            return [];
+        }
+
+        $reports = $this->open_reports_count ?? $this->openReports()->count();
+
+        return array_values(array_filter([
+            $reports > 0 ? trans_choice('{1} 1 open report.|[2,*] :count open reports.', $reports) : null,
+            $this->link_problem,
+            $this->application_url === null ? 'There is no official link.' : null,
+            match (true) {
+                $this->checked_at === null => 'Never checked.',
+                $this->isStale() => 'Last checked more than '.self::RECHECK_AFTER_DAYS.' days ago.',
+                default => null,
+            },
+        ]));
     }
 
     /**

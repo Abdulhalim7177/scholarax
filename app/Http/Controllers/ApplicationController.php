@@ -11,6 +11,7 @@ use App\Models\Scholarship;
 use App\Support\ActivityLogger;
 use App\Support\ApplicationData;
 use App\Support\MentorshipData;
+use App\Support\ScholarshipData;
 use App\Support\StudentProfileData;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -159,6 +160,7 @@ class ApplicationController extends Controller
                 'level' => $scholarship->studyLevels->pluck('name')->implode(' / '),
                 'deadline' => $scholarship->deadline_at?->format('j M Y'),
                 'summary' => $scholarship->summary,
+                'check' => ScholarshipData::check($scholarship),
                 'requiredDocuments' => $scholarship->required_documents ?? [],
             ]);
 

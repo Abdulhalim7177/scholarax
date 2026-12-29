@@ -28,6 +28,10 @@ type Props = {
     type: ReportableType;
     id: number;
     label?: string;
+    title?: string;
+    description?: string;
+    defaultReason?: string;
+    detailsPlaceholder?: string;
     className?: string;
 };
 
@@ -35,11 +39,15 @@ export default function ReportButton({
     type,
     id,
     label = 'Report',
+    title = `Report this ${type}`,
+    description = 'Our moderation team reviews every report. The other person is not told who sent it.',
+    defaultReason = 'spam',
+    detailsPlaceholder,
     className = 'text-xs font-semibold text-scholarly-slate-light hover:text-scholarly-coral-dark',
 }: Props) {
     const [open, setOpen] = useState(false);
     const fieldId = useId();
-    const form = useForm({ type, id, reason: 'spam', details: '' });
+    const form = useForm({ type, id, reason: defaultReason, details: '' });
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -66,11 +74,8 @@ export default function ReportButton({
             <DialogContent>
                 <form onSubmit={submit} className="space-y-4">
                     <DialogHeader>
-                        <DialogTitle>Report this {type}</DialogTitle>
-                        <DialogDescription>
-                            Our moderation team reviews every report. The other
-                            person is not told who sent it.
-                        </DialogDescription>
+                        <DialogTitle>{title}</DialogTitle>
+                        <DialogDescription>{description}</DialogDescription>
                     </DialogHeader>
                     <div>
                         <label
@@ -113,6 +118,7 @@ export default function ReportButton({
                             }
                             rows={3}
                             maxLength={1000}
+                            placeholder={detailsPlaceholder}
                             className="mt-1 w-full rounded-lg border border-scholarly-border bg-scholarly-surface p-3 text-sm outline-none focus:border-scholarly-blue"
                         />
                         <InputError

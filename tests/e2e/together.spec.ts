@@ -382,3 +382,50 @@ test('a pending mentor appears in the directory after approval', async ({
     await student.reload();
     await expect(student.getByText('Tunde Adeyemi')).toBeVisible();
 });
+
+test('a student reports an outdated scholarship and an admin checks it', async ({
+    app,
+    as,
+    page: visitor,
+}) => {
+    app.artisan(
+        'tinker',
+        "--execute=DB::table('scholarships')->where('slug', 'chevening-scholarships')->update(['checked_at' => now()->subDays(61)]);",
+    );
+    const warning = 'Confirm details on the official site';
+    const student = await as('student');
+    const admin = await as('admin');
+
+    await visitor.goto('/');
+    await expect(visitor.getByText(/^Checked \d/).first()).toBeVisible();
+
+    await student.goto('/scholarships?q=chevening');
+    await expect(student.getByRole('article')).toContainText(warning);
+    await student.getByRole('link', { name: 'View scholarship' }).click();
+    await expect(
+        student.getByText(/Details may have changed since then/),
+    ).toBeVisible();
+    await expect(
+        student.getByRole('link', { name: 'Apply on the official site' }),
+    ).toHaveAttribute('href', 'https://www.chevening.org/scholarships/');
+    await student.getByRole('button', { name: 'Something’s wrong' }).click();
+    const dialog = student.getByRole('dialog');
+    await expect(dialog.getByRole('combobox')).toHaveValue('misinformation');
+    await dialog.getByRole('textbox').fill('The deadline moved to 3 March.');
+    await dialog.getByRole('button', { name: /send|submit|report/i }).click();
+    await expect(dialog).toBeHidden();
+
+    await admin.goto('/admin-dashboard');
+    await admin.getByRole('link', { name: /Scholarships to check/ }).click();
+    const row = admin.getByRole('row', { name: /Chevening/ });
+    await expect(row).toContainText('1 open report');
+    await expect(row).toContainText('Last checked more than 60 days ago.');
+    await row.getByRole('link', { name: 'Edit' }).click();
+    await admin.getByRole('button', { name: 'Mark as checked' }).click();
+    await expectToast(admin, 'Marked as checked today.');
+
+    await student.reload();
+    await expect(
+        student.getByText(/We compared this listing with the official site/),
+    ).toBeVisible();
+});

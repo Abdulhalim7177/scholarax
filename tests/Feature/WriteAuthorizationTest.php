@@ -102,6 +102,7 @@ function adminWriteRoutes(array $fixtures): array
         ['delete', route('admin-scholarships.destroy', $fixtures['scholarship'])],
         ['post', route('admin-scholarships.approve', $fixtures['scholarship'])],
         ['post', route('admin-scholarships.reject', $fixtures['scholarship'])],
+        ['post', route('admin-scholarships.check', $fixtures['scholarship'])],
         ['post', route('admin-scholarships.archive', $fixtures['scholarship'])],
         ['post', route('admin-scholarships.feature', $fixtures['scholarship'])],
         ['post', route('admin-scholarships.restore', $fixtures['scholarship'])],

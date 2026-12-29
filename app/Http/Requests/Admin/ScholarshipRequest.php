@@ -34,7 +34,7 @@ class ScholarshipRequest extends FormRequest
             'host_country_id' => ['nullable', 'integer', 'exists:countries,id'],
             'funding_type' => ['required', Rule::enum(FundingType::class)],
             'deadline_at' => ['required', 'date'],
-            'application_url' => ['nullable', 'url', 'max:2048'],
+            'application_url' => ['nullable', 'url:http,https', 'max:2048'],
             'eligibility' => ['nullable', 'string'],
             'required_documents' => ['nullable', 'array'],
             'required_documents.*' => ['string', 'max:255'],

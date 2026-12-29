@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { BookOpen, Bookmark, MapPin } from 'lucide-react';
 
+import ListingCheck from '@/components/listing-check';
 import type { ScholarshipSummary } from '@/types/domain';
 
 type Props = {
@@ -55,6 +56,10 @@ export default function SavedScholarships({ scholarships }: Props) {
                                     {scholarship.level}
                                 </p>
                             </div>
+                            <ListingCheck
+                                check={scholarship.check}
+                                className="mt-2"
+                            />
                             <span className="mt-4 w-fit shrink-0 rounded-full bg-scholarly-teal-soft px-2.5 py-1 text-xs font-bold whitespace-nowrap text-scholarly-teal-dark">
                                 {scholarship.funding}
                             </span>

@@ -193,6 +193,7 @@ class ScholarshipSeeder extends Seeder
                     'status' => $data['status'],
                     'is_featured' => $data['is_featured'],
                     'verified_at' => $isLive ? now() : null,
+                    'checked_at' => $isLive ? now() : null,
                     'published_at' => $isLive ? now() : null,
                     'created_by' => $adminId,
                     'approved_by' => $isLive ? $adminId : null,

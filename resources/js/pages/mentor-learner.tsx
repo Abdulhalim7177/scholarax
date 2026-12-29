@@ -6,6 +6,7 @@ import {
     TrendingUp,
 } from 'lucide-react';
 
+import ListingCheck from '@/components/listing-check';
 import { confirmAction } from '@/components/confirm-dialog';
 import { localTime, sessionDay } from '@/lib/format';
 import type { MentorLearnerDetailProps } from '@/types/domain';
@@ -159,7 +160,20 @@ export default function MentorLearner({
                                     >
                                         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                             <p className="text-sm font-bold">
-                                                {application.scholarship}
+                                                {application.scholarshipUrl ? (
+                                                    <Link
+                                                        href={
+                                                            application.scholarshipUrl
+                                                        }
+                                                        className="hover:text-scholarly-blue hover:underline"
+                                                    >
+                                                        {
+                                                            application.scholarship
+                                                        }
+                                                    </Link>
+                                                ) : (
+                                                    application.scholarship
+                                                )}
                                             </p>
                                             <span className="w-fit shrink-0 rounded-full bg-scholarly-blue-soft px-2.5 py-1 text-xs font-bold whitespace-nowrap text-scholarly-blue">
                                                 {application.statusLabel}
@@ -185,6 +199,12 @@ export default function MentorLearner({
                                                 )}
                                             </span>
                                         </div>
+                                        {application.scholarshipUrl && (
+                                            <ListingCheck
+                                                check={application.check}
+                                                className="mt-2"
+                                            />
+                                        )}
                                         {application.nextStep !== null && (
                                             <p className="mt-2 text-xs text-scholarly-slate">
                                                 Next:{' '}

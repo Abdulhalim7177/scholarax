@@ -1,6 +1,7 @@
 import { Bookmark, CalendarDays, MapPin } from 'lucide-react';
 import { Link } from '@inertiajs/react';
 
+import ListingCheck from '@/components/listing-check';
 import type { ScholarshipSummary } from '@/types/domain';
 
 type ScholarshipCardProps = {
@@ -86,6 +87,7 @@ export default function ScholarshipCard({
                     </span>
                 </div>
             </div>
+            <ListingCheck check={scholarship.check} className="mt-3" />
             <div className="mt-4 flex items-center justify-between gap-3">
                 <span className="w-fit shrink-0 rounded-full bg-scholarly-teal-soft px-2.5 py-1 text-xs font-bold whitespace-nowrap text-scholarly-teal-dark">
                     {scholarship.funding}

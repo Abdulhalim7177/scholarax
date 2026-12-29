@@ -32,12 +32,22 @@ class AdminScholarshipController extends Controller
             'status' => (string) $request->input('status', ''),
         ];
 
-        $query = Scholarship::query()->with(['hostCountry', 'studyLevels', 'fieldsOfStudy']);
+        $query = Scholarship::query()
+            ->with(['hostCountry', 'studyLevels', 'fieldsOfStudy'])
+            ->withCount('openReports');
 
         $onlyTrashed = $filters['status'] === 'deleted';
 
         if ($onlyTrashed) {
             $query->onlyTrashed();
+        } elseif ($filters['status'] === 'recheck') {
+            // Known problems first, then the listings students will act on soonest.
+            $query->needsChecking()
+                ->orderByRaw('case when link_problem is not null or application_url is null then 0 else 1 end')
+                ->orderByDesc('open_reports_count')
+                ->orderByRaw('deadline_at is null')
+                ->orderBy('deadline_at')
+                ->orderBy('checked_at');
         } elseif ($filters['status'] !== '' && ScholarshipStatus::tryFrom($filters['status']) !== null) {
             $query->where('status', $filters['status']);
         }
@@ -72,6 +82,10 @@ class AdminScholarshipController extends Controller
                 'updatedAt' => $scholarship->updated_at?->toIso8601String(),
                 'isFeatured' => $scholarship->is_featured,
                 'isTrashed' => $scholarship->trashed(),
+                'applicationUrl' => $scholarship->application_url,
+                'checkedAt' => $scholarship->checked_at?->toIso8601String(),
+                'openReports' => $scholarship->open_reports_count,
+                'checkReasons' => $scholarship->trashed() ? [] : $scholarship->checkReasons(),
             ]);
 
         return Inertia::render('admin-scholarships', [
@@ -79,6 +93,7 @@ class AdminScholarshipController extends Controller
             'filters' => $filters,
             'statuses' => [
                 ['value' => '', 'label' => 'All scholarships'],
+                ['value' => 'recheck', 'label' => 'Needs checking'],
                 ...collect(ScholarshipStatus::cases())
                     ->map(fn (ScholarshipStatus $status) => [
                         'value' => $status->value,
@@ -95,6 +110,7 @@ class AdminScholarshipController extends Controller
                 'pending' => Scholarship::query()
                     ->where('status', ScholarshipStatus::Pending)
                     ->count(),
+                'needsChecking' => Scholarship::query()->needsChecking()->count(),
             ],
         ]);
     }
@@ -203,6 +219,7 @@ class AdminScholarshipController extends Controller
         $scholarship->update([
             'status' => ScholarshipStatus::Live,
             'verified_at' => now(),
+            'checked_at' => now(),
             'published_at' => now(),
             'approved_by' => $request->user()->id,
         ]);
@@ -218,6 +235,33 @@ class AdminScholarshipController extends Controller
             'type' => 'success',
             'message' => __('Scholarship approved and published.'),
         ]);
+
+        return back();
+    }
+
+    /**
+     * Record that an administrator compared the listing with the official page.
+     */
+    public function check(Request $request, Scholarship $scholarship): RedirectResponse
+    {
+        Gate::authorize('update', $scholarship);
+
+        // Checking includes opening the link, so an earlier link problem is cleared too.
+        $scholarship->forceFill([
+            'checked_at' => now(),
+            'link_checked_at' => now(),
+            'link_failures' => 0,
+            'link_problem' => null,
+        ])->save();
+
+        AdminAudit::record(
+            $request->user(),
+            'scholarship.checked',
+            __('Checked :title against the official page.', ['title' => $scholarship->title]),
+            $scholarship,
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Marked as checked today.')]);
 
         return back();
     }
@@ -360,6 +404,7 @@ class AdminScholarshipController extends Controller
         $status = ScholarshipStatus::from((string) $data['status']);
         $isLive = $status === ScholarshipStatus::Live;
         $hostCountryId = $data['host_country_id'] ?? null;
+        $applicationUrl = $data['application_url'] ?? null;
 
         if ($scholarship === null && $isLive && PlatformSettings::enabled('review_new_scholarships')) {
             $status = ScholarshipStatus::Pending;
@@ -375,12 +420,19 @@ class AdminScholarshipController extends Controller
             'host_country_id' => $hostCountryId === null ? null : (int) $hostCountryId,
             'funding_type' => FundingType::from((string) $data['funding_type']),
             'deadline_at' => (string) $data['deadline_at'],
-            'application_url' => $data['application_url'] ?? null,
+            'application_url' => $applicationUrl,
+            // What we knew about the old link says nothing about a new one.
+            ...($scholarship?->application_url === $applicationUrl ? [] : [
+                'link_checked_at' => null,
+                'link_failures' => 0,
+                'link_problem' => null,
+            ]),
             'eligibility' => $data['eligibility'] ?? null,
             'required_documents' => $data['required_documents'] ?? [],
             'status' => $status,
             'is_featured' => (bool) ($data['is_featured'] ?? false),
             'verified_at' => $isLive ? ($scholarship->verified_at ?? now()) : null,
+            'checked_at' => $isLive && $scholarship?->isLive() !== true ? now() : $scholarship?->checked_at,
             'published_at' => $isLive ? ($scholarship->published_at ?? now()) : null,
             'created_by' => $scholarship->created_by ?? $userId,
             'approved_by' => $isLive ? ($scholarship->approved_by ?? $userId) : null,
@@ -445,6 +497,8 @@ class AdminScholarshipController extends Controller
             'required_documents' => implode("\n", $scholarship->required_documents ?? []),
             'status' => $scholarship->status->value,
             'is_featured' => $scholarship->is_featured,
+            'checkedOn' => $scholarship->checked_at?->format('j M Y'),
+            'checkReasons' => $scholarship->checkReasons(),
             'study_level_ids' => array_map('strval', $scholarship->studyLevels->pluck('id')->all()),
             'field_of_study_ids' => array_map('strval', $scholarship->fieldsOfStudy->pluck('id')->all()),
             'eligible_country_ids' => array_map('strval', $scholarship->eligibleCountries->pluck('id')->all()),

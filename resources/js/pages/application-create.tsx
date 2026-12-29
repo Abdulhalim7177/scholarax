@@ -9,6 +9,7 @@ import {
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 
+import ListingCheck from '@/components/listing-check';
 import type { ApplicationCreateProps } from '@/types/domain';
 
 type FormValues = {
@@ -148,6 +149,11 @@ export default function ApplicationCreate({
                                                             {scholarship.deadline ??
                                                                 'Rolling'}
                                                         </span>
+                                                        <ListingCheck
+                                                            check={
+                                                                scholarship.check
+                                                            }
+                                                        />
                                                     </div>
                                                 </div>
                                                 <span
