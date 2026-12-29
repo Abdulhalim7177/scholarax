@@ -8,9 +8,15 @@ use App\Models\User;
 use App\Notifications\ActivityEmail;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 
 final class ActivityLogger
 {
+    /**
+     * Emails one person can cause another to receive on a topic each hour.
+     */
+    private const EMAILS_PER_HOUR = 5;
+
     /**
      * Record an activity event for a user.
      *
@@ -40,7 +46,13 @@ final class ActivityLogger
         $topic = EmailTopic::forActivity($type);
 
         if ($topic !== null && ! $isOwnAction) {
-            $user->notify(new ActivityEmail($event, $topic));
+            // Repeating an action, such as asking and withdrawing, must not flood someone's inbox.
+            RateLimiter::attempt(
+                'activity-email:'.(Auth::id() ?? 'system').':'.$user->id.':'.$topic->value,
+                self::EMAILS_PER_HOUR,
+                fn () => $user->notify(new ActivityEmail($event, $topic)),
+                3600,
+            );
         }
 
         return $event;

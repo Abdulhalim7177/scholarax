@@ -104,3 +104,21 @@ test('unknown topics are refused and nothing is sent twice', function () {
 
     Notification::assertCount(1);
 });
+
+test('repeating a request does not flood the mentor', function () {
+    $this->actingAs($this->student);
+
+    foreach (range(1, 8) as $attempt) {
+        $this->post(route('mentorships.store'), ['mentor_profile_id' => $this->profile->id, 'goals' => 'Help me.'])
+            ->assertRedirect();
+        $this->delete(route('mentorships.destroy', Mentorship::query()->sole()));
+    }
+
+    expect(emailsTo($this->mentor))->toHaveCount(5)
+        ->and($this->mentor->activityEvents()->where('type', 'mentorship_requested')->count())->toBe(8);
+
+    foreach (range(1, 3) as $attempt) {
+        $last = $this->post(route('mentorships.store'), ['mentor_profile_id' => $this->profile->id, 'goals' => 'Help me.']);
+    }
+    $last->assertTooManyRequests();
+});
