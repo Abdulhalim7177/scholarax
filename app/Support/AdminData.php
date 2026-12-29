@@ -170,7 +170,7 @@ final class AdminData
             ->where('created_at', '<', $now->startOfMonth())
             ->avg('progress') ?? 0));
 
-        $mentorships = Mentorship::query()->count();
+        $mentorships = Mentorship::query()->started()->count();
         $activeMentorships = Mentorship::query()->where('status', MentorshipStatus::Active)->count();
         $matchRate = $mentorships === 0 ? 0 : (int) round($activeMentorships / $mentorships * 100);
 

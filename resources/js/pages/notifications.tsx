@@ -36,6 +36,8 @@ const icons: Record<string, LucideIcon> = {
     session_cancelled: CalendarDays,
     session_no_show: CalendarDays,
     mentorship_requested: UsersRound,
+    mentorship_accepted: UsersRound,
+    mentorship_declined: UsersRound,
     mentorship_updated: UsersRound,
     mentorship_ended: UsersRound,
     mentor_reviewed: Sparkles,

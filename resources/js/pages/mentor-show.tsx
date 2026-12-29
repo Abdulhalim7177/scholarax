@@ -121,10 +121,15 @@ export default function MentorShow({ mentor, mentorship }: MentorShowProps) {
                                             className="inline-flex h-11 items-center gap-2 rounded-xl bg-scholarly-blue px-5 text-sm font-bold whitespace-nowrap text-white transition hover:bg-scholarly-blue-dark"
                                         >
                                             <MessageCircle className="size-4" />{' '}
-                                            {mentorship &&
-                                            !mentorship.canRestart
-                                                ? 'Request a session'
-                                                : 'Request mentorship'}
+                                            {!mentorship ||
+                                            mentorship.canRestart
+                                                ? 'Request mentorship'
+                                                : mentorship.canRequestSession
+                                                  ? 'Request a session'
+                                                  : mentorship.status ===
+                                                      'paused'
+                                                    ? 'View your mentorship'
+                                                    : 'View your request'}
                                         </a>
                                     )}
                                     <a
@@ -356,7 +361,43 @@ export default function MentorShow({ mentor, mentorship }: MentorShowProps) {
                                     id="mentorship"
                                     className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6"
                                 >
-                                    {mentorship && !mentorship.canRestart ? (
+                                    {mentorship?.isPending ||
+                                    mentorship?.canAskAgainAt ? (
+                                        <>
+                                            <h2 className="text-lg font-bold">
+                                                {mentorship.isPending
+                                                    ? 'Request sent'
+                                                    : 'Request declined'}
+                                            </h2>
+                                            <p className="mt-2 text-sm leading-6 text-scholarly-slate">
+                                                {mentorship.isPending
+                                                    ? `${mentor.name} has not replied yet. You can message them and book sessions once they accept.`
+                                                    : (mentorship.declineReason ??
+                                                      `${mentor.name} could not take your request.`)}
+                                            </p>
+                                            {mentorship.canAskAgainAt && (
+                                                <p className="mt-2 text-sm text-scholarly-slate">
+                                                    You can ask again from{' '}
+                                                    {sessionDay(
+                                                        mentorship.canAskAgainAt,
+                                                    )}
+                                                    .
+                                                </p>
+                                            )}
+                                            <Link
+                                                href={
+                                                    mentorship.isPending
+                                                        ? '/mentorships'
+                                                        : '/mentors'
+                                                }
+                                                className="mt-3 inline-block text-xs font-bold text-scholarly-blue"
+                                            >
+                                                {mentorship.isPending
+                                                    ? 'Manage in My mentors'
+                                                    : 'Find another mentor'}
+                                            </Link>
+                                        </>
+                                    ) : mentorship && !mentorship.canRestart ? (
                                         <>
                                             <h2 className="flex items-center gap-2 text-lg font-bold">
                                                 <CheckCircle2 className="size-4 text-scholarly-teal" />{' '}
@@ -524,9 +565,11 @@ export default function MentorShow({ mentor, mentorship }: MentorShowProps) {
                                             </h2>
                                             <p className="mt-2 text-xs leading-5 text-scholarly-slate">
                                                 Tell {mentor.name} what you are
-                                                working towards. They will be
-                                                able to see your request and
-                                                respond.
+                                                working towards. They will see
+                                                your name, photo and this
+                                                message. If they accept, they
+                                                can also see your email address
+                                                and follow your applications.
                                             </p>
                                             <textarea
                                                 aria-label="What you are working towards"

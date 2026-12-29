@@ -1,8 +1,13 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { MessageCircle, Search, TrendingUp, UsersRound } from 'lucide-react';
+import type { FormEvent } from 'react';
 import { useMemo, useState } from 'react';
 
-import type { MentorLearnersProps } from '@/types/domain';
+import InputError from '@/components/input-error';
+import type {
+    MentorLearnersProps,
+    MentorshipRequestItem,
+} from '@/types/domain';
 import PageHeader from '@/components/page-header';
 import StatStrip, { Stat } from '@/components/stat-strip';
 
@@ -20,8 +25,129 @@ const statusClasses = {
     muted: 'text-scholarly-slate-light',
 };
 
+function RequestCard({ request }: { request: MentorshipRequestItem }) {
+    const [declining, setDeclining] = useState(false);
+    const [accepting, setAccepting] = useState(false);
+    const form = useForm({ reason: '' });
+
+    const accept = () =>
+        router.post(
+            `/mentor-requests/${request.id}/accept`,
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setAccepting(true),
+                onFinish: () => setAccepting(false),
+            },
+        );
+
+    const decline = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        form.post(`/mentor-requests/${request.id}/decline`, {
+            preserveScroll: true,
+        });
+    };
+
+    return (
+        <li className="p-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex min-w-0 items-start gap-3">
+                    {request.avatarUrl ? (
+                        <img
+                            src={request.avatarUrl}
+                            alt=""
+                            className="size-11 shrink-0 rounded-xl object-cover"
+                        />
+                    ) : (
+                        <span
+                            className={`flex size-11 shrink-0 items-center justify-center rounded-xl text-xs font-bold ${toneClasses[request.tone]}`}
+                        >
+                            {request.initials}
+                        </span>
+                    )}
+                    <div className="min-w-0">
+                        <h3 className="font-bold">{request.name}</h3>
+                        {request.requested && (
+                            <p className="mt-0.5 text-xs text-scholarly-slate">
+                                Asked {request.requested}
+                            </p>
+                        )}
+                        <p className="mt-2 max-w-prose text-sm leading-6 break-words whitespace-pre-line">
+                            {request.goal ??
+                                'They did not say what they are working towards.'}
+                        </p>
+                    </div>
+                </div>
+                {!declining && (
+                    <div className="flex shrink-0 gap-2">
+                        <button
+                            type="button"
+                            onClick={accept}
+                            disabled={accepting}
+                            aria-label={`Accept ${request.name}`}
+                            className="h-10 rounded-xl bg-scholarly-blue px-5 text-sm font-bold text-white hover:bg-scholarly-blue-dark disabled:opacity-60"
+                        >
+                            Accept
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setDeclining(true)}
+                            disabled={accepting}
+                            aria-label={`Decline ${request.name}`}
+                            className="h-10 rounded-xl border border-scholarly-border px-5 text-sm font-bold hover:border-scholarly-coral hover:text-scholarly-coral-dark"
+                        >
+                            Decline
+                        </button>
+                    </div>
+                )}
+            </div>
+            {declining && (
+                <form
+                    onSubmit={decline}
+                    className="mt-4 rounded-xl bg-scholarly-blue-white p-4"
+                >
+                    <label
+                        htmlFor={`reason-${request.id}`}
+                        className="text-xs font-bold"
+                    >
+                        Reason (optional, {request.name} will see this)
+                    </label>
+                    <textarea
+                        id={`reason-${request.id}`}
+                        value={form.data.reason}
+                        onChange={(event) =>
+                            form.setData('reason', event.target.value)
+                        }
+                        rows={2}
+                        maxLength={500}
+                        className="mt-1 w-full rounded-lg border border-scholarly-border bg-scholarly-surface p-3 text-sm outline-none focus:border-scholarly-blue"
+                    />
+                    <InputError message={form.errors.reason} className="mt-1" />
+                    <div className="mt-3 flex gap-2">
+                        <button
+                            type="submit"
+                            disabled={form.processing}
+                            className="h-10 rounded-xl bg-scholarly-navy px-5 text-sm font-bold text-white disabled:opacity-60"
+                        >
+                            Decline request
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setDeclining(false)}
+                            className="h-10 rounded-xl px-3 text-sm font-bold text-scholarly-slate"
+                        >
+                            Go back
+                        </button>
+                    </div>
+                </form>
+            )}
+        </li>
+    );
+}
+
 export default function MentorLearners({
     stats,
+    requests,
     learners,
 }: MentorLearnersProps) {
     const [query, setQuery] = useState('');
@@ -57,6 +183,33 @@ export default function MentorLearners({
                             />
                         </label>
                     </PageHeader>
+                    {requests.length > 0 && (
+                        <section
+                            aria-labelledby="requests-heading"
+                            className="rounded-2xl border border-scholarly-border bg-scholarly-surface"
+                        >
+                            <div className="border-b border-scholarly-border px-5 py-4">
+                                <h2
+                                    id="requests-heading"
+                                    className="text-lg font-bold"
+                                >
+                                    Requests ({requests.length})
+                                </h2>
+                                <p className="mt-1 text-sm text-scholarly-slate">
+                                    Accepting lets you message the student and
+                                    follow their applications.
+                                </p>
+                            </div>
+                            <ul className="divide-y divide-scholarly-border">
+                                {requests.map((request) => (
+                                    <RequestCard
+                                        key={request.id}
+                                        request={request}
+                                    />
+                                ))}
+                            </ul>
+                        </section>
+                    )}
                     <StatStrip>
                         <Stat
                             icon={UsersRound}
@@ -140,7 +293,9 @@ export default function MentorLearners({
                     </section>
                     {filtered.length === 0 && (
                         <p className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-10 text-center text-sm text-scholarly-slate">
-                            No learners match “{query}”.
+                            {learners.length === 0
+                                ? 'No learners yet. Students you accept will appear here.'
+                                : `No learners match “${query}”.`}
                         </p>
                     )}
                 </div>

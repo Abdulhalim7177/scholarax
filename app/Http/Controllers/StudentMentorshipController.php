@@ -31,6 +31,14 @@ class StudentMentorshipController extends Controller
     {
         abort_unless($mentorship->isStudent($request->user()), 403);
 
+        if ($mentorship->status === MentorshipStatus::Requested) {
+            $mentorship->changeStatus(MentorshipStatus::Cancelled);
+
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('Request withdrawn.')]);
+
+            return back();
+        }
+
         if ($mentorship->status->allowsMessages()) {
             DB::transaction(fn () => $mentorship->changeStatus(MentorshipStatus::Cancelled));
 

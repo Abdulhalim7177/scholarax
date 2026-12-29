@@ -10,6 +10,7 @@ use App\Support\ActivityLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class MentorshipController extends Controller
@@ -43,16 +44,34 @@ class MentorshipController extends Controller
             return back();
         }
 
-        // One row exists per pair, so asking again restarts an ended mentorship.
+        if ($existing?->status === MentorshipStatus::Requested) {
+            Inertia::flash('toast', [
+                'type' => 'info',
+                'message' => __('Your request is still waiting for a reply.'),
+            ]);
+
+            return back();
+        }
+
+        $askAgainAt = $existing?->canAskAgainAt();
+
+        if ($askAgainAt !== null) {
+            throw ValidationException::withMessages([
+                'mentor_profile_id' => __('You can ask this mentor again from :date.', ['date' => $askAgainAt->format('j M Y')]),
+            ]);
+        }
+
+        // One row exists per pair. An earlier start date is kept as a record that they worked together.
         $mentorship = Mentorship::query()->updateOrCreate(
             [
                 'mentor_profile_id' => $profile->id,
                 'student_id' => $student->id,
             ],
             [
-                'status' => MentorshipStatus::Active,
-                'started_at' => CarbonImmutable::now(),
+                'status' => MentorshipStatus::Requested,
+                'requested_at' => CarbonImmutable::now(),
                 'ended_at' => null,
+                'decline_reason' => null,
                 'goals' => $data['goals'] ?? $existing?->goals,
             ],
         );
@@ -75,7 +94,7 @@ class MentorshipController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Mentorship requested. You can now message your mentor.'),
+            'message' => __('Mentorship requested. We will let you know when they reply.'),
         ]);
 
         return back();

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\MentorSessionStatus;
+use App\Enums\MentorshipStatus;
 use App\Models\MentorMessage;
 use App\Models\MentorReview;
 use App\Models\MentorSession;
@@ -32,6 +33,10 @@ final class MentorshipData
             ->withCount(['messages as unread_count' => fn (Builder $query) => $query
                 ->where('recipient_id', $student->id)
                 ->whereNull('read_at')])
+            // A withdrawn request leaves nothing to show.
+            ->where(fn (Builder $query) => $query
+                ->whereNotNull('started_at')
+                ->orWhere('status', '!=', MentorshipStatus::Cancelled))
             ->get();
 
         return [
@@ -50,6 +55,7 @@ final class MentorshipData
     public static function messages(User $student, ?int $mentorshipId): array
     {
         $mentorships = $student->mentorships()
+            ->started()
             ->with(['mentorProfile.user', 'latestMessage'])
             ->withCount(['messages as unread_count' => fn (Builder $query) => $query
                 ->where('recipient_id', $student->id)
@@ -142,6 +148,11 @@ final class MentorshipData
             'startedAt' => $mentorship->started_at?->toIso8601String(),
             'unread' => (int) ($mentorship->unread_count ?? 0),
             'canRequestSession' => $mentorship->status->isActive(),
+            'hasStarted' => $mentorship->started_at !== null,
+            'isPending' => $mentorship->status === MentorshipStatus::Requested,
+            'declineReason' => $mentorship->decline_reason,
+            'canAskAgainAt' => $mentorship->canAskAgainAt()?->toIso8601String(),
+            'canRestart' => $mentorship->canBeRequested(),
             'canEnd' => $mentorship->status->allowsMessages(),
             'canReview' => self::canReview($mentorship),
             'mentor' => [

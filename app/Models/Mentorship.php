@@ -20,9 +20,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int $mentor_profile_id
  * @property int $student_id
  * @property MentorshipStatus $status
+ * @property CarbonImmutable|null $requested_at
  * @property CarbonImmutable|null $started_at
  * @property CarbonImmutable|null $ended_at
  * @property string|null $goals
+ * @property string|null $decline_reason
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read MentorProfile $mentorProfile
@@ -36,14 +38,21 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'mentor_profile_id',
     'student_id',
     'status',
+    'requested_at',
     'started_at',
     'ended_at',
     'goals',
+    'decline_reason',
 ])]
 class Mentorship extends Model
 {
     /** @use HasFactory<MentorshipFactory> */
     use HasFactory;
+
+    /**
+     * Days a student waits before asking a mentor who declined again.
+     */
+    public const REQUEST_AGAIN_AFTER_DAYS = 30;
 
     /**
      * Get the attributes that should be cast.
@@ -54,6 +63,7 @@ class Mentorship extends Model
     {
         return [
             'status' => MentorshipStatus::class,
+            'requested_at' => 'datetime',
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
         ];
@@ -135,6 +145,40 @@ class Mentorship extends Model
     public function isMentoredBy(User $user): bool
     {
         return $this->mentorProfile->user_id === $user->id;
+    }
+
+    /**
+     * Scope to mentorships a mentor has accepted at some point.
+     *
+     * @param  Builder<Mentorship>  $query
+     */
+    public function scopeStarted(Builder $query): void
+    {
+        $query->whereNotNull('started_at');
+    }
+
+    /**
+     * Get when the student may ask again after a decline, or null when they do not have to wait.
+     */
+    public function canAskAgainAt(): ?CarbonImmutable
+    {
+        if ($this->status !== MentorshipStatus::Declined || $this->ended_at === null) {
+            return null;
+        }
+
+        $date = $this->ended_at->addDays(self::REQUEST_AGAIN_AFTER_DAYS);
+
+        return $date->isFuture() ? $date : null;
+    }
+
+    /**
+     * Determine whether the student can send a new request.
+     */
+    public function canBeRequested(): bool
+    {
+        return ! $this->status->allowsMessages()
+            && $this->status !== MentorshipStatus::Requested
+            && $this->canAskAgainAt() === null;
     }
 
     /**

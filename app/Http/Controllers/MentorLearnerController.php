@@ -37,12 +37,17 @@ class MentorLearnerController extends Controller
     /**
      * Display a learner's mentorship detail for their mentor.
      */
-    public function show(Request $request, Mentorship $mentorship): Response
+    public function show(Request $request, Mentorship $mentorship): Response|RedirectResponse
     {
         $profile = $this->mentorProfileFor($request->user());
         $profile->loadMissing('user');
 
         abort_unless($mentorship->mentor_profile_id === $profile->id, 404);
+
+        // Requests are answered from the list; there is no learner page until one is accepted.
+        if ($mentorship->started_at === null || $mentorship->status === MentorshipStatus::Requested) {
+            return to_route('mentor-learners');
+        }
 
         return Inertia::render(
             'mentor-learner',
@@ -59,6 +64,12 @@ class MentorLearnerController extends Controller
         abort_unless($mentorship->mentor_profile_id === $profile->id, 404);
 
         $status = MentorshipStatus::from((string) $request->validated('status'));
+
+        if ($mentorship->status === MentorshipStatus::Requested) {
+            throw ValidationException::withMessages([
+                'status' => __('Accept or decline this request first.'),
+            ]);
+        }
 
         // Restarting gives access to the learner's documents, so only they can do it.
         if (! $mentorship->status->allowsMessages()) {

@@ -195,6 +195,21 @@ function MentorshipCard({ mentorship }: { mentorship: StudentMentorshipItem }) {
         });
     };
 
+    const withdraw = async () => {
+        if (
+            !(await confirmAction({
+                title: `Withdraw your request to ${mentor.name}?`,
+                confirmLabel: 'Withdraw request',
+            }))
+        ) {
+            return;
+        }
+
+        router.delete(`/mentorships/${mentorship.id}`, {
+            preserveScroll: true,
+        });
+    };
+
     return (
         <article className="space-y-5 rounded-2xl border border-scholarly-border bg-scholarly-surface p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -227,13 +242,15 @@ function MentorshipCard({ mentorship }: { mentorship: StudentMentorshipItem }) {
                         </p>
                     </div>
                 </div>
-                <Link
-                    href={`/messages?mentorship=${mentorship.id}`}
-                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-scholarly-border px-4 text-xs font-bold whitespace-nowrap hover:border-scholarly-blue hover:text-scholarly-blue"
-                >
-                    <MessageCircle className="size-4" /> Messages
-                    {mentorship.unread > 0 && ` (${mentorship.unread} new)`}
-                </Link>
+                {mentorship.hasStarted && (
+                    <Link
+                        href={`/messages?mentorship=${mentorship.id}`}
+                        className="inline-flex h-10 items-center gap-2 rounded-xl border border-scholarly-border px-4 text-xs font-bold whitespace-nowrap hover:border-scholarly-blue hover:text-scholarly-blue"
+                    >
+                        <MessageCircle className="size-4" /> Messages
+                        {mentorship.unread > 0 && ` (${mentorship.unread} new)`}
+                    </Link>
+                )}
             </div>
 
             {mentorship.goals && (
@@ -242,20 +259,47 @@ function MentorshipCard({ mentorship }: { mentorship: StudentMentorshipItem }) {
                 </p>
             )}
 
-            <div>
-                <h3 className="text-sm font-bold">Sessions</h3>
-                {mentorship.sessions.length > 0 ? (
-                    <ul className="mt-3 space-y-2">
-                        {mentorship.sessions.map((session) => (
-                            <SessionItem key={session.id} session={session} />
-                        ))}
-                    </ul>
-                ) : (
-                    <p className="mt-2 text-xs text-scholarly-slate">
-                        No sessions booked yet.
+            {mentorship.isPending && (
+                <p className="rounded-xl bg-scholarly-gold-soft px-4 py-3 text-sm text-scholarly-gold-dark">
+                    {mentor.name} has not replied yet. You can message them and
+                    book sessions once they accept.
+                </p>
+            )}
+
+            {mentorship.status === 'declined' && (
+                <div className="rounded-xl bg-scholarly-blue-white px-4 py-3 text-sm leading-6">
+                    <p>
+                        {mentorship.declineReason ??
+                            `${mentor.name} could not take your request.`}
                     </p>
-                )}
-            </div>
+                    {mentorship.canAskAgainAt && (
+                        <p className="text-scholarly-slate">
+                            You can ask again from{' '}
+                            {sessionDay(mentorship.canAskAgainAt)}.
+                        </p>
+                    )}
+                </div>
+            )}
+
+            {mentorship.hasStarted && (
+                <div>
+                    <h3 className="text-sm font-bold">Sessions</h3>
+                    {mentorship.sessions.length > 0 ? (
+                        <ul className="mt-3 space-y-2">
+                            {mentorship.sessions.map((session) => (
+                                <SessionItem
+                                    key={session.id}
+                                    session={session}
+                                />
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className="mt-2 text-xs text-scholarly-slate">
+                            No sessions booked yet.
+                        </p>
+                    )}
+                </div>
+            )}
 
             {mentorship.canReview && <RatingForm mentorship={mentorship} />}
 
@@ -266,8 +310,19 @@ function MentorshipCard({ mentorship }: { mentorship: StudentMentorshipItem }) {
                 >
                     {mentorship.canRequestSession
                         ? 'Request a session'
-                        : 'View mentor'}
+                        : mentorship.canRestart
+                          ? 'Ask again'
+                          : 'View mentor'}
                 </Link>
+                {mentorship.isPending && (
+                    <button
+                        type="button"
+                        onClick={withdraw}
+                        className="text-xs font-bold text-scholarly-slate hover:text-scholarly-coral-dark"
+                    >
+                        Withdraw request
+                    </button>
+                )}
                 {mentorship.canEnd && (
                     <button
                         type="button"

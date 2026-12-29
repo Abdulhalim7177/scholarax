@@ -114,7 +114,7 @@ test('an ended mentorship can be requested again', function () {
         ->assertSessionHasNoErrors();
 
     expect(Mentorship::query()->count())->toBe(1)
-        ->and($this->mentorship->refresh()->status)->toBe(MentorshipStatus::Active)
+        ->and($this->mentorship->refresh()->status)->toBe(MentorshipStatus::Requested)
         ->and($this->mentorship->ended_at)->toBeNull();
 });
 

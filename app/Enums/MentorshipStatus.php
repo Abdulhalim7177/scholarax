@@ -4,6 +4,8 @@ namespace App\Enums;
 
 enum MentorshipStatus: string
 {
+    case Requested = 'requested';
+    case Declined = 'declined';
     case Active = 'active';
     case Paused = 'paused';
     case Completed = 'completed';
@@ -15,6 +17,8 @@ enum MentorshipStatus: string
     public function label(): string
     {
         return match ($this) {
+            self::Requested => 'Waiting for a reply',
+            self::Declined => 'Declined',
             self::Active => 'Active',
             self::Paused => 'Paused',
             self::Completed => 'Completed',

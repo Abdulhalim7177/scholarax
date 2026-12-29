@@ -27,6 +27,7 @@ use App\Http\Controllers\MentorImpactController;
 use App\Http\Controllers\MentorLearnerController;
 use App\Http\Controllers\MentorMessageController;
 use App\Http\Controllers\MentorProfileController;
+use App\Http\Controllers\MentorRequestController;
 use App\Http\Controllers\MentorReviewQueueController;
 use App\Http\Controllers\MentorSessionController;
 use App\Http\Controllers\MentorshipController;
@@ -187,6 +188,8 @@ Route::middleware(['auth', 'verified', 'role:mentor,admin'])->group(function () 
     Route::patch('mentor-review-queue/{documentReview}', [MentorReviewQueueController::class, 'update'])->name('mentor-review-queue.update');
     Route::get('mentor-learners', [MentorLearnerController::class, 'index'])->name('mentor-learners');
     Route::get('mentor-learners/{mentorship}', [MentorLearnerController::class, 'show'])->name('mentor-learners.show');
+    Route::post('mentor-requests/{mentorship}/accept', [MentorRequestController::class, 'accept'])->name('mentor-requests.accept');
+    Route::post('mentor-requests/{mentorship}/decline', [MentorRequestController::class, 'decline'])->name('mentor-requests.decline');
     Route::patch('mentor-learners/{mentorship}', [MentorLearnerController::class, 'update'])->name('mentor-learners.update');
     Route::get('mentor-sessions', [MentorSessionController::class, 'index'])->name('mentor-sessions');
     Route::post('mentor-sessions', [MentorSessionController::class, 'store'])->name('mentor-sessions.store');

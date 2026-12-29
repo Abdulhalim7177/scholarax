@@ -28,6 +28,17 @@ export default function MentorDashboard({
             <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
                 <div className="mx-auto max-w-7xl space-y-6">
                     <MentorHeader name={firstNameOf(mentor.name)} />
+                    {stats.requests > 0 && (
+                        <Link
+                            href="/mentor-learners"
+                            className="flex items-center justify-between gap-4 rounded-2xl bg-scholarly-gold-soft px-5 py-4 text-sm font-bold text-scholarly-gold-dark hover:underline"
+                        >
+                            {stats.requests === 1
+                                ? '1 student is waiting for your reply'
+                                : `${stats.requests} students are waiting for your reply`}
+                            <span className="shrink-0">View requests</span>
+                        </Link>
+                    )}
                     <StatStrip>
                         <Stat
                             icon={UsersRound}

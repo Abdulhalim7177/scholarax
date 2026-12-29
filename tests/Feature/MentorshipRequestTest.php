@@ -40,8 +40,8 @@ test('students can request a mentorship with a verified mentor', function () {
 
     expect($mentorship->student_id)->toBe($student->id)
         ->and($mentorship->mentor_profile_id)->toBe($profile->id)
-        ->and($mentorship->status)->toBe(MentorshipStatus::Active)
-        ->and($mentorship->started_at)->not->toBeNull();
+        ->and($mentorship->status)->toBe(MentorshipStatus::Requested)
+        ->and($mentorship->started_at)->toBeNull();
 
     $this->assertDatabaseHas('activity_events', [
         'user_id' => $profile->user_id,

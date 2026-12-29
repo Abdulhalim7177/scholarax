@@ -22,7 +22,25 @@ test('a student finds a mentor, books a session and rates them', async ({
         .getByRole('button', { name: 'Send mentorship request' })
         .click();
     await expectToast(student, /Mentorship requested/);
+    await expect(
+        student.getByRole('heading', { name: 'Request sent' }),
+    ).toBeVisible();
+    await expect(student.getByLabel('Session topic')).toHaveCount(0);
 
+    await mentor.goto('/notifications');
+    await expect(mentor.getByText('New mentorship request')).toBeVisible();
+    await mentor.goto('/mentor-dashboard');
+    await mentor.getByRole('link', { name: /waiting for your reply/ }).click();
+    await expect(
+        mentor.getByText('A DAAD application for October.'),
+    ).toBeVisible();
+    await mentor.getByRole('button', { name: 'Accept Amina Yusuf' }).click();
+    await expectToast(mentor, 'Request accepted.');
+    await expect(
+        mentor.getByRole('article').filter({ hasText: 'Amina Yusuf' }),
+    ).toBeVisible();
+
+    await student.reload();
     await student.getByLabel('Session topic').fill('Which programme fits me?');
     await student.getByLabel('Date and time').fill(inDays(-1));
     await student.getByRole('button', { name: 'Request session' }).click();
@@ -31,8 +49,6 @@ test('a student finds a mentor, books a session and rates them', async ({
     await student.getByRole('button', { name: 'Request session' }).click();
     await expectToast(student, /Session requested/);
 
-    await mentor.goto('/notifications');
-    await expect(mentor.getByText('New mentorship request')).toBeVisible();
     await mentor.goto('/mentor-sessions');
     await expect(mentor.getByText(/Which programme fits me/)).toBeVisible();
     await expect(mentor.getByText('15:30')).toBeVisible();
@@ -63,6 +79,48 @@ test('a student finds a mentor, books a session and rates them', async ({
     await expectToast(student, 'Thanks for rating your mentor.');
     await student.goto('/mentors/2');
     await expect(student.getByText('Honest and quick to reply.')).toBeVisible();
+});
+
+test('a mentor declines a request and another is withdrawn', async ({ as }) => {
+    const student = await as('student');
+    const mentor = await as('james.okafor@scholarly.test');
+    const ask = async (id: number) => {
+        await student.goto(`/mentors/${id}`);
+        await student
+            .getByLabel('What you are working towards')
+            .fill('Help choosing a programme.');
+        await student
+            .getByRole('button', { name: 'Send mentorship request' })
+            .click();
+        await expectToast(student, /Mentorship requested/);
+    };
+
+    await ask(2);
+    await mentor.goto('/mentor-learners');
+    await mentor.getByRole('button', { name: 'Decline Amina Yusuf' }).click();
+    await mentor.getByLabel(/^Reason/).fill('I am full until March.');
+    await mentor.getByRole('button', { name: 'Decline request' }).click();
+    await expectToast(mentor, 'Request declined.');
+
+    await student.goto('/mentorships');
+    const card = student
+        .getByRole('article')
+        .filter({ hasText: 'James Okafor' });
+    await expect(card.getByText('I am full until March.')).toBeVisible();
+    await expect(card.getByText(/You can ask again from/)).toBeVisible();
+    await student.goto('/mentors/2');
+    await expect(
+        student.getByRole('button', { name: 'Send mentorship request' }),
+    ).toHaveCount(0);
+
+    await ask(3);
+    await student.goto('/mentorships');
+    await student.getByRole('button', { name: 'Withdraw request' }).click();
+    await confirm(student, 'Withdraw request');
+    await expectToast(student, 'Request withdrawn.');
+    await expect(
+        student.getByRole('button', { name: 'Withdraw request' }),
+    ).toHaveCount(0);
 });
 
 test('a student and mentor exchange messages', async ({ as }) => {

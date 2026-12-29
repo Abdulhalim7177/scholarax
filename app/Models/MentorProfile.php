@@ -196,7 +196,7 @@ class MentorProfile extends Model
         $this->forceFill([
             'rating_avg' => round((float) $this->reviews()->avg('rating'), 2),
             'reviews_count' => $this->reviews()->count(),
-            'learners_count' => $this->mentorships()->distinct()->count('student_id'),
+            'learners_count' => $this->mentorships()->started()->distinct()->count('student_id'),
             'sessions_count' => MentorSession::query()
                 ->whereIn('mentorship_id', $this->mentorships()->select('id'))
                 ->where('status', MentorSessionStatus::Completed)
