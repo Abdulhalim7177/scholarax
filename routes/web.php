@@ -87,12 +87,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('mentors', [MentorDirectoryController::class, 'index'])->name('mentors.index');
     Route::get('mentors/{mentorProfile}', [MentorDirectoryController::class, 'show'])->name('mentors.show');
-    Route::post('mentorships', [MentorshipController::class, 'store'])->name('mentorships.store');
-    Route::post('mentorships/{mentorship}/sessions', [StudentSessionController::class, 'store'])->name('student-sessions.store');
+    Route::post('mentorships', [MentorshipController::class, 'store'])->middleware('throttle:10,1,mentorships.store')->name('mentorships.store');
+    Route::post('mentorships/{mentorship}/sessions', [StudentSessionController::class, 'store'])->middleware('throttle:20,1,student-sessions.store')->name('student-sessions.store');
     Route::get('mentorships', [StudentMentorshipController::class, 'index'])->name('mentorships.index');
     Route::delete('mentorships/{mentorship}', [StudentMentorshipController::class, 'destroy'])->name('mentorships.destroy');
     Route::post('mentorships/{mentorship}/review', [StudentMentorshipController::class, 'review'])->name('mentorships.review');
-    Route::patch('mentorship-sessions/{session}/cancel', [StudentSessionController::class, 'cancel'])->name('student-sessions.cancel');
+    Route::patch('mentorship-sessions/{session}/cancel', [StudentSessionController::class, 'cancel'])->middleware('throttle:20,1,student-sessions.cancel')->name('student-sessions.cancel');
     Route::get('messages', [StudentMessageController::class, 'index'])->name('messages.index');
     Route::post('messages', [StudentMessageController::class, 'store'])->middleware('throttle:30,1')->name('messages.store');
     Route::post('content-reports', ContentReportController::class)->middleware('throttle:10,1')->name('content-reports.store');
@@ -192,8 +192,8 @@ Route::middleware(['auth', 'verified', 'role:mentor,admin'])->group(function () 
     Route::post('mentor-requests/{mentorship}/decline', [MentorRequestController::class, 'decline'])->name('mentor-requests.decline');
     Route::patch('mentor-learners/{mentorship}', [MentorLearnerController::class, 'update'])->name('mentor-learners.update');
     Route::get('mentor-sessions', [MentorSessionController::class, 'index'])->name('mentor-sessions');
-    Route::post('mentor-sessions', [MentorSessionController::class, 'store'])->name('mentor-sessions.store');
-    Route::patch('mentor-sessions/{session}', [MentorSessionController::class, 'update'])->name('mentor-sessions.update');
+    Route::post('mentor-sessions', [MentorSessionController::class, 'store'])->middleware('throttle:20,1,mentor-sessions.store')->name('mentor-sessions.store');
+    Route::patch('mentor-sessions/{session}', [MentorSessionController::class, 'update'])->middleware('throttle:20,1,mentor-sessions.update')->name('mentor-sessions.update');
     Route::get('mentor-impact', MentorImpactController::class)->name('mentor-impact');
     Route::get('mentor-impact/export', [MentorImpactController::class, 'download'])->name('mentor-impact.download');
     Route::get('mentor-messages', [MentorMessageController::class, 'index'])->name('mentor-messages');

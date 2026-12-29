@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Concerns\HasTeams;
+use App\Enums\EmailTopic;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use Database\Factories\UserFactory;
@@ -33,6 +34,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $suspended_at
  * @property string|null $suspension_reason
  * @property string|null $avatar
+ * @property list<string>|null $muted_emails
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -94,7 +96,24 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'status' => UserStatus::class,
             'suspended_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
+            'muted_emails' => 'array',
         ];
+    }
+
+    /**
+     * Determine whether the user switched off emails on a topic.
+     */
+    public function hasMuted(EmailTopic $topic): bool
+    {
+        return in_array($topic->value, $this->muted_emails ?? [], true);
+    }
+
+    /**
+     * Determine whether an optional email may be sent to the user.
+     */
+    public function receivesEmail(EmailTopic $topic): bool
+    {
+        return $this->isActive() && $this->hasVerifiedEmail() && ! $this->hasMuted($topic);
     }
 
     /**
