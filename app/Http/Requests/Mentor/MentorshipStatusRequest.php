@@ -24,7 +24,11 @@ class MentorshipStatusRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['required', Rule::enum(MentorshipStatus::class)->except([MentorshipStatus::Cancelled])],
+            'status' => ['required', Rule::enum(MentorshipStatus::class)->only([
+                MentorshipStatus::Active,
+                MentorshipStatus::Paused,
+                MentorshipStatus::Completed,
+            ])],
         ];
     }
 }

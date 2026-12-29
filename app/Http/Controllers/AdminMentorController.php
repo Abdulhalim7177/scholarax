@@ -143,6 +143,7 @@ class AdminMentorController extends Controller
                 ])
                 ->values(),
             'learners' => $mentorProfile->mentorships
+                ->whereNotNull('started_at')
                 ->take(10)
                 ->map(fn ($mentorship) => [
                     'id' => $mentorship->id,

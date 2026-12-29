@@ -31,6 +31,18 @@ class MentorshipFactory extends Factory
     }
 
     /**
+     * Indicate that the mentor has not answered yet.
+     */
+    public function requested(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => MentorshipStatus::Requested,
+            'requested_at' => now()->subDay(),
+            'started_at' => null,
+        ]);
+    }
+
+    /**
      * Indicate that the mentorship has ended.
      */
     public function completed(): static

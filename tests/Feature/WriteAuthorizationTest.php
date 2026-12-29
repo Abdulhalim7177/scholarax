@@ -178,6 +178,8 @@ test('guests are redirected from every application write route', function () {
         ['post', route('builder-documents.attach', $fixtures['builderDocument'])],
         ['delete', route('builder-documents.detach', [$fixtures['builderDocument'], $fixtures['application']])],
         ['patch', route('mentor-review-queue.update', $fixtures['review'])],
+        ['post', route('mentor-requests.accept', $fixtures['mentorship'])],
+        ['post', route('mentor-requests.decline', $fixtures['mentorship'])],
         ['post', route('mentor-sessions.store')],
         ['patch', route('mentor-sessions.update', $fixtures['session'])],
         ['post', route('mentor-messages.store')],

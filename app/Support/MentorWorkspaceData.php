@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\ApplicationStatus;
 use App\Enums\DocumentReviewStatus;
 use App\Enums\MentorSessionStatus;
+use App\Enums\MentorshipStatus;
 use App\Enums\SessionAttendance;
 use App\Models\Application;
 use App\Models\DocumentReview;
@@ -28,6 +29,7 @@ final class MentorWorkspaceData
     {
         $user = $profile->user;
         $mentorships = $profile->mentorships()
+            ->started()
             ->with(['student', 'latestMessage'])
             ->get();
 
@@ -70,6 +72,7 @@ final class MentorWorkspaceData
             ],
             'stats' => [
                 'activeLearners' => $active->count(),
+                'requests' => $profile->mentorships()->where('status', MentorshipStatus::Requested)->count(),
                 'newLearners' => $active->filter(
                     fn (Mentorship $mentorship) => $mentorship->started_at !== null
                         && $mentorship->started_at->greaterThanOrEqualTo(CarbonImmutable::now()->subDays(30)),
@@ -99,6 +102,8 @@ final class MentorWorkspaceData
         $search = Str::lower(trim($query));
 
         $mentorships = $profile->mentorships()
+            ->started()
+            ->where('status', '!=', MentorshipStatus::Requested)
             ->with([
                 'student.applications.scholarship',
                 'student.applications.tasks',
@@ -131,9 +136,35 @@ final class MentorWorkspaceData
                 'averageProgress' => (int) round((float) ($learners->avg('progress') ?? 0)),
                 'unreadMessages' => $unread,
             ],
+            'requests' => self::requests($profile),
             'learners' => $learners->all(),
             'filters' => ['q' => $query],
         ];
+    }
+
+    /**
+     * List requests waiting for an answer, showing only what the student wrote to the mentor.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private static function requests(MentorProfile $profile): array
+    {
+        return $profile->mentorships()
+            ->where('status', MentorshipStatus::Requested)
+            ->with('student')
+            ->orderBy('requested_at')
+            ->get()
+            ->map(fn (Mentorship $mentorship) => [
+                'id' => $mentorship->id,
+                'name' => $mentorship->student->name,
+                'initials' => self::initials($mentorship->student->name),
+                'avatarUrl' => $mentorship->student->avatar_url,
+                'goal' => $mentorship->goals,
+                'requested' => $mentorship->requested_at?->diffForHumans(),
+                'tone' => self::accent($mentorship->id),
+            ])
+            ->values()
+            ->all();
     }
 
     /**
@@ -288,6 +319,7 @@ final class MentorWorkspaceData
     public static function impact(MentorProfile $profile): array
     {
         $mentorships = $profile->mentorships()
+            ->started()
             ->with('student.applications')
             ->get();
 
@@ -400,6 +432,7 @@ final class MentorWorkspaceData
         $user = $profile->user;
 
         $mentorships = $profile->mentorships()
+            ->started()
             ->with(['student', 'latestMessage'])
             ->withCount(['messages as unread_count' => function ($query) use ($user): void {
                 $query->where('recipient_id', $user->id)->whereNull('read_at');
@@ -507,8 +540,11 @@ final class MentorWorkspaceData
             'statusLabel' => $mentorship->status->label(),
             'goals' => $mentorship->goals,
             'startedAt' => $mentorship->started_at?->format('j M Y'),
+            'isPending' => $mentorship->status === MentorshipStatus::Requested,
+            'declineReason' => $mentorship->decline_reason,
+            'canAskAgainAt' => $mentorship->canAskAgainAt()?->toIso8601String(),
             'canRequestSession' => $mentorship->status->isActive(),
-            'canRestart' => ! $mentorship->status->allowsMessages(),
+            'canRestart' => $mentorship->canBeRequested(),
             'hasPendingSession' => $mentorship->sessions->contains(
                 fn (MentorSession $session) => $session->status === MentorSessionStatus::Requested,
             ),

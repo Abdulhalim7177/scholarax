@@ -670,15 +670,26 @@ export type MentorOwnProfileProps = {
     publicUrl: string;
 };
 
+export type MentorshipStatus =
+    | 'requested'
+    | 'declined'
+    | 'active'
+    | 'paused'
+    | 'completed'
+    | 'cancelled';
+
 export type StudentMentorship = {
     id: number;
-    status: 'active' | 'paused' | 'completed' | 'cancelled';
+    status: MentorshipStatus;
     statusLabel: string;
     goals: string | null;
     startedAt: string | null;
     canRequestSession: boolean;
     hasPendingSession: boolean;
     canRestart: boolean;
+    isPending: boolean;
+    declineReason: string | null;
+    canAskAgainAt: string | null;
     nextSession: {
         topic: string;
         date: string;
@@ -754,6 +765,7 @@ export type MentorDashboardProps = {
     };
     stats: {
         activeLearners: number;
+        requests: number;
         newLearners: number;
         reviewsCompleted: number;
         rating: string;
@@ -780,7 +792,7 @@ export type MentorLearner = {
     progress: number;
     next: string;
     status: string;
-    mentorshipStatus: 'active' | 'paused' | 'completed' | 'cancelled';
+    mentorshipStatus: MentorshipStatus;
     statusTone: 'active' | 'new' | 'warn' | 'muted';
     tone: MentorAccent;
     started: string | null;
@@ -794,12 +806,23 @@ export type MentorLearner = {
     messageUrl: string;
 };
 
+export type MentorshipRequestItem = {
+    id: number;
+    name: string;
+    initials: string;
+    avatarUrl: string | null;
+    goal: string | null;
+    requested: string | null;
+    tone: MentorAccent;
+};
+
 export type MentorLearnersProps = {
     stats: {
         activeLearners: number;
         averageProgress: number;
         unreadMessages: number;
     };
+    requests: MentorshipRequestItem[];
     learners: MentorLearner[];
     filters: { q: string };
 };
@@ -1528,13 +1551,18 @@ export type StudentSessionItem = {
 
 export type StudentMentorshipItem = {
     id: number;
-    status: 'active' | 'paused' | 'completed' | 'cancelled';
+    status: MentorshipStatus;
     statusLabel: string;
     goals: string | null;
     startedAt: string | null;
     unread: number;
     canRequestSession: boolean;
     canEnd: boolean;
+    canRestart: boolean;
+    hasStarted: boolean;
+    isPending: boolean;
+    declineReason: string | null;
+    canAskAgainAt: string | null;
     canReview: boolean;
     mentor: {
         id: number;
