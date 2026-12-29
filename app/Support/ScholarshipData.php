@@ -41,6 +41,21 @@ final class ScholarshipData
             'saved' => $saved,
             'status' => $scholarship->status->value,
             'isOpen' => $scholarship->isOpen(),
+            'check' => self::check($scholarship),
+        ];
+    }
+
+    /**
+     * Say how far a listing can be relied on.
+     *
+     * @return array{checkedOn: string|null, isStale: bool, linkProblem: bool}
+     */
+    public static function check(Scholarship $scholarship): array
+    {
+        return [
+            'checkedOn' => $scholarship->checked_at?->format('j M Y'),
+            'isStale' => $scholarship->isStale(),
+            'linkProblem' => $scholarship->link_problem !== null,
         ];
     }
 

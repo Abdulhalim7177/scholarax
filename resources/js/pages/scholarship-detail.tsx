@@ -16,6 +16,9 @@ export default function ScholarshipDetail({
     scholarship,
     application,
 }: ScholarshipShowProps) {
+    const { check } = scholarship;
+    const needsCare = check.isStale || check.linkProblem;
+
     const toggleSaved = () => {
         const requestOptions = {
             preserveScroll: true,
@@ -220,27 +223,45 @@ export default function ScholarshipDetail({
                                         className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-scholarly-blue px-4 text-sm font-bold whitespace-nowrap text-scholarly-blue transition hover:bg-scholarly-blue-soft"
                                     >
                                         {scholarship.isOpen
-                                            ? 'Apply on provider site'
-                                            : 'Visit provider site'}
+                                            ? 'Apply on the official site'
+                                            : 'Visit the official site'}
                                         <ArrowUpRight className="size-4" />
                                     </a>
                                 ) : (
-                                    <span className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-xl bg-scholarly-blue-soft px-4 text-sm font-bold whitespace-nowrap text-scholarly-blue">
-                                        Application details coming soon
-                                    </span>
+                                    <p className="mt-3 text-sm text-scholarly-slate">
+                                        We do not have an official link for this
+                                        scholarship yet.
+                                    </p>
                                 )}
                             </div>
 
-                            <div className="rounded-2xl border border-scholarly-border bg-scholarly-blue-soft p-5 text-xs leading-6 text-scholarly-slate">
-                                Always confirm requirements, deadlines, and
-                                funding details on the provider’s official
-                                website before applying.
-                            </div>
-                            <ReportButton
-                                type="scholarship"
-                                id={scholarship.id}
-                                label="Report a problem with this listing"
-                            />
+                            <section
+                                aria-labelledby="listing-check"
+                                className={`rounded-2xl border p-5 text-sm leading-6 ${needsCare ? 'border-scholarly-gold bg-scholarly-gold-soft' : 'border-scholarly-border bg-scholarly-surface'}`}
+                            >
+                                <h2 id="listing-check" className="font-bold">
+                                    {check.checkedOn
+                                        ? `Last checked on ${check.checkedOn}`
+                                        : 'Not checked yet'}
+                                </h2>
+                                <p className="mt-1">
+                                    {check.linkProblem
+                                        ? 'The official link may not be working. Search for the scholarship by name and confirm the details before you apply.'
+                                        : check.isStale
+                                          ? 'Details may have changed since then. Confirm the deadline and requirements on the official site before you apply.'
+                                          : 'We compared this listing with the official site. Confirm the deadline there before you apply.'}
+                                </p>
+                                <ReportButton
+                                    type="scholarship"
+                                    id={scholarship.id}
+                                    label="Something’s wrong"
+                                    title="What is wrong with this listing?"
+                                    description="Tell us what is out of date or incorrect, and we will check it."
+                                    defaultReason="misinformation"
+                                    detailsPlaceholder="For example: the deadline is now 3 March."
+                                    className="mt-3 text-sm font-bold text-scholarly-blue hover:underline"
+                                />
+                            </section>
                         </aside>
                     </div>
                 </div>

@@ -22,6 +22,12 @@ Schedule::command('platform:close-expired-scholarships')
     ->dailyAt('00:05')
     ->description('Close scholarships whose deadline has passed');
 
+Schedule::command('platform:check-scholarship-links')
+    ->dailyAt('03:00')
+    ->withoutOverlapping()
+    ->runInBackground()
+    ->description('Find official scholarship links that stopped working');
+
 Schedule::command('platform:send-deadline-reminders')
     ->dailyAt('07:00')
     ->withoutOverlapping()

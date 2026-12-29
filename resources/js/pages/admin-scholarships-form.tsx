@@ -389,6 +389,63 @@ export default function AdminScholarshipsForm({
                         )}
                     </div>
 
+                    {scholarship?.status === 'live' && (
+                        <section
+                            aria-labelledby="listing-check"
+                            className={`flex flex-col gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center sm:justify-between ${scholarship.checkReasons.length > 0 ? 'border-scholarly-gold bg-scholarly-gold-soft' : 'border-scholarly-border bg-scholarly-surface'}`}
+                        >
+                            <div className="text-sm leading-6">
+                                <h2 id="listing-check" className="font-bold">
+                                    {scholarship.checkedOn
+                                        ? `Last checked on ${scholarship.checkedOn}`
+                                        : 'Not checked yet'}
+                                </h2>
+                                <p>
+                                    {scholarship.checkReasons.length > 0
+                                        ? scholarship.checkReasons.join(' ')
+                                        : 'Students see this date on the listing.'}
+                                </p>
+                                <p className="mt-1 flex flex-wrap gap-x-4 font-bold text-scholarly-blue">
+                                    {scholarship.application_url && (
+                                        <a
+                                            href={scholarship.application_url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="hover:underline"
+                                        >
+                                            Open the official page
+                                        </a>
+                                    )}
+                                    <Link
+                                        href="/admin-moderation"
+                                        className="hover:underline"
+                                    >
+                                        See reports
+                                    </Link>
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                disabled={form.isDirty}
+                                title={
+                                    form.isDirty
+                                        ? 'Save your changes first'
+                                        : undefined
+                                }
+                                onClick={() =>
+                                    router.post(
+                                        `/admin-scholarships/${scholarship.slug}/check`,
+                                        {},
+                                        { preserveScroll: true },
+                                    )
+                                }
+                                className="h-11 shrink-0 rounded-xl bg-scholarly-blue px-5 text-sm font-bold text-white hover:bg-scholarly-blue-dark disabled:opacity-50"
+                            >
+                                Mark as checked
+                            </button>
+                        </section>
+                    )}
+
                     <form
                         onSubmit={submit}
                         className="grid grid-cols-1 gap-6 lg:grid-cols-3"
@@ -664,7 +721,7 @@ export default function AdminScholarshipsForm({
                                     </label>
                                     <label className="block">
                                         <span className={labelClass}>
-                                            Application URL
+                                            Official link
                                         </span>
                                         <input
                                             type="url"

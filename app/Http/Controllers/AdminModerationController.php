@@ -345,7 +345,7 @@ class AdminModerationController extends Controller
             $target instanceof Scholarship => [
                 'Scholarship',
                 $target->title,
-                route('scholarships.show', $target),
+                route('admin-scholarships.edit', $target),
             ],
             $target instanceof MentorMessage => [
                 'Message',

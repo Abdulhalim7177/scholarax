@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { FormEvent } from 'react';
 
+import ListingCheck from '@/components/listing-check';
 import ApplicationDocuments from '@/layouts/applications/application-documents';
 import ApplicationTasks from '@/layouts/applications/application-tasks';
 import ApplicationTimeline from '@/layouts/applications/application-timeline';
@@ -98,9 +99,12 @@ export default function ApplicationDetail({
                                         rel="noreferrer"
                                         className="inline-flex items-center gap-1 text-xs font-bold text-scholarly-blue hover:text-scholarly-blue-dark"
                                     >
-                                        Provider website{' '}
+                                        Official website{' '}
                                         <ArrowUpRight className="size-3.5" />
                                     </a>
+                                )}
+                                {scholarship?.url && (
+                                    <ListingCheck check={scholarship.check} />
                                 )}
                             </div>
                         </div>

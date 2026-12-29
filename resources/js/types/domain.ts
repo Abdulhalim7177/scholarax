@@ -17,6 +17,12 @@ export type ScholarshipOption = {
     region?: string;
 };
 
+export type ListingCheck = {
+    checkedOn: string | null;
+    isStale: boolean;
+    linkProblem: boolean;
+};
+
 export type ScholarshipSummary = {
     id: number;
     slug: string;
@@ -36,6 +42,7 @@ export type ScholarshipSummary = {
     saved: boolean;
     status: ScholarshipStatus;
     isOpen: boolean;
+    check: ListingCheck;
 };
 
 export type ScholarshipDetail = ScholarshipSummary & {
@@ -111,12 +118,17 @@ export type AdminScholarship = {
     updatedAt: string | null;
     isFeatured: boolean;
     isTrashed: boolean;
+    applicationUrl: string | null;
+    checkedAt: string | null;
+    openReports: number;
+    checkReasons: string[];
 };
 
 export type AdminScholarshipStats = {
     live: number;
     createdThisMonth: number;
     pending: number;
+    needsChecking: number;
 };
 
 export type AdminScholarshipIndexProps = {
@@ -150,6 +162,8 @@ export type AdminScholarshipFormValues = {
 export type AdminScholarshipFormRecord = AdminScholarshipFormValues & {
     id: number;
     slug: string;
+    checkedOn: string | null;
+    checkReasons: string[];
 };
 
 export type AdminScholarshipFormOptions = {
@@ -274,6 +288,8 @@ export type ApplicationDetail = ApplicationSummary & {
               eligibility: string | null;
               requiredDocuments: string[];
               applicationUrl: string | null;
+              url: string | null;
+              check: ListingCheck;
               field: string;
           })
         | null;
@@ -314,6 +330,7 @@ export type ApplicationIndexProps = {
 };
 
 export type ApplicationCreateOption = {
+    check: ListingCheck;
     id: number;
     title: string;
     provider: string;
@@ -1481,6 +1498,8 @@ export type BuilderPreviewProps = {
 export type MentorLearnerApplication = {
     id: number;
     scholarship: string;
+    scholarshipUrl: string | null;
+    check: ListingCheck;
     status: string;
     statusLabel: string;
     progress: number;

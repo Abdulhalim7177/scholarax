@@ -4,6 +4,7 @@ import { ChevronRight, Search } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 
+import ListingCheck from '@/components/listing-check';
 import type { ScholarshipOption, ScholarshipSummary } from '@/types/domain';
 import SectionIntro from './section-intro';
 
@@ -160,6 +161,10 @@ export default function ScholarshipSearchSection({
                                         <p className="truncate text-xs text-scholarly-slate-light">
                                             {scholarship.provider}
                                         </p>
+                                        <ListingCheck
+                                            check={scholarship.check}
+                                            className="mt-1"
+                                        />
                                     </div>
                                     <div className="hidden text-right sm:block">
                                         <p className="text-xs font-semibold text-scholarly-navy">

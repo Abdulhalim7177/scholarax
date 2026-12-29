@@ -94,6 +94,8 @@ final class ApplicationData
                 'eligibility' => $scholarship->eligibility,
                 'requiredDocuments' => $scholarship->required_documents ?? [],
                 'applicationUrl' => $scholarship->application_url,
+                'url' => $scholarship->isLive() && ! $scholarship->trashed() ? '/scholarships/'.$scholarship->slug : null,
+                'check' => ScholarshipData::check($scholarship),
             ],
             'tasks' => $tasks->map(fn (ApplicationTask $task) => self::task($task))->values()->all(),
             'documents' => $documents->map(fn (ApplicationDocument $document) => self::document($document))->values()->all(),

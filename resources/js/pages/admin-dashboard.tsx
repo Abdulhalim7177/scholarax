@@ -22,6 +22,7 @@ const moderationIcons: Record<string, ComponentType<{ className?: string }>> = {
     scholarships: BookOpen,
     mentors: UsersRound,
     reports: Flag,
+    listings: CheckCircle2,
 };
 
 export default function AdminDashboard({

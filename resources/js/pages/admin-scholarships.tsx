@@ -1,5 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { BookOpen, CheckCircle2, Clock3, Plus, Search } from 'lucide-react';
+import {
+    BookOpen,
+    CheckCircle2,
+    Clock3,
+    Plus,
+    Search,
+    SearchCheck,
+} from 'lucide-react';
 
 import { useSearchFilters } from '@/hooks/use-search-filters';
 import Pagination from '@/layouts/scholarships/pagination';
@@ -41,6 +48,14 @@ export default function AdminScholarships({
     const reject = (scholarship: AdminScholarship) => {
         router.post(
             `/admin-scholarships/${scholarship.slug}/reject`,
+            {},
+            { preserveScroll: true },
+        );
+    };
+
+    const markChecked = (scholarship: AdminScholarship) => {
+        router.post(
+            `/admin-scholarships/${scholarship.slug}/check`,
             {},
             { preserveScroll: true },
         );
@@ -103,6 +118,11 @@ export default function AdminScholarships({
                             label="Awaiting review"
                             value={stats.pending}
                         />
+                        <Stat
+                            icon={SearchCheck}
+                            label="Needs checking"
+                            value={stats.needsChecking}
+                        />
                     </StatStrip>
 
                     <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-5 sm:p-6">
@@ -146,6 +166,7 @@ export default function AdminScholarships({
                                         <th>Region</th>
                                         <th>Status</th>
                                         <th>Deadline</th>
+                                        <th>Checked</th>
                                         <th>Updated</th>
                                         <th>
                                             <span className="sr-only">
@@ -169,6 +190,14 @@ export default function AdminScholarships({
                                                         </span>
                                                     )}
                                                 </p>
+                                                {item.checkReasons.length >
+                                                    0 && (
+                                                    <p className="mt-1.5 max-w-sm text-xs text-scholarly-gold-dark">
+                                                        {item.checkReasons.join(
+                                                            ' ',
+                                                        )}
+                                                    </p>
+                                                )}
                                             </td>
                                             <td className="text-xs text-scholarly-slate">
                                                 {item.country}
@@ -185,6 +214,16 @@ export default function AdminScholarships({
                                                 className="text-xs font-semibold"
                                             >
                                                 {item.deadline ?? 'Rolling'}
+                                            </td>
+                                            <td
+                                                data-label="Checked"
+                                                className="text-xs text-scholarly-slate"
+                                            >
+                                                {item.checkedAt
+                                                    ? relativeTime(
+                                                          item.checkedAt,
+                                                      )
+                                                    : 'Never'}
                                             </td>
                                             <td
                                                 data-label="Updated"
@@ -233,6 +272,46 @@ export default function AdminScholarships({
                                                                     </button>
                                                                 </>
                                                             )}
+                                                            {item.checkReasons
+                                                                .length > 0 && (
+                                                                <>
+                                                                    {item.openReports >
+                                                                        0 && (
+                                                                        <Link
+                                                                            href="/admin-moderation"
+                                                                            className="text-xs font-bold text-scholarly-blue"
+                                                                        >
+                                                                            See
+                                                                            reports
+                                                                        </Link>
+                                                                    )}
+                                                                    {item.applicationUrl && (
+                                                                        <a
+                                                                            href={
+                                                                                item.applicationUrl
+                                                                            }
+                                                                            target="_blank"
+                                                                            rel="noreferrer"
+                                                                            className="text-xs font-bold text-scholarly-blue"
+                                                                        >
+                                                                            Official
+                                                                            page
+                                                                        </a>
+                                                                    )}
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            markChecked(
+                                                                                item,
+                                                                            )
+                                                                        }
+                                                                        className="text-xs font-bold text-scholarly-teal-dark hover:underline"
+                                                                    >
+                                                                        Mark as
+                                                                        checked
+                                                                    </button>
+                                                                </>
+                                                            )}
                                                             {item.status ===
                                                                 'live' && (
                                                                 <button
@@ -275,11 +354,13 @@ export default function AdminScholarships({
                                     {scholarships.data.length === 0 && (
                                         <tr>
                                             <td
-                                                colSpan={6}
+                                                colSpan={7}
                                                 className="py-14 text-center text-sm text-scholarly-slate"
                                             >
-                                                No scholarships match these
-                                                filters yet.
+                                                {filters.status === 'recheck' &&
+                                                filters.q === ''
+                                                    ? 'Every live scholarship has been checked recently.'
+                                                    : 'No scholarships match these filters yet.'}
                                             </td>
                                         </tr>
                                     )}

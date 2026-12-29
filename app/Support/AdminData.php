@@ -63,6 +63,7 @@ final class AdminData
         $pendingScholarships = Scholarship::query()
             ->where('status', ScholarshipStatus::Pending)
             ->count();
+        $listingsToCheck = Scholarship::query()->needsChecking()->count();
         $pendingMentors = MentorProfile::query()
             ->where('verification_status', VerificationStatus::Pending)
             ->count();
@@ -83,7 +84,7 @@ final class AdminData
                 'verifiedMentors' => $verifiedMentors,
             ],
             'moderation' => [
-                'openTasks' => $pendingScholarships + $pendingMentors + $openReports,
+                'openTasks' => $pendingScholarships + $pendingMentors + $openReports + $listingsToCheck,
                 'items' => [
                     [
                         'key' => 'scholarships',
@@ -108,6 +109,14 @@ final class AdminData
                         'note' => 'Reports need an admin decision',
                         'href' => '/admin-moderation',
                         'tone' => 'coral',
+                    ],
+                    [
+                        'key' => 'listings',
+                        'label' => 'Scholarships to check',
+                        'count' => $listingsToCheck,
+                        'note' => 'Compare these with the official page',
+                        'href' => '/admin-scholarships?status=recheck',
+                        'tone' => 'gold',
                     ],
                 ],
             ],
