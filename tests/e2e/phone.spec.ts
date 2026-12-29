@@ -67,3 +67,37 @@ test('a student gets around with the menu and saves a scholarship', async ({
         page.getByRole('button', { name: /^Remove Australia Awards/ }),
     ).toBeVisible();
 });
+
+test('a student writes, reorders and previews a CV with a finger', async ({
+    as,
+}) => {
+    const page = await as('student');
+    await page.goto('/cv-sop-builder/documents/1');
+    const part = page.getByLabel('Editing');
+    await part.selectOption('Professional summary ✓');
+    await page
+        .getByLabel('Text', { exact: true })
+        .fill('Written on a phone, on the way home.');
+
+    await part.selectOption('Reorder sections');
+    await page
+        .getByRole('button', { name: 'Move Languages', exact: true })
+        .press('ArrowUp');
+    await expect(
+        page.getByText('Languages is now 4 of 6.', { exact: true }),
+    ).toBeAttached();
+
+    await page.getByRole('button', { name: 'Preview', exact: true }).tap();
+    const pageOne = page
+        .getByRole('region', { name: 'Document preview' })
+        .getByRole('group', { name: /^Page 1 of/ });
+    await expect(pageOne).toContainText('Written on a phone');
+    await expect(pageOne).toContainText(/Languages.*Technical skills/s);
+    await expect(page.getByLabel('Section heading')).toBeHidden();
+    expect(await page.evaluate(overflowing)).toEqual([]);
+
+    await page.getByRole('button', { name: 'Back to editing' }).tap();
+    await expect(page.getByRole('status', { name: 'Save status' })).toHaveText(
+        'Saved just now',
+    );
+});

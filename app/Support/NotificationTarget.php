@@ -41,7 +41,7 @@ final class NotificationTarget
             $subject instanceof MentorSession => $isMentor ? '/mentor-sessions' : '/mentorships',
             $subject instanceof Mentorship => $isMentor ? '/mentor-learners/'.$subject->id : '/mentorships',
             $subject instanceof Scholarship => '/scholarships/'.$subject->slug,
-            $subject instanceof CvSopDocument => '/cv-sop-builder',
+            $subject instanceof CvSopDocument => '/cv-sop-builder/documents/'.$subject->id,
             $subject instanceof MentorProfile => $isMentor ? '/mentor-profile' : '/mentors/'.$subject->id,
             $subject instanceof ContentReport && $user->role === UserRole::Admin => '/admin-moderation',
             default => null,

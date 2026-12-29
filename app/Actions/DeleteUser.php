@@ -24,6 +24,7 @@ class DeleteUser
             ->whereIn('application_id', $user->applications()->withTrashed()->select('id'))
             ->pluck('file_path')
             ->all();
+        $photos = $user->cvSopDocuments()->whereNotNull('photo_path')->pluck('photo_path')->all();
         $publicFiles = array_filter([$user->avatar, $user->mentorProfile?->intro_video_path]);
 
         DB::transaction(function () use ($user): void {
@@ -39,7 +40,7 @@ class DeleteUser
             $user->delete();
         });
 
-        Storage::disk('local')->delete($privateFiles);
+        Storage::disk('local')->delete([...$privateFiles, ...$photos]);
         Storage::disk('public')->delete($publicFiles);
     }
 

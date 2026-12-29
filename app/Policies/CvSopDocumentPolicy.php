@@ -40,6 +40,14 @@ class CvSopDocumentPolicy
     }
 
     /**
+     * Determine whether the user can copy, delete or choose the document as a default.
+     */
+    public function manage(User $user, CvSopDocument $document): bool
+    {
+        return $document->isOwnedBy($user);
+    }
+
+    /**
      * Determine whether the user can attach the document to an application.
      */
     public function attach(User $user, CvSopDocument $document): bool

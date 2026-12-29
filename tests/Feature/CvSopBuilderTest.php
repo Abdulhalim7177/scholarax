@@ -1,367 +1,414 @@
 <?php
 
+use App\Enums\ApplicationDocumentStatus;
 use App\Enums\ApplicationDocumentType;
 use App\Enums\BuilderTemplateType;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\BuilderTemplate;
+use App\Models\Country;
 use App\Models\CvSopDocument;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
- * Create a builder template of the given type.
+ * Create a document through the page, as a student would.
  *
- * @param  array<string, mixed>  $attributes
+ * @param  array<string, mixed>  $data
  */
-function builderTestTemplate(BuilderTemplateType $type, array $attributes = []): BuilderTemplate
+function newBuilderDocument(User $student, string $type = 'cv', array $data = []): CvSopDocument
 {
-    $factory = BuilderTemplate::factory();
+    test()->actingAs($student)
+        ->post(route('builder-documents.store'), ['type' => $type, ...$data])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
 
-    if ($type === BuilderTemplateType::Sop) {
-        $factory = $factory->sop();
-    }
-
-    return $factory->create($attributes);
+    return $student->cvSopDocuments()->latest('id')->firstOrFail();
 }
 
 /**
- * Create a document with sections matching its template.
+ * Save changes to a document at its current revision.
  *
- * @param  array<string, mixed>  $attributes
+ * @param  array<string, mixed>  $changes
  */
-function builderTestDocument(
-    User $student,
-    BuilderTemplate $template,
-    array $attributes = [],
-): CvSopDocument {
-    $document = CvSopDocument::factory()->create([
-        'user_id' => $student->id,
-        'type' => $template->type,
-        'builder_template_id' => $template->id,
-        ...$attributes,
+function saveBuilderDocument(CvSopDocument $document, array $changes): TestResponse
+{
+    return test()->patchJson(route('builder-documents.update', $document), [
+        'revision' => $document->refresh()->revision,
+        'save_id' => (string) Str::uuid(),
+        'autosave' => true,
+        ...$changes,
     ]);
-
-    foreach ($template->sectionDefinitions() as $index => $definition) {
-        $document->sections()->create([
-            'key' => $definition['key'],
-            'title' => $definition['title'],
-            'sort_order' => $index,
-        ]);
-    }
-
-    return $document->load('sections');
 }
 
 /**
- * Create an application for the given student.
+ * Describe a section the way the editor sends it.
  *
- * @param  array<string, mixed>  $attributes
+ * @param  array<string, mixed>  $values
+ * @return array<string, mixed>
  */
-function builderTestApplication(User $student, array $attributes = []): Application
+function builderSection(string $type, array $values = []): array
 {
-    return Application::factory()->create([
-        'student_id' => $student->id,
-        ...$attributes,
-    ]);
+    return [
+        'key' => $type,
+        'type' => $type,
+        'title' => ucfirst($type),
+        'content' => '',
+        'entries' => [],
+        'isVisible' => true,
+        ...$values,
+    ];
 }
 
 test('guests cannot view the builder', function () {
     $this->get(route('cv-sop-builder'))->assertRedirect(route('login'));
 });
 
-test('the builder page creates a CV and statement draft for the user', function () {
+test('a student keeps several independent CVs and statements', function () {
     $student = User::factory()->create();
-    $cvTemplate = builderTestTemplate(BuilderTemplateType::Cv, [
-        'is_recommended' => true,
-    ]);
-    $sopTemplate = builderTestTemplate(BuilderTemplateType::Sop);
+    $first = newBuilderDocument($student, 'cv', ['title' => 'Research CV']);
+    $second = newBuilderDocument($student, 'cv', ['title' => 'Work CV']);
+    newBuilderDocument($student, 'sop', ['title' => 'Edinburgh statement']);
+    newBuilderDocument($student, 'sop', ['title' => 'Leeds statement']);
 
-    $this->actingAs($student)
-        ->get(route('cv-sop-builder'))
+    saveBuilderDocument($first, ['details' => ['professional_title' => 'Researcher']])->assertOk();
+
+    expect($first->refresh()->details['professional_title'])->toBe('Researcher')
+        ->and($second->refresh()->details)->toBe([])
+        ->and($first->is_default)->toBeTrue()
+        ->and($second->is_default)->toBeFalse();
+
+    $this->get(route('cv-sop-builder'))->assertInertia(fn (Assert $page) => $page
+        ->component('cv-sop-builder')
+        ->has('documents', 2)
+        ->has('templates', 4));
+    $this->get(route('cv-sop-builder', ['type' => 'sop']))->assertInertia(fn (Assert $page) => $page
+        ->where('mode', 'sop')
+        ->has('documents', 2)
+        ->has('templates', 3));
+});
+
+test('a new CV can start from the student profile', function () {
+    $student = User::factory()->create();
+    $student->studentProfile()->create([
+        'headline' => 'Policy graduate',
+        'city' => 'Lagos',
+        'country_id' => Country::factory()->create(['name' => 'Nigeria'])->id,
+    ]);
+    $student->educations()->create(['institution' => 'University of Lagos', 'degree' => 'BSc', 'is_current' => true, 'started_at' => '2020-09-01']);
+
+    $document = newBuilderDocument($student, 'cv', ['use_profile' => true]);
+    $education = $document->sections()->where('key', 'education')->firstOrFail();
+
+    expect($document->details)->toMatchArray(['professional_title' => 'Policy graduate', 'location' => 'Lagos, Nigeria'])
+        ->and($education->entries[0])->toMatchArray(['institution' => 'University of Lagos', 'start' => '2020-09', 'current' => true])
+        ->and($education->isFilled())->toBeTrue();
+});
+
+test('sections with several entries are saved, reordered and removed', function () {
+    $document = newBuilderDocument(User::factory()->create());
+    $education = builderSection('education', ['entries' => [
+        ['id' => 'a', 'degree' => 'MSc', 'institution' => 'Ibadan', 'start' => '2021-09', 'current' => true],
+        ['id' => 'b', 'degree' => 'BSc', 'institution' => 'Lagos', 'start' => '2016', 'end' => '2020-07', 'unknown' => 'dropped'],
+    ]]);
+    $research = builderSection('research', ['entries' => [['id' => 'c', 'title' => 'Reading levels', 'organisation' => 'UNILAG']]]);
+
+    saveBuilderDocument($document, ['sections' => [$education, $research], 'order' => ['research', 'education']])
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->component('cv-sop-builder')
-            ->where('documents.cv.type', 'cv')
-            ->where('documents.cv.templateId', $cvTemplate->id)
-            ->has('documents.cv.sections', 4)
-            ->where('documents.sop.type', 'sop')
-            ->where('documents.sop.templateId', $sopTemplate->id)
-            ->has('documents.sop.sections', 4)
-            ->has('templates', 2)
-            ->has('applications', 0));
+        ->assertJsonPath('revision', 1)
+        ->assertJsonPath('progress.sections.education', true);
 
-    $this->assertDatabaseHas('cv_sop_documents', [
-        'user_id' => $student->id,
-        'type' => 'cv',
-    ]);
-
-    $this->assertDatabaseHas('cv_sop_documents', [
-        'user_id' => $student->id,
-        'type' => 'sop',
-    ]);
-
-    $this->assertDatabaseCount('cv_sop_sections', 8);
+    $sections = $document->sections()->get();
+    expect($sections->pluck('key')->all())->toBe(['research', 'education'])
+        ->and($sections[1]->entries)->toHaveCount(2)
+        ->and($sections[1]->entries[1])->not->toHaveKey('unknown');
 });
 
-test('the builder loads existing documents without duplicating them', function () {
-    $student = User::factory()->create();
-    $template = builderTestTemplate(BuilderTemplateType::Cv);
-    $document = builderTestDocument($student, $template, [
-        'title' => 'Senior policy CV',
-    ]);
+test('only the parts that were sent are changed', function () {
+    $document = newBuilderDocument(User::factory()->create());
+    saveBuilderDocument($document, ['sections' => [builderSection('summary', ['content' => 'I study policy.'])]])->assertOk();
+    saveBuilderDocument($document, ['settings' => ['font' => 'inter', 'accentColor' => '#0f6b5c']])->assertOk();
 
-    $this->actingAs($student)
-        ->get(route('cv-sop-builder'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('documents.cv.id', $document->id)
-            ->where('documents.cv.title', 'Senior policy CV')
-            ->has('documents.cv.sections', 4));
+    $modern = BuilderTemplate::query()->where('slug', 'modern')->firstOrFail();
+    $before = $document->sections()->get()->toArray();
+    saveBuilderDocument($document, ['builder_template_id' => $modern->id])->assertOk();
 
-    $this->assertDatabaseCount('cv_sop_documents', 2);
+    expect($document->refresh()->builder_template_id)->toBe($modern->id)
+        ->and($document->sections()->get()->toArray())->toBe($before)
+        ->and($document->settings)->toBe(['font' => 'inter', 'accentColor' => '#0f6b5c']);
 });
 
-test('a student can save their document and section content', function () {
-    $student = User::factory()->create();
-    $template = builderTestTemplate(BuilderTemplateType::Cv);
-    $document = builderTestDocument($student, $template);
+test('an outdated save is refused and gets the newer version back', function () {
+    $document = newBuilderDocument(User::factory()->create());
+    saveBuilderDocument($document, ['title' => 'From the first tab'])->assertOk();
 
-    $this->actingAs($student)
-        ->patch(route('builder-documents.update', $document), [
-            'headline' => 'Future education policymaker',
-            'summary' => 'I build literacy programmes across West Africa.',
-            'sections' => [
-                ['id' => $document->sections[0]->id, 'content' => 'A profile summary.'],
-            ],
-        ])
-        ->assertRedirect();
+    saveBuilderDocument($document, ['revision' => 0, 'title' => 'From a stale tab'])
+        ->assertConflict()
+        ->assertJsonPath('document.title', 'From the first tab')
+        ->assertJsonPath('document.revision', 1);
 
-    $document->refresh();
-
-    expect($document->headline)->toBe('Future education policymaker');
-    expect($document->last_saved_at)->not->toBeNull();
-    expect($document->status->value)->toBe('in_progress');
-    expect($document->sections[0]->content)->toBe('A profile summary.');
-    expect($document->sections[0]->completed_at)->not->toBeNull();
-
-    $this->assertDatabaseHas('activity_events', [
-        'user_id' => $student->id,
-        'type' => 'builder_saved',
-    ]);
+    expect($document->refresh()->title)->toBe('From the first tab');
 });
 
-test('a document becomes complete when every field is filled', function () {
-    $student = User::factory()->create();
-    $template = builderTestTemplate(BuilderTemplateType::Sop);
-    $document = builderTestDocument($student, $template);
+test('a save that is sent again after a lost answer is applied once', function () {
+    $document = newBuilderDocument(User::factory()->create());
+    $save = ['revision' => 0, 'save_id' => 'same-save', 'title' => 'Once'];
 
-    $this->actingAs($student)
-        ->patch(route('builder-documents.update', $document), [
-            'headline' => 'Why education access matters',
-            'summary' => 'A personal statement overview.',
-            'sections' => $document->sections
-                ->map(fn ($section) => [
-                    'id' => $section->id,
-                    'content' => 'Content for '.$section->title,
-                ])
-                ->values()
-                ->all(),
-        ])
-        ->assertRedirect();
+    saveBuilderDocument($document, $save)->assertOk()->assertJsonPath('revision', 1);
+    saveBuilderDocument($document, $save)->assertOk()->assertJsonPath('revision', 1);
+});
 
+test('unsafe or unreadable values are refused', function (array $changes, string $error) {
+    $document = newBuilderDocument(User::factory()->create());
+
+    saveBuilderDocument($document, $changes)->assertUnprocessable()->assertJsonValidationErrors($error);
+    expect($document->refresh()->revision)->toBe(0);
+})->with([
+    'script link' => [['details' => ['linkedin_url' => 'javascript:alert(1)']], 'details.linkedin_url'],
+    'light text' => [['settings' => ['textColor' => '#dddddd']], 'settings.textColor'],
+    'huge type' => [['settings' => ['fontSize' => 40]], 'settings.fontSize'],
+    'unknown font' => [['settings' => ['font' => 'comic']], 'settings.font'],
+    'statement section' => [['sections' => [builderSection('narrative')]], 'sections.0.type'],
+    'second education section' => [['sections' => [builderSection('education', ['key' => 'education-2'])]], 'sections'],
+    'bad date' => [['sections' => [builderSection('awards', ['entries' => [['id' => 'a', 'date' => '2020-13']]])]], 'sections.0.entries.0.date'],
+    'entries that are not a list' => [['sections' => [builderSection('awards', ['entries' => 'x'])]], 'sections.0.entries'],
+    'sections that are not lists' => [['sections' => ['x']], 'sections.0'],
+]);
+
+test('half-typed values are kept so a draft is never lost', function () {
+    $document = newBuilderDocument(User::factory()->create());
+
+    saveBuilderDocument($document, ['details' => ['email' => 'amina@', 'linkedin_url' => 'https:']])->assertOk();
+
+    expect($document->refresh()->details)->toBe(['email' => 'amina@', 'linkedin_url' => 'https:']);
+});
+
+test('a template must suit the kind of document', function () {
+    $document = newBuilderDocument(User::factory()->create());
+    $statement = BuilderTemplate::query()->where('type', 'sop')->firstOrFail();
+
+    saveBuilderDocument($document, ['builder_template_id' => $statement->id])->assertJsonValidationErrors('builder_template_id');
+});
+
+test('progress follows what is in the document', function () {
+    $document = newBuilderDocument(User::factory()->create(), 'sop');
+    $page = fn () => $this->get(route('builder-documents.edit', $document));
+
+    $page()->assertInertia(fn (Assert $page) => $page
+        ->where('document.progress.strength', 0)
+        ->where('document.progress.strengthLabel', 'Fresh start')
+        ->where('document.progress.nextAction.field', 'university'));
+
+    saveBuilderDocument($document, [
+        'details' => ['university' => 'Leeds', 'programme' => 'MSc', 'word_limit' => 3],
+        'sections' => $document->sections->map(fn ($section) => builderSection('narrative', [
+            'key' => $section->key,
+            'title' => $section->title,
+            'content' => 'One.',
+        ]))->all(),
+    ])->assertOk()->assertJsonPath('progress.nextAction.label', 'Cut 3 words to meet the limit');
+
+    saveBuilderDocument($document, ['details' => ['university' => 'Leeds', 'programme' => 'MSc', 'word_limit' => 6]])
+        ->assertJsonPath('progress.strength', 100);
     expect($document->refresh()->status->value)->toBe('complete');
 });
 
-test('autosave returns the refreshed document payload as JSON', function () {
-    $student = User::factory()->create();
-    $template = builderTestTemplate(BuilderTemplateType::Cv);
-    $document = builderTestDocument($student, $template);
+test('a student cannot touch another students document', function () {
+    $document = newBuilderDocument(User::factory()->create());
+    $application = Application::factory()->create(['student_id' => $document->user_id]);
+    $this->actingAs(User::factory()->create());
 
-    $this->actingAs($student)
-        ->patchJson(route('builder-documents.update', $document), [
-            'headline' => 'Autosaved headline',
-            'sections' => [
-                ['id' => $document->sections[0]->id, 'content' => 'Autosaved content'],
-            ],
-            'autosave' => true,
-        ])
-        ->assertOk()
-        ->assertJsonPath('headline', 'Autosaved headline')
-        ->assertJsonPath('status', 'in_progress')
-        ->assertJsonStructure(['id', 'lastSavedAt', 'sections']);
+    saveBuilderDocument($document, ['title' => 'Hijacked'])->assertForbidden();
+    $this->post(route('builder-documents.duplicate', $document))->assertForbidden();
+    $this->post(route('builder-documents.default', $document))->assertForbidden();
+    $this->delete(route('builder-documents.destroy', $document), ['detach' => true])->assertForbidden();
+    $this->delete(route('builder-documents.detach', [$document, $application]))->assertForbidden();
 
-    $this->assertDatabaseHas('cv_sop_sections', [
-        'id' => $document->sections[0]->id,
-        'content' => 'Autosaved content',
-    ]);
-
-    $this->assertDatabaseMissing('activity_events', [
-        'type' => 'builder_saved',
-        'subject_id' => $document->id,
-    ]);
+    expect($document->refresh()->title)->toBe('My CV');
 });
 
-test('a student cannot update another students document', function () {
-    $owner = User::factory()->create();
-    $other = User::factory()->create();
-    $template = builderTestTemplate(BuilderTemplateType::Cv);
-    $document = builderTestDocument($owner, $template);
+test('a copy is separate from the original', function () {
+    Storage::fake('local');
+    $student = User::factory()->create();
+    $document = newBuilderDocument($student);
+    Storage::disk('local')->put('builder-photos/me.jpg', 'image');
+    $document->update(['photo_path' => 'builder-photos/me.jpg']);
+    saveBuilderDocument($document, ['sections' => [builderSection('summary', ['content' => 'Original'])]]);
 
-    $this->actingAs($other)
-        ->patch(route('builder-documents.update', $document), [
-            'headline' => 'Hijacked headline',
-        ])
-        ->assertForbidden();
+    $this->post(route('builder-documents.duplicate', $document))->assertSessionHasNoErrors();
+    $copy = $student->cvSopDocuments()->latest('id')->firstOrFail();
+    saveBuilderDocument($copy, ['sections' => [builderSection('summary', ['content' => 'Changed'])]])->assertOk();
 
-    expect($document->refresh()->headline)->toBeNull();
+    expect($copy->title)->toBe('My CV (copy)')
+        ->and($copy->is_default)->toBeFalse()
+        ->and($document->sections()->where('key', 'summary')->value('content'))->toBe('Original');
+    Storage::disk('local')->assertExists($copy->photo_path);
+
+    $this->delete(route('builder-documents.destroy', $copy))->assertSessionHasNoErrors();
+    Storage::disk('local')->assertMissing($copy->photo_path)->assertExists('builder-photos/me.jpg');
 });
 
-test('a document only accepts a template of its own type', function () {
+test('there is always one default while documents of a kind exist', function () {
     $student = User::factory()->create();
-    $cvTemplate = builderTestTemplate(BuilderTemplateType::Cv);
-    $sopTemplate = builderTestTemplate(BuilderTemplateType::Sop);
-    $document = builderTestDocument($student, $cvTemplate);
+    $first = newBuilderDocument($student);
+    $second = newBuilderDocument($student);
 
-    $this->actingAs($student)
-        ->patch(route('builder-documents.update', $document), [
-            'builder_template_id' => $sopTemplate->id,
-        ])
-        ->assertSessionHasErrors('builder_template_id');
+    $this->post(route('builder-documents.default', $second))->assertRedirect();
+    expect($first->refresh()->is_default)->toBeFalse()->and($second->refresh()->is_default)->toBeTrue();
 
-    expect($document->refresh()->builder_template_id)->toBe($cvTemplate->id);
+    $this->delete(route('builder-documents.destroy', $second))->assertRedirect();
+    expect($first->refresh()->is_default)->toBeTrue();
 });
 
-test('a document rejects sections that belong to another document', function () {
+test('attaching links the document, follows its title and never duplicates it', function () {
     $student = User::factory()->create();
-    $template = builderTestTemplate(BuilderTemplateType::Cv);
-    $document = builderTestDocument($student, $template);
-    $otherDocument = builderTestDocument(User::factory()->create(), $template);
+    $document = newBuilderDocument($student);
+    $application = Application::factory()->create(['student_id' => $student->id]);
 
-    $this->actingAs($student)
-        ->patch(route('builder-documents.update', $document), [
-            'sections' => [
-                ['id' => $otherDocument->sections[0]->id, 'content' => 'Wrong document'],
-            ],
-        ])
-        ->assertSessionHasErrors('sections');
+    foreach ([1, 2] as $time) {
+        $this->post(route('builder-documents.attach', $document), ['application_id' => $application->id])->assertSessionHasNoErrors();
+    }
+    saveBuilderDocument($document, ['title' => 'Policy CV'])->assertOk();
+
+    expect($application->documents()->count())->toBe(1)
+        ->and($application->documents()->first())
+        ->title->toBe('Policy CV')
+        ->type->toBe(ApplicationDocumentType::Cv)
+        ->builder_document_id->toBe($document->id);
 });
 
-test('a student can attach a builder document to an application', function () {
+test('another CV can take the place of an attached one', function () {
     $student = User::factory()->create();
-    $template = builderTestTemplate(BuilderTemplateType::Cv);
-    $document = builderTestDocument($student, $template, [
-        'title' => 'Policy CV',
-    ]);
-    $application = builderTestApplication($student);
-
-    $this->actingAs($student)
-        ->post(route('builder-documents.attach', $document), [
-            'application_id' => $application->id,
-        ])
-        ->assertRedirect();
-
-    $this->assertDatabaseHas('application_documents', [
+    $old = newBuilderDocument($student);
+    $new = newBuilderDocument($student, 'cv', ['title' => 'Better CV']);
+    $statement = newBuilderDocument($student, 'sop');
+    $application = Application::factory()->create(['student_id' => $student->id]);
+    $attached = ApplicationDocument::factory()->create([
         'application_id' => $application->id,
-        'builder_document_id' => $document->id,
-        'type' => ApplicationDocumentType::Cv->value,
-        'title' => 'Policy CV',
-    ]);
-
-    $this->assertDatabaseHas('activity_events', [
-        'user_id' => $student->id,
-        'type' => 'builder_attached',
-    ]);
-});
-
-test('attaching the same document twice does not duplicate the application document', function () {
-    $student = User::factory()->create();
-    $template = builderTestTemplate(BuilderTemplateType::Sop);
-    $document = builderTestDocument($student, $template);
-    $application = builderTestApplication($student);
-
-    $this->actingAs($student)
-        ->post(route('builder-documents.attach', $document), [
-            'application_id' => $application->id,
-        ])
-        ->assertRedirect();
-
-    $this->actingAs($student)
-        ->post(route('builder-documents.attach', $document), [
-            'application_id' => $application->id,
-        ])
-        ->assertRedirect();
-
-    $this->assertDatabaseCount('application_documents', 1);
-});
-
-test('a student cannot attach a document to another students application', function () {
-    $student = User::factory()->create();
-    $other = User::factory()->create();
-    $template = builderTestTemplate(BuilderTemplateType::Cv);
-    $document = builderTestDocument($student, $template);
-    $application = builderTestApplication($other);
-
-    $this->actingAs($student)
-        ->post(route('builder-documents.attach', $document), [
-            'application_id' => $application->id,
-        ])
-        ->assertSessionHasErrors('application_id');
-
-    $this->assertDatabaseCount('application_documents', 0);
-});
-
-test('detaching removes a builder document created without a file', function () {
-    $student = User::factory()->create();
-    $template = builderTestTemplate(BuilderTemplateType::Cv);
-    $document = builderTestDocument($student, $template);
-    $application = builderTestApplication($student);
-
-    $applicationDocument = ApplicationDocument::factory()->create([
-        'application_id' => $application->id,
-        'builder_document_id' => $document->id,
+        'builder_document_id' => $old->id,
         'type' => ApplicationDocumentType::Cv,
+        'version' => 1,
+        'status' => ApplicationDocumentStatus::Approved,
         'file_path' => null,
     ]);
-
-    $this->actingAs($student)
-        ->delete(route('builder-documents.detach', [
-            'document' => $document,
-            'application' => $application,
-        ]))
-        ->assertRedirect();
-
-    $this->assertDatabaseMissing('application_documents', [
-        'id' => $applicationDocument->id,
+    $replace = fn (CvSopDocument $with) => $this->post(route('builder-documents.attach', $with), [
+        'application_id' => $application->id,
+        'replaces' => $attached->id,
     ]);
+
+    $replace($statement)->assertSessionHasErrors('replaces');
+    $replace($new)->assertSessionHasNoErrors();
+
+    expect($attached->refresh())
+        ->builder_document_id->toBe($new->id)
+        ->title->toBe('Better CV')
+        ->version->toBe(2)
+        ->status->toBe(ApplicationDocumentStatus::Draft);
 });
 
-test('detaching keeps a file-backed application document and only removes the link', function () {
-    Storage::fake('local');
-
+test('a student cannot attach to or replace on another students application', function () {
     $student = User::factory()->create();
-    $template = builderTestTemplate(BuilderTemplateType::Cv);
-    $document = builderTestDocument($student, $template);
-    $application = builderTestApplication($student);
+    $document = newBuilderDocument($student);
+    $theirs = Application::factory()->create();
+    $mine = Application::factory()->create(['student_id' => $student->id]);
+    $attached = ApplicationDocument::factory()->create(['application_id' => $theirs->id, 'builder_document_id' => 999]);
 
-    $applicationDocument = ApplicationDocument::factory()->create([
+    $this->post(route('builder-documents.attach', $document), ['application_id' => $theirs->id])->assertSessionHasErrors('application_id');
+    $this->post(route('builder-documents.attach', $document), ['application_id' => $mine->id, 'replaces' => $attached->id])
+        ->assertSessionHasErrors('replaces');
+});
+
+test('detaching keeps an uploaded file and removes a plain link', function (?string $file) {
+    $student = User::factory()->create();
+    $document = newBuilderDocument($student);
+    $application = Application::factory()->create(['student_id' => $student->id]);
+    $attached = ApplicationDocument::factory()->create([
         'application_id' => $application->id,
         'builder_document_id' => $document->id,
-        'type' => ApplicationDocumentType::Cv,
-        'file_path' => 'application-documents/'.$application->id.'/cv.pdf',
-        'original_name' => 'cv.pdf',
+        'file_path' => $file,
     ]);
 
-    $this->actingAs($student)
-        ->delete(route('builder-documents.detach', [
-            'document' => $document,
-            'application' => $application,
-        ]))
-        ->assertRedirect();
+    $this->delete(route('builder-documents.detach', [$document, $application]))->assertRedirect();
 
-    $this->assertDatabaseHas('application_documents', [
-        'id' => $applicationDocument->id,
-        'builder_document_id' => null,
-    ]);
+    $file === null
+        ? $this->assertModelMissing($attached)
+        : expect($attached->refresh()->builder_document_id)->toBeNull();
+})->with([null, 'application-documents/1/cv.pdf']);
+
+test('deleting an attached document needs confirmation and leaves no dead links', function () {
+    $student = User::factory()->create();
+    $document = newBuilderDocument($student);
+    $application = Application::factory()->create(['student_id' => $student->id]);
+    $archived = Application::factory()->create(['student_id' => $student->id]);
+
+    foreach ([$application, $archived] as $target) {
+        $this->post(route('builder-documents.attach', $document), ['application_id' => $target->id]);
+    }
+    $archived->delete();
+
+    $this->delete(route('builder-documents.destroy', $document))->assertSessionHasErrors('detach');
+    $this->assertModelExists($document);
+
+    $this->delete(route('builder-documents.destroy', $document), ['detach' => true])->assertSessionHasNoErrors();
+    $this->assertModelMissing($document);
+    $this->assertDatabaseMissing('application_documents', ['builder_document_id' => $document->id]);
+    $this->get("/applications/{$application->id}")->assertOk();
+});
+
+test('the number of documents is limited', function () {
+    $student = User::factory()->create();
+    CvSopDocument::factory()->count(50)->create(['user_id' => $student->id]);
+
+    $this->actingAs($student)->post(route('builder-documents.store'), ['type' => 'cv'])->assertSessionHasErrors('title');
+});
+
+test('drafts from the previous builder keep their text', function () {
+    $migration = require database_path('migrations/2026_12_30_000003_rebuild_builder_documents.php');
+    $migration->down();
+    DB::table('builder_templates')->delete();
+    $student = User::factory()->create();
+    $insert = function (string $type, array $sections) use ($student): int {
+        $id = DB::table('cv_sop_documents')->insertGetId([
+            'user_id' => $student->id, 'type' => $type, 'title' => 'Old', 'headline' => 'My headline', 'summary' => 'My summary',
+        ]);
+
+        foreach ($sections as $key => $content) {
+            DB::table('cv_sop_sections')->insert(['document_id' => $id, 'key' => $key, 'title' => $key, 'content' => $content]);
+        }
+
+        return $id;
+    };
+    $cv = $insert('cv', ['profile' => 'My profile', 'education' => 'BSc, Lagos', 'experience' => null, 'skills' => 'Policy · Data']);
+    $statement = $insert('sop', ['opening-story' => 'It began here.', 'academic-journey' => 'Then this.']);
+    Schema::table('cv_sop_documents', function ($table): void {
+        $table->dropIndex(['user_id']);
+        $table->unique(['user_id', 'type']);
+    });
+
+    $migration->up();
+
+    $cv = CvSopDocument::query()->findOrFail($cv);
+    $sections = $cv->sections->keyBy('key');
+    expect($cv->details)->toBe(['professional_title' => 'My headline'])
+        ->and($cv->is_default)->toBeTrue()
+        ->and($sections['summary']->content)->toBe("My summary\n\nMy profile")
+        ->and($sections['education']->entries[0]['description'])->toBe('BSc, Lagos')
+        ->and($sections['experience']->entries)->toBe([])
+        ->and(array_column($sections['skills']->entries, 'name'))->toBe(['Policy', 'Data']);
+
+    $statement = CvSopDocument::query()->findOrFail($statement);
+    expect($statement->details)->toBe(['heading' => 'My headline', 'application_notes' => 'My summary'])
+        ->and($statement->sections->firstWhere('key', 'introduction')->content)->toBe('It began here.')
+        ->and(BuilderTemplate::query()->forType(BuilderTemplateType::Cv)->count())->toBe(4);
+
+    $this->actingAs($student)->get(route('builder-documents.edit', $cv))->assertOk();
+
+    // Rolling back and running it again must work too.
+    $migration->down();
+    $migration->up();
+    expect(BuilderTemplate::query()->count())->toBe(7)
+        ->and($cv->refresh()->details)->toBe(['professional_title' => 'My headline']);
 });

@@ -40,7 +40,6 @@ class DatabaseSeeder extends Seeder
             ReferenceDataSeeder::class,
             PlatformSettingSeeder::class,
             ScholarshipSeeder::class,
-            BuilderTemplateSeeder::class,
             MentorSeeder::class,
             StudentDataSeeder::class,
             MentorshipSeeder::class,

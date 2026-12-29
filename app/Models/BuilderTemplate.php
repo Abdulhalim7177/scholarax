@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\BuilderLayout;
 use App\Enums\BuilderTemplateType;
 use Carbon\CarbonImmutable;
 use Database\Factories\BuilderTemplateFactory;
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $slug
  * @property string $description
  * @property string $accent
+ * @property BuilderLayout $layout
  * @property array<int, mixed> $sections
  * @property bool $is_recommended
  * @property bool $is_active
@@ -33,6 +35,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'slug',
     'description',
     'accent',
+    'layout',
     'sections',
     'is_recommended',
     'is_active',
@@ -52,6 +55,7 @@ class BuilderTemplate extends Model
     {
         return [
             'type' => BuilderTemplateType::class,
+            'layout' => BuilderLayout::class,
             'sections' => 'array',
             'is_recommended' => 'boolean',
             'is_active' => 'boolean',

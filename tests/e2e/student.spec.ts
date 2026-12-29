@@ -157,49 +157,6 @@ test('builds up their profile', async ({ as }) => {
     await expect(page.getByText('University of Ibadan')).toHaveCount(0);
 });
 
-test('writes a CV that saves itself and goes into an application', async ({
-    as,
-}) => {
-    const page = await as('student');
-    await page.goto('/cv-sop-builder');
-    const saved = page.waitForResponse(
-        (response) => response.request().method() === 'PATCH' && response.ok(),
-    );
-    await page
-        .getByLabel('Professional headline')
-        .fill('Policy analyst for education access');
-    await saved;
-
-    const application = page.getByRole('combobox', { name: 'Application' });
-    const chosen = await application
-        .locator('option', { hasText: 'Chevening' })
-        .getAttribute('value');
-    await application.selectOption(chosen);
-    await page.getByRole('button', { name: 'Attach CV' }).click();
-    await expectToast(page, 'Document attached to your application.');
-    await page.getByRole('link', { name: 'Preview' }).click();
-    await expect(
-        page.getByText('Policy analyst for education access'),
-    ).toBeVisible();
-
-    await page.goto('/applications/1');
-    await expect(page.getByText(/From builder/)).toBeVisible();
-});
-
-test('edits made just before leaving the builder are kept', async ({ as }) => {
-    const page = await as('student');
-    await page.goto('/cv-sop-builder');
-    await page
-        .getByLabel('Professional headline')
-        .fill('Typed at the last second');
-    await page.getByRole('link', { name: 'Ask a mentor' }).click();
-    await page.waitForURL('/mentors');
-    await page.goto('/cv-sop-builder');
-    await expect(page.getByLabel('Professional headline')).toHaveValue(
-        'Typed at the last second',
-    );
-});
-
 test('reads notifications and clears the rest', async ({ as }) => {
     const page = await as('student');
     await page.goto('/notifications');
