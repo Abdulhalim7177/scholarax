@@ -3,13 +3,17 @@
 namespace App\Support;
 
 use App\Enums\LinkResult;
+use GuzzleHttp\Exception\TransferException;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
-use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\UriInterface;
+use RuntimeException;
+use Throwable;
 
 /**
  * Opens a public web address to see whether its page still exists.
@@ -74,7 +78,7 @@ class LinkChecker
 
                 $uri = UriResolver::resolve($uri, new Uri($response->header('Location')));
             }
-        } catch (ConnectionException) {
+        } catch (HttpClientException|TransferException) {
             return LinkResult::Unreachable;
         } catch (InvalidArgumentException) {
             return LinkResult::Missing;
@@ -92,6 +96,10 @@ class LinkChecker
     private function canonicalHost(string $host): ?string
     {
         $host = rtrim(trim($host, '[]'), '.');
+
+        if ($host === '') {
+            return null;
+        }
 
         if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
             return $host;
@@ -140,8 +148,25 @@ class LinkChecker
 
         $response = $client->head((string) $uri);
 
-        // Some sites only answer full requests properly.
-        return $response->status() >= 400 ? $client->get((string) $uri) : $response;
+        if ($response->status() < 400) {
+            return $response;
+        }
+
+        // Some sites only answer full requests properly. Only the headers are
+        // needed, so stop before a page of any size is downloaded.
+        $headers = null;
+
+        try {
+            return $client->withOptions([
+                'on_headers' => function (ResponseInterface $received) use (&$headers): void {
+                    $headers = $received;
+
+                    throw new RuntimeException('The page itself is not needed.');
+                },
+            ])->get((string) $uri);
+        } catch (Throwable $exception) {
+            return $headers instanceof ResponseInterface ? new Response($headers) : throw $exception;
+        }
     }
 
     /**

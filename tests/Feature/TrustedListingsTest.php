@@ -170,6 +170,25 @@ test('losing our own connection does not flag every listing', function () {
     expect(Scholarship::query()->whereNotNull('link_problem')->count())->toBe(0);
 });
 
+test('one link that breaks the checker does not stop the others', function () {
+    $bad = Scholarship::factory()->create(['application_url' => 'https://bad.example']);
+    $gone = Scholarship::factory()->create(['application_url' => 'https://gone.example']);
+    $checker = $this->mock(LinkChecker::class);
+    $checker->shouldReceive('check')->with('https://bad.example')->andThrow(new RuntimeException('Unexpected'));
+    $checker->shouldReceive('check')->with('https://gone.example')->andReturn(LinkResult::Missing);
+
+    $this->artisan('platform:check-scholarship-links')->assertSuccessful();
+
+    expect($bad->refresh()->link_failures)->toBe(1)
+        ->and($gone->refresh()->link_problem)->toBe('The official page was not found.');
+});
+
+test('a redirect to an empty host is refused', function () {
+    Http::fake(['*' => Http::response('', 302, ['Location' => 'http://./'])]);
+
+    expect(linkChecker(['example.com' => ['93.184.215.14']])->check('https://example.com/page'))->toBe(LinkResult::Refused);
+});
+
 test('page responses are understood', function (int $status, LinkResult $expected) {
     Http::fake(['*' => Http::response('', $status)]);
 

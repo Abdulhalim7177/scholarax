@@ -8,6 +8,7 @@ use App\Support\AggregateCache;
 use App\Support\LinkChecker;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
+use Throwable;
 
 class CheckScholarshipLinks extends Command
 {
@@ -51,7 +52,7 @@ class CheckScholarshipLinks extends Command
             ->get();
 
         $results = $scholarships->mapWithKeys(fn (Scholarship $scholarship) => [
-            $scholarship->id => $checker->check((string) $scholarship->application_url),
+            $scholarship->id => $this->open($checker, $scholarship),
         ]);
 
         // When nothing at all answers, our own connection is the likelier cause.
@@ -69,6 +70,20 @@ class CheckScholarshipLinks extends Command
         $this->info("Checked {$results->count()} link(s).");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Open one link, so that a problem with it cannot stop the others.
+     */
+    private function open(LinkChecker $checker, Scholarship $scholarship): LinkResult
+    {
+        try {
+            return $checker->check((string) $scholarship->application_url);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return LinkResult::Unreachable;
+        }
     }
 
     /**
