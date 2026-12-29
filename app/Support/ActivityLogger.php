@@ -2,8 +2,10 @@
 
 namespace App\Support;
 
+use App\Enums\EmailTopic;
 use App\Models\ActivityEvent;
 use App\Models\User;
+use App\Notifications\ActivityEmail;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
@@ -22,7 +24,9 @@ final class ActivityLogger
         ?Model $subject = null,
         array $metadata = [],
     ): ActivityEvent {
-        return $user->activityEvents()->create([
+        $isOwnAction = Auth::id() === $user->id;
+
+        $event = $user->activityEvents()->create([
             'type' => $type,
             'title' => $title,
             'body' => $body,
@@ -30,7 +34,15 @@ final class ActivityLogger
             'subject_id' => $subject?->getKey(),
             'metadata' => $metadata === [] ? null : $metadata,
             // People do not need to be alerted about their own actions.
-            'read_at' => Auth::id() === $user->id ? now() : null,
+            'read_at' => $isOwnAction ? now() : null,
         ]);
+
+        $topic = EmailTopic::forActivity($type);
+
+        if ($topic !== null && ! $isOwnAction) {
+            $user->notify(new ActivityEmail($event, $topic));
+        }
+
+        return $event;
     }
 }

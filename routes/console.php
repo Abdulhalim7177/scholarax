@@ -21,3 +21,15 @@ Schedule::command('platform:send-weekly-digest')
 Schedule::command('platform:close-expired-scholarships')
     ->dailyAt('00:05')
     ->description('Close scholarships whose deadline has passed');
+
+Schedule::command('platform:send-deadline-reminders')
+    ->dailyAt('07:00')
+    ->withoutOverlapping()
+    ->description('Remind students about applications that are due soon');
+
+// Lets one cron entry deliver queued email on hosts without a separate queue worker.
+Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=50')
+    ->everyMinute()
+    ->withoutOverlapping(5)
+    ->runInBackground()
+    ->description('Send queued emails and build queued reports');

@@ -20,6 +20,7 @@ export const pagesFor = {
         '/teams',
         '/settings/profile',
         '/settings/appearance',
+        '/settings/emails',
     ],
     mentor: [
         '/mentor-dashboard',

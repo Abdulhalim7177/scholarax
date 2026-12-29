@@ -81,6 +81,55 @@ test('a student finds a mentor, books a session and rates them', async ({
     await expect(student.getByText('Honest and quick to reply.')).toBeVisible();
 });
 
+test('reminders and mentorship emails go out unless switched off', async ({
+    as,
+    app,
+}) => {
+    const student = await as('student');
+    const mentor = await as('james.okafor@scholarly.test');
+
+    app.artisan(
+        'tinker',
+        "--execute=DB::table('applications')->where('id', 2)->update(['deadline_at' => now()->addDays(7)->startOfDay(), 'status' => 'draft']);",
+    );
+    app.artisan('platform:send-deadline-reminders');
+    expect(app.hasEmailTo('student@scholarly.test')).toBe(true);
+    await student.goto(await app.emailedLink('/applications'));
+    await expect(student.locator('h1').first()).toBeVisible();
+    await student.goto('/notifications');
+    await expect(
+        student.getByText('Application due in 7 days').first(),
+    ).toBeVisible();
+
+    await mentor.goto('/settings/emails');
+    await mentor.getByLabel('Mentorship requests').uncheck();
+    await mentor.getByRole('button', { name: 'Save' }).click();
+    await expectToast(mentor, 'Email settings saved.');
+    await mentor.reload();
+    await expect(mentor.getByLabel('Mentorship requests')).not.toBeChecked();
+    await expect(mentor.getByLabel('Mentoring sessions')).toBeChecked();
+
+    await student.goto('/mentors/2');
+    await student
+        .getByLabel('What you are working towards')
+        .fill('Help choosing a programme.');
+    await student
+        .getByRole('button', { name: 'Send mentorship request' })
+        .click();
+    await expectToast(student, /Mentorship requested/);
+    await mentor.goto('/notifications');
+    await expect(mentor.getByText('New mentorship request')).toBeVisible();
+    expect(app.hasEmailTo('james.okafor@scholarly.test')).toBe(false);
+
+    await mentor.goto('/mentor-learners');
+    await mentor.getByRole('button', { name: 'Accept Amina Yusuf' }).click();
+    await expectToast(mentor, 'Request accepted.');
+    await student.goto(await app.emailedLink('/mentorships'));
+    await expect(
+        student.getByRole('heading', { name: 'James Okafor' }),
+    ).toBeVisible();
+});
+
 test('a mentor declines a request and another is withdrawn', async ({ as }) => {
     const student = await as('student');
     const mentor = await as('james.okafor@scholarly.test');

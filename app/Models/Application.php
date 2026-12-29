@@ -24,6 +24,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string|null $next_step
  * @property CarbonImmutable|null $deadline_at
  * @property CarbonImmutable|null $submitted_at
+ * @property CarbonImmutable|null $reminded_deadline
+ * @property int|null $reminded_days
  * @property CarbonImmutable|null $decision_at
  * @property array<string, mixed>|null $offer_details
  * @property CarbonImmutable|null $created_at
@@ -63,6 +65,8 @@ class Application extends Model
             'progress' => 'integer',
             'deadline_at' => 'datetime',
             'submitted_at' => 'datetime',
+            'reminded_deadline' => 'date',
+            'reminded_days' => 'integer',
             'decision_at' => 'datetime',
             'offer_details' => 'array',
         ];
@@ -130,6 +134,28 @@ class Application extends Model
             ApplicationStatus::Draft,
             ApplicationStatus::InReview,
         ]);
+    }
+
+    /**
+     * Count the days until the deadline day. Today is zero.
+     */
+    public function daysLeft(): int
+    {
+        return $this->deadline_at === null
+            ? 0
+            : (int) now()->startOfDay()->diffInDays($this->deadline_at->startOfDay());
+    }
+
+    /**
+     * Say when the application is due, for example "due in 7 days".
+     */
+    public function dueLabel(): string
+    {
+        return match ($days = $this->daysLeft()) {
+            0 => 'due today',
+            1 => 'due tomorrow',
+            default => "due in {$days} days",
+        };
     }
 
     /**

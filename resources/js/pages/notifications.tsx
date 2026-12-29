@@ -29,6 +29,7 @@ const icons: Record<string, LucideIcon> = {
     application_status_changed: Sparkles,
     document_reviewed: FileCheck2,
     review_requested: FileCheck2,
+    deadline_reminder: CalendarDays,
     session_requested: CalendarDays,
     session_scheduled: CalendarDays,
     session_confirmed: CalendarDays,
