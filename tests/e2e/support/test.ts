@@ -31,6 +31,14 @@ function watch(context: BrowserContext, found: string[]): void {
             found.push(`console error: ${message.text()}`);
         }
     });
+    // Pages must not depend on, or tell, any other site about a visit.
+    context.on('request', (request) => {
+        const { protocol, hostname } = new URL(request.url());
+
+        if (protocol.startsWith('http') && hostname !== 'localhost') {
+            found.push(`outside request: ${request.url()}`);
+        }
+    });
     context.on('response', (response) => {
         if (response.status() >= 400) {
             found.push(
@@ -38,15 +46,6 @@ function watch(context: BrowserContext, found: string[]): void {
             );
         }
     });
-}
-
-/**
- * Answer web font requests here, so a slow connection cannot fail a journey.
- */
-async function skipWebFonts(context: BrowserContext): Promise<void> {
-    await context.route(/^https:\/\/fonts\.googleapis\.com\//, (route) =>
-        route.fulfill({ contentType: 'text/css', body: '' }),
-    );
 }
 
 export async function logIn(
@@ -107,7 +106,6 @@ export const test = base.extend<Fixtures, { app: App }>({
 
     context: async ({ context, problems }, use) => {
         watch(context, problems.found);
-        await skipWebFonts(context);
         await use(context);
     },
 
@@ -121,7 +119,6 @@ export const test = base.extend<Fixtures, { app: App }>({
             });
             contexts.push(context);
             watch(context, problems.found);
-            await skipWebFonts(context);
 
             const page = await context.newPage();
             await logIn(page, people[person as keyof typeof people] ?? person);
