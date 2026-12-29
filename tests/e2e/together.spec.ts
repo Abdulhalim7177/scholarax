@@ -143,6 +143,7 @@ test('a student and mentor exchange messages', async ({ as }) => {
     );
     await mentor.getByLabel(/^Message Amina/).fill('Reading it tonight.');
     await mentor.getByRole('button', { name: 'Send message' }).click();
+    await expect(mentor.getByRole('log')).toContainText('Reading it tonight.');
 
     await student.reload();
     await expect(student.getByRole('log')).toContainText('Reading it tonight.');

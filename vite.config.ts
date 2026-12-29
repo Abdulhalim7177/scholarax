@@ -4,7 +4,7 @@ import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
-import { bunny } from 'laravel-vite-plugin/fonts';
+import { google } from 'laravel-vite-plugin/fonts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
@@ -13,14 +13,22 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
             refresh: false,
             fonts: [
-                bunny('Plus Jakarta Sans', {
+                // Fetched at build time and served from this site. The extra
+                // subsets cover names such as Ọláyínká and download only on
+                // pages that need them, which preloading would defeat.
+                google('Plus Jakarta Sans', {
                     weights: [400, 500, 600, 700],
+                    subsets: ['latin', 'latin-ext', 'vietnamese'],
+                    preload: false,
                 }),
-                bunny('DM Serif Display', {
+                google('DM Serif Display', {
                     weights: [400],
+                    subsets: ['latin', 'latin-ext'],
+                    preload: false,
                 }),
-                bunny('Caveat', {
-                    weights: [400, 500, 600],
+                google('Caveat', {
+                    weights: [400],
+                    preload: false,
                 }),
             ],
         }),
