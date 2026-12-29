@@ -3,6 +3,12 @@ import type {
     BuilderDraft,
     BuilderProgress,
 } from '@/types/builder';
+import {
+    forgetDraft,
+    openEditors,
+    readDraft,
+    storeDraft,
+} from './draft-storage';
 
 const AUTOSAVE_DELAY = 1400;
 const RETRY_DELAYS = [3_000, 10_000, 30_000, 60_000];
@@ -24,7 +30,6 @@ type SavedVersion = {
     draft: BuilderDraft;
 };
 type PendingSave = { id: string; changes: Changes; draft: BuilderDraft };
-type Stash = { revision: number; draft: BuilderDraft };
 
 /**
  * The last version saved from this browser tab, by document. The Back button
@@ -32,7 +37,9 @@ type Stash = { revision: number; draft: BuilderDraft };
  */
 const savedHere = new Map<string, SavedVersion>();
 
-export function draftOf(document: BuilderDocument): BuilderDraft {
+export function draftOf(
+    document: Omit<BuilderDocument, 'progress'>,
+): BuilderDraft {
     return {
         title: document.title,
         templateId: document.templateId,
@@ -148,7 +155,9 @@ export class DocumentSaver {
 
     private readonly url: string;
 
-    private readonly stashKey: string;
+    private readonly documentId: number;
+
+    private readonly userId: number;
 
     /** What the server holds. */
     private saved: BuilderDraft;
@@ -171,9 +180,10 @@ export class DocumentSaver {
 
     private theirs: BuilderDocument | null = null;
 
-    constructor(source: BuilderDocument) {
+    constructor(source: BuilderDocument, userId: number) {
         this.url = `/cv-sop-builder/documents/${source.id}`;
-        this.stashKey = `builder-draft-${source.id}`;
+        this.documentId = source.id;
+        this.userId = userId;
         const newer = savedHere.get(this.url);
         const start =
             newer && newer.revision > source.revision
@@ -254,6 +264,7 @@ export class DocumentSaver {
     /** Start, or carry on after `release` when the editor is still there. */
     open(): void {
         this.isOpen = true;
+        openEditors.add(this);
 
         if (this.state.status === 'unsaved') {
             this.schedule(AUTOSAVE_DELAY);
@@ -263,6 +274,7 @@ export class DocumentSaver {
     /** Save what is left once the editor is really gone. */
     release(): void {
         this.isOpen = false;
+        openEditors.delete(this);
         window.setTimeout(() => {
             if (!this.isOpen) {
                 void this.flush();
@@ -455,38 +467,23 @@ export class DocumentSaver {
     }
 
     private settle(): void {
-        try {
-            localStorage.removeItem(this.stashKey);
-        } catch {
-            // Storage can be blocked. Saving to the server does not need it.
-        }
+        forgetDraft(this.documentId);
 
         this.update({ status: 'saved', message: null });
     }
 
     private stash(): void {
-        try {
-            const stash: Stash = {
-                revision: this.revision,
-                draft: this.latest,
-            };
-            localStorage.setItem(this.stashKey, JSON.stringify(stash));
-        } catch {
-            // Storage can be full or blocked. The next save still runs.
-        }
+        storeDraft(this.documentId, {
+            userId: this.userId,
+            storedAt: Date.now(),
+            revision: this.revision,
+            draft: this.latest,
+        });
     }
 
     /** Pick up changes that never reached the server on the last visit. */
     private recover(source: BuilderDocument): void {
-        let stash: Stash | null = null;
-
-        try {
-            stash = JSON.parse(
-                localStorage.getItem(this.stashKey) ?? 'null',
-            ) as Stash | null;
-        } catch {
-            return;
-        }
+        const stash = readDraft(this.documentId, this.userId);
 
         if (stash === null) {
             return;

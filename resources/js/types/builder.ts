@@ -166,7 +166,8 @@ export type BuilderEditorProps = BuilderCatalogue & {
 };
 
 export type BuilderPreviewProps = {
-    document: BuilderDocument;
+    /** Progress is private to the owner. */
+    document: Omit<BuilderDocument, 'progress'>;
     canEdit: boolean;
 };
 

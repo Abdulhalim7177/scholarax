@@ -7,7 +7,7 @@ import type {
 
 /** Combine a draft with its template into something that can be printed. */
 export function printableOf(
-    document: BuilderDocument,
+    document: Omit<BuilderDocument, 'progress'>,
     draft: BuilderDraft,
     templates: BuilderTemplate[],
     photoUrl: string | null,

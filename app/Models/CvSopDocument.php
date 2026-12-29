@@ -130,4 +130,12 @@ class CvSopDocument extends Model
     {
         return $this->user_id === $user->id;
     }
+
+    /**
+     * Determine whether the photograph is printed on the document.
+     */
+    public function showsPhoto(): bool
+    {
+        return $this->photo_path !== null && ($this->details['show_photo'] ?? true) !== false;
+    }
 }

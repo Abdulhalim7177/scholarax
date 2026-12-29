@@ -26,7 +26,9 @@ class CvSopDocumentPolicy
         return $document->isOwnedBy($user)
             || $user->role === UserRole::Admin
             || ($document->applicationDocuments()
-                ->whereHas('reviews', fn (Builder $query) => $query->where('mentor_id', $user->id))
+                ->whereHas('reviews', fn (Builder $query) => $query
+                    ->where('mentor_id', $user->id)
+                    ->where('builder_document_id', $document->id))
                 ->exists()
                 && Mentorship::isCurrentBetween($user, $document->user_id));
     }

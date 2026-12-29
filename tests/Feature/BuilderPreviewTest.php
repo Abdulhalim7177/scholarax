@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\UserRole;
 use App\Models\CvSopDocument;
 use App\Models\User;
 use Illuminate\Http\Testing\File;
@@ -70,4 +71,37 @@ test('a photograph is replaced, checked and removed with its file', function () 
     $this->delete(route('builder-documents.photo.destroy', $document))->assertOk();
     Storage::disk('local')->assertMissing($second);
     expect($document->refresh()->photo_path)->toBeNull();
+});
+
+test('a reviewer receives only what is printed', function () {
+    Storage::fake('local');
+    Storage::disk('local')->put('builder-photos/me.jpg', 'image');
+    $document = CvSopDocument::factory()->create([
+        'photo_path' => 'builder-photos/me.jpg',
+        'details' => ['professional_title' => 'Analyst', 'application_notes' => 'Private', 'show_photo' => false],
+    ]);
+    $document->sections()->delete();
+    foreach (['summary' => true, 'custom' => false] as $type => $isVisible) {
+        $document->sections()->create([
+            'key' => $type, 'type' => $type, 'title' => $type, 'content' => "The {$type} text", 'is_visible' => $isVisible,
+        ]);
+    }
+
+    $this->actingAs(User::factory()->create(['role' => UserRole::Admin]))
+        ->get(route('builder-documents.preview', $document))
+        ->assertOk()
+        ->assertDontSee('The custom text')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('canEdit', false)
+            ->has('document.sections', 1)
+            ->where('document.sections.0.key', 'summary')
+            ->where('document.photoUrl', null)
+            ->missing('document.progress')
+            ->missing('document.details.application_notes'));
+    $this->get(route('builder-documents.photo', $document))->assertNotFound();
+    $this->get(route('builder-documents.edit', $document))->assertForbidden();
+
+    $this->actingAs($document->user)->get(route('builder-documents.photo', $document))->assertOk();
+    $this->get(route('builder-documents.preview', $document))
+        ->assertInertia(fn (Assert $page) => $page->has('document.sections', 2));
 });

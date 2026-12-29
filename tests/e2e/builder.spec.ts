@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { expect } from '@playwright/test';
 import type { Locator, Page, Response } from '@playwright/test';
 
-import { confirm, test } from './support/test';
+import { confirm, logIn, logOut, people, test } from './support/test';
 
 const isSave = (response: Response): boolean =>
     response.request().method() === 'PATCH' && response.ok();
@@ -535,3 +535,38 @@ async function expectNoOverflow(page: Page): Promise<void> {
         ),
     ).toBe(true);
 }
+
+test('signing out saves the last words and leaves none in the browser', async ({
+    as,
+    allowProblems,
+}) => {
+    allowProblems(/ERR_|Failed to load/);
+    const page = await as('student');
+    const stored = () =>
+        page.evaluate(() =>
+            Object.keys(localStorage).filter((key) =>
+                key.startsWith('builder-draft'),
+            ),
+        );
+    await page.goto('/cv-sop-builder/documents/1');
+    const title = page.getByLabel(/^Professional title/);
+    await title.fill('Typed before signing out');
+    await logOut(page);
+    expect(await stored()).toEqual([]);
+    await logIn(page, people.student);
+    await page.waitForURL('/dashboard');
+    await page.goto('/cv-sop-builder/documents/1');
+    await expect(title).toHaveValue('Typed before signing out');
+
+    await page.route('**/cv-sop-builder/documents/1', (route) =>
+        route.request().method() === 'PATCH' ? route.abort() : route.fallback(),
+    );
+    await title.fill('This cannot be saved');
+    await page.locator('[data-sidebar=footer] button').first().click();
+    await page.locator('[data-test=logout-button]').click();
+    await expect(page.getByRole('dialog')).toContainText('lose your last');
+    expect(await stored()).toHaveLength(1);
+    await confirm(page, 'Log out');
+    await page.waitForURL('/');
+    expect(await stored()).toEqual([]);
+});

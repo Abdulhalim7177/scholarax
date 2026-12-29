@@ -14,9 +14,11 @@ class BuilderPhotoController extends Controller
     /**
      * Show the photograph on a CV to those who may see the CV.
      */
-    public function show(CvSopDocument $document): StreamedResponse
+    public function show(Request $request, CvSopDocument $document): StreamedResponse
     {
         Gate::authorize('view', $document);
+        // A hidden photograph is still the student's to see in the editor.
+        abort_unless($document->isOwnedBy($request->user()) || $document->showsPhoto(), 404);
         abort_unless($document->photo_path !== null && Storage::disk('local')->exists($document->photo_path), 404);
 
         return Storage::disk('local')->response($document->photo_path, null, [

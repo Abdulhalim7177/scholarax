@@ -44,7 +44,9 @@ class BuilderAttachmentController extends Controller
                     ]);
                 }
 
-                // Earlier decisions were about the document that is being replaced.
+                // Reviews asked for the document that is being replaced. Finished
+                // ones stay as a record, but give no access to the new one.
+                $current->reviews()->open()->delete();
                 $current->update([
                     'builder_document_id' => $document->id,
                     'title' => $document->title,

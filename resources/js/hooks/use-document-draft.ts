@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { DocumentSaver } from '@/lib/builder/document-saver';
@@ -9,7 +10,8 @@ import type {
 
 /** Hold a document while it is edited, and keep it saved. */
 export function useDocumentDraft(document: BuilderDocument) {
-    const [saver] = useState(() => new DocumentSaver(document));
+    const userId = usePage().props.auth.user.id;
+    const [saver] = useState(() => new DocumentSaver(document, userId));
     const [draft, setDraft] = useState(saver.draft);
     const saveState = useSyncExternalStore(saver.subscribe, saver.snapshot);
 

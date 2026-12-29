@@ -41,6 +41,16 @@ return new class extends Migration
             $table->boolean('is_visible')->default(true);
         });
 
+        Schema::table('document_reviews', function (Blueprint $table): void {
+            $table->unsignedBigInteger('builder_document_id')->nullable();
+        });
+
+        DB::table('document_reviews')->update([
+            'builder_document_id' => DB::table('application_documents')
+                ->select('builder_document_id')
+                ->whereColumn('application_documents.id', 'document_reviews.application_document_id'),
+        ]);
+
         $this->updateTemplates();
         $this->convertDocuments();
 
@@ -74,6 +84,10 @@ return new class extends Migration
             $table->index('user_id');
             $table->dropIndex(['user_id', 'type', 'is_default']);
             $table->dropColumn(['details', 'settings', 'is_default', 'photo_path', 'revision', 'last_save_id']);
+        });
+
+        Schema::table('document_reviews', function (Blueprint $table): void {
+            $table->dropColumn('builder_document_id');
         });
 
         Schema::table('cv_sop_sections', function (Blueprint $table): void {

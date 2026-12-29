@@ -27,7 +27,7 @@ class BuilderController extends Controller
      */
     public function edit(CvSopDocument $document): Response
     {
-        Gate::authorize('update', $document);
+        Gate::authorize('manage', $document);
 
         return Inertia::render('builder-editor', BuilderData::editor($document));
     }
@@ -42,9 +42,20 @@ class BuilderController extends Controller
         $isOwner = $document->isOwnedBy($request->user());
         $payload = BuilderData::document($document);
 
-        // Reviewers only need the document, not the student's applications or notes.
+        // Reviewers get what is printed, not the student's applications, notes,
+        // progress or anything the student chose to hide.
         if (! $isOwner) {
             $payload['attachments'] = [];
+            $payload['sections'] = array_values(array_filter(
+                $payload['sections'],
+                fn (array $section): bool => $section['isVisible'],
+            ));
+            unset($payload['progress']);
+
+            if (! $document->showsPhoto()) {
+                $payload['photoUrl'] = null;
+            }
+
             unset($payload['details']->application_notes, $payload['details']->research_interests);
         }
 

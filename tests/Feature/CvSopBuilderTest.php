@@ -3,11 +3,15 @@
 use App\Enums\ApplicationDocumentStatus;
 use App\Enums\ApplicationDocumentType;
 use App\Enums\BuilderTemplateType;
+use App\Enums\DocumentReviewStatus;
+use App\Enums\MentorshipStatus;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\BuilderTemplate;
 use App\Models\Country;
 use App\Models\CvSopDocument;
+use App\Models\DocumentReview;
+use App\Models\Mentorship;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -307,6 +311,35 @@ test('another CV can take the place of an attached one', function () {
         ->title->toBe('Better CV')
         ->version->toBe(2)
         ->status->toBe(ApplicationDocumentStatus::Draft);
+});
+
+test('a mentor who reviewed one CV cannot open the one that replaced it', function () {
+    $student = User::factory()->create();
+    $old = newBuilderDocument($student);
+    $new = newBuilderDocument($student);
+    $mentorship = Mentorship::factory()->create(['student_id' => $student->id, 'status' => MentorshipStatus::Active]);
+    $mentor = $mentorship->mentorProfile->user;
+    $application = Application::factory()->create(['student_id' => $student->id]);
+    $this->post(route('builder-documents.attach', $old), ['application_id' => $application->id]);
+    $attached = $application->documents()->firstOrFail();
+    $review = fn (User $by, DocumentReviewStatus $status) => DocumentReview::factory()->create([
+        'application_document_id' => $attached->id,
+        'mentor_id' => $by->id,
+        'status' => $status,
+    ]);
+    $finished = $review($mentor, DocumentReviewStatus::Completed);
+    $open = $review(User::factory()->create(), DocumentReviewStatus::Pending);
+    $this->actingAs($mentor)->get(route('builder-documents.preview', $old))->assertOk();
+
+    $this->actingAs($student)->post(route('builder-documents.attach', $new), [
+        'application_id' => $application->id,
+        'replaces' => $attached->id,
+    ])->assertSessionHasNoErrors();
+
+    $this->assertModelExists($finished);
+    $this->assertModelMissing($open);
+    $this->actingAs($mentor)->get(route('builder-documents.preview', $new))->assertForbidden();
+    $this->get(route('builder-documents.preview', $old))->assertForbidden();
 });
 
 test('a student cannot attach to or replace on another students application', function () {
