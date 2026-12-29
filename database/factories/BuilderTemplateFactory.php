@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\BuilderLayout;
 use App\Enums\BuilderTemplateType;
 use App\Models\BuilderTemplate;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -24,8 +25,9 @@ class BuilderTemplateFactory extends Factory
             'slug' => fake()->unique()->slug(),
             'description' => fake()->sentence(10),
             'accent' => 'blue',
+            'layout' => BuilderLayout::Classic,
             'sections' => [
-                ['key' => 'profile', 'title' => 'Profile'],
+                ['key' => 'summary', 'title' => 'Professional summary'],
                 ['key' => 'education', 'title' => 'Education'],
                 ['key' => 'experience', 'title' => 'Experience'],
                 ['key' => 'skills', 'title' => 'Skills'],
@@ -43,6 +45,7 @@ class BuilderTemplateFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'type' => BuilderTemplateType::Sop,
+            'layout' => BuilderLayout::Story,
             'sections' => [
                 ['key' => 'opening-story', 'title' => 'Opening story'],
                 ['key' => 'academic-journey', 'title' => 'Academic journey'],

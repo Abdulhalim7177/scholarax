@@ -628,7 +628,8 @@ final class MentorWorkspaceData
             'feedback' => $review->feedback,
             'documentUrl' => match (true) {
                 $document->hasFile() => route('application-documents.download', [$application, $document]),
-                $document->builder_document_id !== null => route('builder-documents.preview', $document->builder_document_id),
+                $document->builder_document_id !== null
+                    && $document->builder_document_id === $review->builder_document_id => route('builder-documents.preview', $document->builder_document_id),
                 default => null,
             },
             'tone' => self::accent($review->id),

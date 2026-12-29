@@ -15,7 +15,9 @@ use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\ApplicationDocumentController;
 use App\Http\Controllers\ApplicationTaskController;
+use App\Http\Controllers\BuilderAttachmentController;
 use App\Http\Controllers\BuilderController;
+use App\Http\Controllers\BuilderPhotoController;
 use App\Http\Controllers\ContentReportController;
 use App\Http\Controllers\CvSopDocumentController;
 use App\Http\Controllers\DashboardController;
@@ -98,9 +100,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('content-reports', ContentReportController::class)->middleware('throttle:10,1')->name('content-reports.store');
     Route::get('cv-sop-builder', [BuilderController::class, 'index'])->name('cv-sop-builder');
     Route::get('cv-sop-builder/documents/{document}/preview', [BuilderController::class, 'preview'])->name('builder-documents.preview');
+    Route::post('cv-sop-builder/documents', [CvSopDocumentController::class, 'store'])->middleware('throttle:20,1,builder-documents.store')->name('builder-documents.store');
+    Route::get('cv-sop-builder/documents/{document}', [BuilderController::class, 'edit'])->name('builder-documents.edit');
     Route::patch('cv-sop-builder/documents/{document}', [CvSopDocumentController::class, 'update'])->name('builder-documents.update');
-    Route::post('cv-sop-builder/documents/{document}/applications', [CvSopDocumentController::class, 'attach'])->name('builder-documents.attach');
-    Route::delete('cv-sop-builder/documents/{document}/applications/{application}', [CvSopDocumentController::class, 'detach'])->name('builder-documents.detach');
+    Route::delete('cv-sop-builder/documents/{document}', [CvSopDocumentController::class, 'destroy'])->name('builder-documents.destroy');
+    Route::post('cv-sop-builder/documents/{document}/duplicate', [CvSopDocumentController::class, 'duplicate'])->middleware('throttle:20,1,builder-documents.duplicate')->name('builder-documents.duplicate');
+    Route::post('cv-sop-builder/documents/{document}/default', [CvSopDocumentController::class, 'makeDefault'])->name('builder-documents.default');
+    Route::get('cv-sop-builder/documents/{document}/photo', [BuilderPhotoController::class, 'show'])->name('builder-documents.photo');
+    Route::post('cv-sop-builder/documents/{document}/photo', [BuilderPhotoController::class, 'store'])->middleware('throttle:20,1,builder-photos.store')->name('builder-documents.photo.store');
+    Route::delete('cv-sop-builder/documents/{document}/photo', [BuilderPhotoController::class, 'destroy'])->name('builder-documents.photo.destroy');
+    Route::post('cv-sop-builder/documents/{document}/applications', [BuilderAttachmentController::class, 'store'])->name('builder-documents.attach');
+    Route::delete('cv-sop-builder/documents/{document}/applications/{application}', [BuilderAttachmentController::class, 'destroy'])->name('builder-documents.detach');
 });
 
 Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BuilderLayout;
 use App\Enums\BuilderTemplateType;
 use App\Models\BuilderTemplate;
 use App\Models\ContentBlock;
@@ -85,6 +86,7 @@ class AdminContentController extends Controller
                     'slug' => $template->slug,
                     'description' => $template->description,
                     'accent' => $template->accent,
+                    'layout' => $template->layout->value,
                     'sections' => $template->sections,
                     'isRecommended' => $template->is_recommended,
                     'isActive' => $template->is_active,
@@ -104,6 +106,13 @@ class AdminContentController extends Controller
                     ['value' => 'process-step', 'label' => 'Process step'],
                     ['value' => 'application-step', 'label' => 'Application step'],
                 ],
+                'layouts' => collect(BuilderLayout::cases())
+                    ->map(fn (BuilderLayout $layout) => [
+                        'value' => $layout->value,
+                        'label' => $layout->label(),
+                        'type' => $layout->type()->value,
+                    ])
+                    ->all(),
                 'templateTypes' => collect(BuilderTemplateType::cases())
                     ->map(fn (BuilderTemplateType $type) => [
                         'value' => $type->value,
@@ -296,6 +305,9 @@ class AdminContentController extends Controller
                 'slug' => ['nullable', 'string', 'max:255', Rule::unique($table, 'slug')->ignore($ignore)],
                 'description' => ['required', 'string', 'max:500'],
                 'accent' => ['required', Rule::in(['blue', 'teal', 'coral', 'gold'])],
+                'layout' => ['nullable', Rule::in(collect(BuilderLayout::cases())
+                    ->filter(fn (BuilderLayout $layout): bool => $layout->type()->value === request('type'))
+                    ->map->value)],
                 'sections' => ['nullable', 'array'],
                 'sections.*.key' => ['required_with:sections', 'string', 'max:100'],
                 'sections.*.title' => ['required_with:sections', 'string', 'max:255'],
@@ -351,6 +363,7 @@ class AdminContentController extends Controller
                 'slug' => $this->slug($model, $data['slug'] ?? null, (string) $data['name'], $record),
                 'description' => trim((string) $data['description']),
                 'accent' => $data['accent'],
+                'layout' => $data['layout'] ?? BuilderLayout::defaultFor(BuilderTemplateType::from($data['type'])),
                 'sections' => array_values($data['sections'] ?? []),
                 'is_recommended' => (bool) ($data['is_recommended'] ?? false),
                 'is_active' => (bool) ($data['is_active'] ?? true),

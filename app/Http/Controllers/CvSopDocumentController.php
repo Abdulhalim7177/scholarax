@@ -2,17 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\ApplicationDocumentStatus;
-use App\Enums\ApplicationDocumentType;
+use App\Actions\CreateBuilderDocument;
+use App\Actions\DeleteBuilderDocument;
+use App\Enums\BuilderSectionType;
 use App\Enums\BuilderTemplateType;
-use App\Http\Requests\Student\BuilderAttachmentRequest;
 use App\Http\Requests\Student\BuilderDocumentRequest;
-use App\Models\Application;
+use App\Http\Requests\Student\StoreBuilderDocumentRequest;
 use App\Models\ApplicationDocument;
 use App\Models\BuilderTemplate;
 use App\Models\CvSopDocument;
+use App\Models\CvSopSection;
 use App\Support\ActivityLogger;
 use App\Support\BuilderData;
+use App\Support\BuilderProgress;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -20,49 +22,73 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class CvSopDocumentController extends Controller
 {
+    private const MAX_DOCUMENTS = 50;
+
     /**
-     * Persist the document, its sections, or an autosaved draft.
+     * Create a CV or statement and open it.
      */
-    public function update(
-        BuilderDocumentRequest $request,
-        CvSopDocument $document,
-    ): JsonResponse|RedirectResponse {
-        Gate::authorize('update', $document);
+    public function store(StoreBuilderDocumentRequest $request, CreateBuilderDocument $create): RedirectResponse
+    {
+        $this->ensureRoomForMore($request);
 
         $data = $request->validated();
-        $autosave = $request->boolean('autosave');
+        $template = isset($data['builder_template_id'])
+            ? BuilderTemplate::query()->findOrFail((int) $data['builder_template_id'])
+            : null;
 
-        DB::transaction(function () use ($document, $data): void {
-            $document->fill(Arr::only($data, ['title', 'headline', 'summary']));
+        $document = $create->handle(
+            $request->user(),
+            BuilderTemplateType::from($data['type']),
+            $template,
+            $data['title'] ?? null,
+            $request->boolean('use_profile'),
+        );
 
-            if (array_key_exists('builder_template_id', $data)) {
-                $document->builder_template_id = $this->templateId(
-                    $document,
-                    $data['builder_template_id'],
-                );
+        return to_route('builder-documents.edit', $document);
+    }
+
+    /**
+     * Save the parts of a document that changed.
+     */
+    public function update(BuilderDocumentRequest $request, CvSopDocument $document): JsonResponse
+    {
+        $data = $request->validated();
+        $isCurrent = true;
+
+        $document = DB::transaction(function () use ($document, $data, &$isCurrent): CvSopDocument {
+            $document = CvSopDocument::query()->lockForUpdate()->findOrFail($document->id);
+
+            // The answer to this save was lost and the browser sent it again.
+            if ($document->last_save_id === $data['save_id']) {
+                return $document;
             }
 
-            if (isset($data['sections'])) {
-                $this->updateSections($document, $data['sections']);
+            if ($document->revision !== (int) $data['revision']) {
+                $isCurrent = false;
+
+                return $document;
             }
 
-            $document->last_saved_at = CarbonImmutable::now();
-            $document->status = $document->deriveStatus();
-            $document->save();
+            $this->save($document, $data);
+
+            return $document;
         });
 
-        $document->refresh()->load([
-            'sections',
-            'template',
-            'applicationDocuments.application.scholarship',
-        ]);
+        if (! $isCurrent) {
+            return response()->json([
+                'message' => __('This document was changed in another tab or device.'),
+                'document' => BuilderData::document($document),
+            ], 409);
+        }
 
-        if (! $autosave) {
+        if (! $request->boolean('autosave')) {
             ActivityLogger::log(
                 $request->user(),
                 'builder_saved',
@@ -72,153 +98,176 @@ class CvSopDocumentController extends Controller
             );
         }
 
-        if ($autosave || $request->expectsJson()) {
-            return response()->json(BuilderData::document($document));
-        }
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Draft saved.')]);
-
-        return back();
-    }
-
-    /**
-     * Attach the builder document to one of the student's applications.
-     */
-    public function attach(
-        BuilderAttachmentRequest $request,
-        CvSopDocument $document,
-    ): RedirectResponse {
-        Gate::authorize('attach', $document);
-
-        $application = Application::query()->findOrFail(
-            (int) $request->validated('application_id'),
-        );
-
-        abort_unless($application->student_id === $request->user()->id, 403);
-
-        $type = $document->type === BuilderTemplateType::Cv
-            ? ApplicationDocumentType::Cv
-            : ApplicationDocumentType::Sop;
-
-        $applicationDocument = $application->documents()
-            ->where('builder_document_id', $document->id)
-            ->first();
-
-        if ($applicationDocument instanceof ApplicationDocument) {
-            $applicationDocument->update([
-                'type' => $type,
-                'title' => $document->title,
-            ]);
-        } else {
-            $application->documents()->create([
-                'builder_document_id' => $document->id,
-                'type' => $type,
-                'title' => $document->title,
-                'version' => 1,
-                'status' => ApplicationDocumentStatus::Draft,
-            ]);
-        }
-
-        $application->recalculateProgress();
-
-        ActivityLogger::log(
-            $request->user(),
-            'builder_attached',
-            'Attached a builder document',
-            $document->title,
-            $application,
-        );
-
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'message' => __('Document attached to your application.'),
+        return response()->json([
+            'revision' => $document->revision,
+            'lastSavedAt' => $document->last_saved_at?->toIso8601String(),
+            'progress' => BuilderProgress::for($document),
         ]);
-
-        return back();
     }
 
     /**
-     * Detach the builder document from an application.
+     * Copy a document, so a version can be adapted without touching the first.
      */
-    public function detach(
-        Request $request,
-        CvSopDocument $document,
-        Application $application,
-    ): RedirectResponse {
-        Gate::authorize('attach', $document);
+    public function duplicate(Request $request, CvSopDocument $document): RedirectResponse
+    {
+        Gate::authorize('manage', $document);
+        $this->ensureRoomForMore($request);
 
-        abort_unless($application->student_id === $request->user()->id, 403);
+        DB::transaction(function () use ($document): void {
+            $copy = $document->replicate(['is_default', 'photo_path', 'revision', 'last_save_id']);
+            $copy->title = Str::limit($document->title, 110, '').' (copy)';
+            $copy->last_saved_at = CarbonImmutable::now();
 
-        $applicationDocument = $application->documents()
-            ->where('builder_document_id', $document->id)
-            ->first();
+            if ($document->photo_path !== null) {
+                $path = 'builder-photos/'.Str::random(40).'.'.pathinfo($document->photo_path, PATHINFO_EXTENSION);
 
-        if ($applicationDocument instanceof ApplicationDocument) {
-            if ($applicationDocument->hasFile()) {
-                $applicationDocument->builder_document_id = null;
-                $applicationDocument->save();
-            } else {
-                $applicationDocument->delete();
+                if (Storage::disk('local')->copy($document->photo_path, $path)) {
+                    $copy->photo_path = $path;
+                }
             }
 
-            $application->recalculateProgress();
-        }
+            $copy->save();
 
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'message' => __('Document detached from your application.'),
-        ]);
+            $document->sections->each(function (CvSopSection $section) use ($copy): void {
+                $copy->sections()->save($section->replicate(['document_id']));
+            });
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Document duplicated.')]);
 
         return back();
     }
 
     /**
-     * Resolve and validate the template id for the document type.
+     * Make a document the one that opens first.
      */
-    private function templateId(CvSopDocument $document, mixed $templateId): ?int
+    public function makeDefault(CvSopDocument $document): RedirectResponse
     {
-        if ($templateId === null) {
-            return null;
-        }
+        Gate::authorize('manage', $document);
 
-        $template = BuilderTemplate::query()->findOrFail((int) $templateId);
+        DB::transaction(function () use ($document): void {
+            CvSopDocument::query()
+                ->where('user_id', $document->user_id)
+                ->where('type', $document->type)
+                ->update(['is_default' => false]);
+            $document->update(['is_default' => true]);
+        });
 
-        if ($template->type !== $document->type) {
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Default updated.')]);
+
+        return back();
+    }
+
+    /**
+     * Delete a document. One that is on an application needs a second yes.
+     */
+    public function destroy(Request $request, CvSopDocument $document, DeleteBuilderDocument $delete): RedirectResponse
+    {
+        Gate::authorize('manage', $document);
+
+        if ($document->applicationDocuments()->exists() && ! $request->boolean('detach')) {
             throw ValidationException::withMessages([
-                'builder_template_id' => __('Choose a template for this document type.'),
+                'detach' => __('This document is attached to an application. Confirm that it should be removed from there too.'),
             ]);
         }
 
-        return $template->id;
+        $type = $document->type;
+        $delete->handle($document);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Document deleted.')]);
+
+        return to_route('cv-sop-builder', ['type' => $type->value]);
     }
 
     /**
-     * Persist editable section content for the document.
+     * Write the changed parts and move the document to its next revision.
      *
-     * @param  array<int, array{id: int|string, content: string|null}>  $sections
+     * @param  array<string, mixed>  $data
      */
-    private function updateSections(CvSopDocument $document, array $sections): void
+    private function save(CvSopDocument $document, array $data): void
     {
-        $owned = $document->sections()->get()->keyBy('id');
+        $document->fill(Arr::only($data, ['title', 'builder_template_id']));
 
-        foreach ($sections as $row) {
-            $section = $owned->get((int) $row['id']);
+        foreach (['details', 'settings'] as $part) {
+            if (isset($data[$part])) {
+                $document->{$part} = array_filter($data[$part], fn (mixed $value): bool => $value !== null);
+            }
+        }
 
-            if ($section === null) {
-                throw ValidationException::withMessages([
-                    'sections' => __('One of the sections does not belong to this document.'),
-                ]);
+        if (isset($data['sections']) || isset($data['order'])) {
+            $this->saveSections($document, $data['sections'] ?? [], $data['order'] ?? null);
+        }
+
+        if ($document->isDirty('title')) {
+            ApplicationDocument::query()
+                ->where('builder_document_id', $document->id)
+                ->update(['title' => $document->title]);
+        }
+
+        $document->load(['sections', 'template']);
+        $document->revision++;
+        $document->last_save_id = $data['save_id'];
+        $document->last_saved_at = CarbonImmutable::now();
+        $document->status = BuilderProgress::status($document);
+        $document->save();
+    }
+
+    /**
+     * Write changed sections, then apply the order and remove what it leaves out.
+     *
+     * @param  array<int, array<string, mixed>>  $sections
+     * @param  list<string>|null  $order
+     */
+    private function saveSections(CvSopDocument $document, array $sections, ?array $order): void
+    {
+        $existing = $document->sections()->get()->keyBy('key');
+
+        foreach ($sections as $data) {
+            $section = $existing->get($data['key']) ?? new CvSopSection(['key' => $data['key'], 'sort_order' => 999]);
+            $type = BuilderSectionType::from($data['type']);
+
+            // Every kind of CV section appears once, apart from the free ones.
+            $isMisplaced = ! in_array($type, [BuilderSectionType::Narrative, BuilderSectionType::Custom], true)
+                && $data['key'] !== $type->value;
+
+            if ($isMisplaced || ($section->exists && $section->type !== $type)) {
+                throw ValidationException::withMessages(['sections' => __('This section cannot be added.')]);
             }
 
-            $content = trim((string) ($row['content'] ?? '')) === ''
-                ? null
-                : (string) $row['content'];
+            $section->fill([
+                'type' => $type,
+                'title' => $data['title'],
+                'content' => $data['content'] ?? null,
+                'entries' => array_map(
+                    fn (array $entry): array => array_filter($entry, fn (mixed $value): bool => $value !== null && $value !== false),
+                    array_values($data['entries']),
+                ),
+                'is_visible' => $data['isVisible'],
+            ]);
+            $section->completed_at = $section->isFilled() ? ($section->completed_at ?? CarbonImmutable::now()) : null;
+            $document->sections()->save($section);
+        }
 
-            $section->content = $content;
-            $section->completed_at = $content === null
-                ? null
-                : ($section->completed_at ?? CarbonImmutable::now());
-            $section->save();
+        if ($order === null) {
+            return;
+        }
+
+        $document->sections()->whereNotIn('key', $order)->delete();
+
+        foreach ($order as $position => $key) {
+            $document->sections()->where('key', $key)->update(['sort_order' => $position]);
+        }
+    }
+
+    /**
+     * Stop an account from filling the database with documents.
+     */
+    private function ensureRoomForMore(Request $request): void
+    {
+        if ($request->user()->cvSopDocuments()->count() >= self::MAX_DOCUMENTS) {
+            throw ValidationException::withMessages([
+                'title' => __('You have reached :count documents. Delete one you no longer need first.', ['count' => self::MAX_DOCUMENTS]),
+            ]);
         }
     }
 }

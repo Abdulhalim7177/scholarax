@@ -1,84 +1,82 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, FileText } from 'lucide-react';
+import { ArrowLeft, Download } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 
-import type { BuilderPreviewProps } from '@/types/domain';
+import PageHeader from '@/components/page-header';
+import PdfPreview from '@/layouts/builder/pdf-preview';
+import { draftOf } from '@/lib/builder/document-saver';
+import { downloadPdf } from '@/lib/builder/pdf-pages';
+import { printableOf } from '@/lib/builder/printable';
+import type { BuilderPreviewProps } from '@/types/builder';
 
-export default function BuilderPreview({ document }: BuilderPreviewProps) {
+const backClass =
+    'inline-flex items-center gap-2 text-sm font-bold text-scholarly-blue';
+
+export default function BuilderPreview({
+    document,
+    canEdit,
+}: BuilderPreviewProps) {
+    const [downloading, setDownloading] = useState(false);
+    const printable = useMemo(
+        () => printableOf(document, draftOf(document), [], document.photoUrl),
+        [document],
+    );
+
+    const download = async () => {
+        setDownloading(true);
+
+        try {
+            await downloadPdf(printable);
+        } catch {
+            toast.error('The PDF could not be made. Try again.');
+        }
+
+        setDownloading(false);
+    };
+
     return (
         <>
             <Head title={`Preview: ${document.title}`} />
-            <div className="min-h-screen bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6 lg:p-8">
-                <div className="mx-auto max-w-3xl space-y-6">
-                    <header className="flex flex-col gap-4 border-b border-scholarly-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
+            <div className="flex h-[calc(100dvh-4rem)] min-h-[32rem] flex-col gap-4 bg-scholarly-blue-white p-4 text-scholarly-navy sm:p-6">
+                <PageHeader
+                    title={document.title}
+                    description={
+                        canEdit
+                            ? 'These are the exact pages in your PDF.'
+                            : `Written by ${document.ownerName}`
+                    }
+                    back={
+                        canEdit ? (
                             <Link
-                                href="/cv-sop-builder"
-                                className="inline-flex items-center gap-2 text-sm font-bold text-scholarly-blue"
+                                href={`/cv-sop-builder/documents/${document.id}`}
+                                className={backClass}
                             >
-                                <ArrowLeft className="size-4" /> Back to builder
+                                <ArrowLeft className="size-4" /> Back to editing
                             </Link>
-                            <p className="mt-4 text-xs font-bold text-scholarly-blue">
-                                {document.typeLabel} preview
-                            </p>
-                            <h1 className="mt-2 font-display text-3xl leading-tight tracking-[-0.02em] sm:text-4xl">
-                                {document.title}
-                            </h1>
-                        </div>
-                        <div className="text-right">
-                            <p className="text-2xl font-bold text-scholarly-blue">
-                                {document.strength}%
-                            </p>
-                            <p className="text-xs font-semibold text-scholarly-slate">
-                                {document.statusLabel}
-                            </p>
-                        </div>
-                    </header>
-                    <article className="rounded-2xl border border-scholarly-border bg-scholarly-surface p-6 sm:p-10">
-                        {document.headline !== null &&
-                            document.headline.trim() !== '' && (
-                                <p className="text-lg font-bold text-scholarly-navy">
-                                    {document.headline}
-                                </p>
-                            )}
-                        {document.summary !== null &&
-                            document.summary.trim() !== '' && (
-                                <p className="mt-4 text-sm leading-7 text-scholarly-slate">
-                                    {document.summary}
-                                </p>
-                            )}
-                        <div className="mt-8 space-y-8">
-                            {document.sections.map((section) => (
-                                <section key={section.id}>
-                                    <h2 className="flex items-center gap-2 text-sm font-bold text-scholarly-blue">
-                                        <FileText className="size-4" />
-                                        {section.title}
-                                    </h2>
-                                    {section.content !== null &&
-                                    section.content.trim() !== '' ? (
-                                        <p className="mt-3 text-sm leading-7 whitespace-pre-line text-scholarly-navy">
-                                            {section.content}
-                                        </p>
-                                    ) : (
-                                        <p className="mt-3 text-sm text-scholarly-slate-light italic">
-                                            This section is still empty.
-                                        </p>
-                                    )}
-                                </section>
-                            ))}
-                        </div>
-                    </article>
-                    <p className="text-center text-xs text-scholarly-slate">
-                        This preview shows your last saved draft.
-                    </p>
-                </div>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => window.history.back()}
+                                className={backClass}
+                            >
+                                <ArrowLeft className="size-4" /> Back
+                            </button>
+                        )
+                    }
+                >
+                    <button
+                        type="button"
+                        disabled={downloading}
+                        onClick={() => void download()}
+                        className="inline-flex h-11 items-center gap-2 rounded-xl bg-scholarly-blue px-5 text-sm font-bold text-white transition hover:bg-scholarly-blue-hover disabled:opacity-60"
+                    >
+                        <Download className="size-4" />
+                        {downloading ? 'Preparing…' : 'Download PDF'}
+                    </button>
+                </PageHeader>
+                <PdfPreview source={printable} className="flex-1" />
             </div>
         </>
     );
 }
-
-BuilderPreview.layout = () => ({
-    breadcrumbs: [
-        { title: 'CV & SOP builder', href: '/cv-sop-builder' },
-        { title: 'Preview', href: '#' },
-    ],
-});

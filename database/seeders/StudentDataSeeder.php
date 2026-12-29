@@ -2,12 +2,12 @@
 
 namespace Database\Seeders;
 
+use App\Actions\CreateBuilderDocument;
 use App\Enums\ApplicationDocumentStatus;
 use App\Enums\ApplicationDocumentType;
 use App\Enums\ApplicationStatus;
 use App\Enums\BuilderTemplateType;
 use App\Models\Application;
-use App\Models\BuilderTemplate;
 use App\Models\Country;
 use App\Models\CvSopDocument;
 use App\Models\FieldOfStudy;
@@ -16,7 +16,9 @@ use App\Models\StudentProfile;
 use App\Models\StudyLevel;
 use App\Models\User;
 use App\Support\ActivityLogger;
+use App\Support\BuilderProgress;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class StudentDataSeeder extends Seeder
 {
@@ -235,48 +237,56 @@ class StudentDataSeeder extends Seeder
      */
     private function seedBuilderDocuments(User $student): void
     {
-        if (! BuilderTemplate::query()->exists()) {
+        if ($student->cvSopDocuments()->exists()) {
             return;
         }
 
-        $cv = CvSopDocument::ensureFor($student, BuilderTemplateType::Cv);
-        $cv->headline = 'Public policy graduate and future change-maker';
-        $cv->summary = 'I combine rigorous policy research with community-led programme delivery. My work focuses on widening access to education across West Africa.';
-        $cv->save();
-        $this->seedSectionContent($cv, [
-            'profile' => 'Public policy graduate with four years of experience designing and delivering education programmes in underserved communities.',
-            'education' => 'BSc Political Science, University of Lagos — First class honours. Coursework in public policy analysis, research methods, and development economics.',
-            'experience' => 'Programme Associate, Teach for Nigeria. Coordinate literacy programmes across 12 partner schools, reaching more than 3,000 learners and training 40 teachers each term.',
-            'skills' => 'Policy analysis · Programme design · Monitoring and evaluation · Community facilitation · Data storytelling',
+        $create = app(CreateBuilderDocument::class);
+
+        $cv = $create->handle($student, BuilderTemplateType::Cv, useProfile: true);
+        $cv->details = [...$cv->details ?? [], 'phone' => '+234 800 000 0000'];
+        $this->fillSections($cv, [
+            'summary' => 'Public policy graduate with four years of experience designing and delivering education programmes in underserved communities. My work focuses on widening access to education across West Africa.',
+            'skills' => [
+                ['name' => 'Policy analysis', 'category' => 'Research'],
+                ['name' => 'Survey design', 'category' => 'Research'],
+                ['name' => 'Community facilitation', 'category' => 'Delivery'],
+            ],
+            'languages' => [
+                ['name' => 'English', 'proficiency' => 'c2'],
+                ['name' => 'Yorùbá', 'proficiency' => 'native'],
+            ],
         ]);
 
-        $sop = CvSopDocument::ensureFor($student, BuilderTemplateType::Sop);
-        $sop->headline = 'Why education access is my life’s work';
-        $sop->summary = 'A statement about the teachers, communities, and questions that shaped my ambition to study public policy.';
-        $sop->save();
-        $this->seedSectionContent($sop, [
-            'opening-story' => 'The first time I taught a reading class, I met a girl who had memorised every page of a textbook she could not read. That moment reframed what I thought education policy was for.',
+        $statement = $create->handle($student, BuilderTemplateType::Sop);
+        $statement->details = [
+            'heading' => 'Why education access is my life’s work',
+            'university' => 'University of Edinburgh',
+            'programme' => 'MSc Public Policy',
+            'word_limit' => 800,
+        ];
+        $this->fillSections($statement, [
+            'introduction' => 'The first time I taught a reading class, I met a girl who had memorised every page of a textbook she could not read. That moment reframed what I thought education policy was for.',
             'academic-journey' => 'At the University of Lagos I studied political science and wrote my thesis on out-of-school children in Lagos State, combining survey data with interviews across six communities.',
-            'why-this-program' => 'I want to pair that community-level evidence with rigorous comparative policy training, especially in financing and accountability for public education.',
+            'why-programme' => 'I want to pair that community-level evidence with rigorous comparative policy training, especially in financing and accountability for public education.',
         ]);
     }
 
     /**
-     * Persist content for the given document sections.
+     * Fill in some of a document's sections.
      *
-     * @param  array<string, string>  $contents
+     * @param  array<string, string|list<array<string, string>>>  $contents
      */
-    private function seedSectionContent(CvSopDocument $document, array $contents): void
+    private function fillSections(CvSopDocument $document, array $contents): void
     {
         foreach ($contents as $key => $content) {
-            $document->sections()->where('key', $key)->update([
-                'content' => $content,
-                'completed_at' => now()->subDays(2),
-            ]);
+            $document->sections()->where('key', $key)->first()?->update(is_string($content)
+                ? ['content' => $content]
+                : ['entries' => array_map(fn (array $entry): array => ['id' => (string) Str::uuid(), ...$entry], $content)]);
         }
 
         $document->last_saved_at = now()->subHours(5);
-        $document->status = $document->deriveStatus();
+        $document->status = BuilderProgress::status($document->load('sections'));
         $document->save();
     }
 

@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\BuilderSectionType;
 use App\Models\CvSopDocument;
 use App\Models\CvSopSection;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -21,6 +22,7 @@ class CvSopSectionFactory extends Factory
         return [
             'document_id' => CvSopDocument::factory(),
             'key' => fake()->unique()->slug(2),
+            'type' => BuilderSectionType::Custom,
             'title' => fake()->words(2, true),
             'content' => null,
             'sort_order' => 0,

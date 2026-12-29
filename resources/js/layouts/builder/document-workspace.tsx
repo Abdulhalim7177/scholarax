@@ -1,240 +1,498 @@
-import { Link } from '@inertiajs/react';
-import {
-    ArrowUpRight,
-    Check,
-    Eye,
-    Lightbulb,
-    Loader2,
-    Save,
-} from 'lucide-react';
+import { Link, router } from '@inertiajs/react';
+import { ArrowLeft, Download, Eye, Save } from 'lucide-react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 
+import { confirmAction } from '@/components/confirm-dialog';
+import { useDocumentDraft } from '@/hooks/use-document-draft';
+import { textOf } from '@/lib/builder/fields';
+import { downloadPdf } from '@/lib/builder/pdf-pages';
+import { printableOf } from '@/lib/builder/printable';
+import { applyJoinedEdit, joinSections } from '@/lib/builder/text';
 import type {
-    BuilderDocument,
-    BuilderDraft,
+    BuilderEditorProps,
     BuilderMode,
-} from '@/types/domain';
+    BuilderProgress,
+    SectionType,
+} from '@/types/builder';
+import ApplicationsPanel from './applications-panel';
+import BuilderHeader from './builder-header';
+import DesignEditor from './design-editor';
+import FieldInput, { controlClass, fieldId } from './field-input';
+import PdfPreview from './pdf-preview';
+import PhotoField from './photo-field';
+import ProgressStrip from './progress-strip';
+import SaveStatus from './save-status';
+import SectionEditor from './section-editor';
+import SectionNav from './section-nav';
+import TextEditor from './text-editor';
+import WordCount from './word-count';
 
-type DocumentWorkspaceProps = {
-    mode: BuilderMode;
-    document: BuilderDocument;
-    draft: BuilderDraft;
-    userName: string;
-    activeSectionId: number | null;
-    saveLabel: string;
-    saving: boolean;
-    onSectionChange: (sectionId: number) => void;
-    onHeadlineChange: (value: string) => void;
-    onSummaryChange: (value: string) => void;
-    onSectionContentChange: (sectionId: number, value: string) => void;
-    onSave: () => void;
-};
+/** The part of the document being edited, and the control to start in. */
+type View = { name: string; entry: string | null; focus: string | null };
 
+const toolClass =
+    'inline-flex h-10 items-center gap-2 rounded-xl border border-scholarly-border bg-scholarly-surface px-3.5 text-sm font-bold text-scholarly-blue transition hover:border-scholarly-blue disabled:opacity-60';
+
+/** Everything needed to write one document, from its text to its pages. */
 export default function DocumentWorkspace({
-    mode,
     document,
-    draft,
-    userName,
-    activeSectionId,
-    saveLabel,
-    saving,
-    onSectionChange,
-    onHeadlineChange,
-    onSummaryChange,
-    onSectionContentChange,
-    onSave,
-}: DocumentWorkspaceProps) {
-    const isCv = mode === 'cv';
-    const activeSection =
-        document.sections.find((section) => section.id === activeSectionId) ??
-        document.sections[0] ??
-        null;
-    const content = activeSection
-        ? (draft.sections[activeSection.id] ?? '')
-        : '';
-    const words = content.trim().split(/\s+/).filter(Boolean).length;
+    templates,
+    applications,
+    otherDocumentId,
+    detailFields,
+    sectionTypes,
+    styleOptions,
+}: BuilderEditorProps) {
+    const mode = document.type;
+    const { draft, saveState, edit, editSection, save, resolveConflict } =
+        useDocumentDraft(document);
+    const [view, setView] = useState<View>({
+        name: 'details',
+        entry: null,
+        focus: null,
+    });
+    const [showPages, setShowPages] = useState(false);
+    const [downloading, setDownloading] = useState(false);
+    const [photoUrl, setPhotoUrl] = useState(document.photoUrl);
+
+    const printable = useMemo(
+        () => printableOf(document, draft, templates, photoUrl),
+        [document, draft, templates, photoUrl],
+    );
+    // Typing stays smooth while the preview catches up.
+    const previewed = useDeferredValue(printable);
+
+    const section = draft.sections.find(({ key }) => key === view.name);
+    const type = sectionTypes.find(({ value }) => value === section?.type);
+    const statement = joinSections(
+        draft.sections.filter(({ isVisible }) => isVisible),
+    );
+    const used = draft.sections.map((item) => item.type);
+    const available =
+        draft.sections.length >= 30
+            ? []
+            : sectionTypes.filter(
+                  ({ value }) =>
+                      ['custom', 'narrative'].includes(value) ||
+                      !used.includes(value),
+              );
+
+    useEffect(() => {
+        if (view.focus !== null) {
+            const control = window.document.getElementById(view.focus);
+            control?.focus();
+            control?.scrollIntoView({ block: 'center' });
+        }
+    }, [view]);
+
+    const open = (name: string) => setView({ name, entry: null, focus: null });
+
+    const act = ({
+        section: target,
+        field,
+        entry,
+    }: BuilderProgress['nextAction']) => {
+        setShowPages(false);
+
+        if (target === null) {
+            open('applications');
+        } else {
+            setView({
+                name: target,
+                entry,
+                focus: fieldId(entry ?? target, field ?? 'content'),
+            });
+        }
+    };
+
+    const addSection = (added: SectionType) => {
+        const repeats = ['custom', 'narrative'].includes(added.value);
+        const key = repeats
+            ? `${added.value}-${crypto.randomUUID().slice(0, 8)}`
+            : added.value;
+        edit((current) => ({
+            ...current,
+            sections: [
+                ...current.sections,
+                {
+                    key,
+                    type: added.value,
+                    title: repeats ? 'New section' : added.title,
+                    content: '',
+                    entries: [],
+                    isVisible: true,
+                },
+            ],
+        }));
+        open(key);
+    };
+
+    /** Save, then go. If that fails, let the student decide. */
+    const leaveFor = async (url: string) => {
+        if (
+            (await save()) ||
+            (await confirmAction({
+                title: 'Leave with unsaved changes?',
+                description:
+                    'Your last changes could not be saved. They are kept in this browser and will be here when you open this document again.',
+                confirmLabel: 'Leave',
+            }))
+        ) {
+            router.visit(url);
+        }
+    };
+
+    const switchMode = (next: BuilderMode) =>
+        void leaveFor(
+            otherDocumentId === null
+                ? `/cv-sop-builder?type=${next}`
+                : `/cv-sop-builder/documents/${otherDocumentId}`,
+        );
+
+    const download = async () => {
+        setDownloading(true);
+        const isSaved = await save();
+
+        try {
+            await downloadPdf(printable);
+
+            if (!isSaved) {
+                toast.warning(
+                    'Downloaded, but your last changes are not saved yet.',
+                );
+            }
+        } catch {
+            toast.error('The PDF could not be made. Try again.');
+        }
+
+        setDownloading(false);
+    };
+
+    const setDetail = (name: string, value: unknown) =>
+        edit((current) => ({
+            ...current,
+            details: {
+                ...current.details,
+                [name]: value,
+            } as typeof current.details,
+        }));
+
+    const headings: Record<string, string> = {
+        details: mode === 'cv' ? 'Personal information' : 'Statement details',
+        whole: 'Whole statement',
+        order: 'Reorder sections',
+        design: 'Template and style',
+        applications: 'Applications',
+    };
 
     return (
-        <section className="rounded-2xl border border-scholarly-border bg-scholarly-surface">
-            <div className="flex flex-col gap-4 border-b border-scholarly-border p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-                <div>
-                    <p className="text-xs font-bold text-scholarly-blue">
-                        {isCv ? 'CV draft' : 'Statement draft'}
-                    </p>
-                    <h2 className="mt-1 text-lg font-bold tracking-[-0.01em] text-scholarly-navy">
-                        {document.title}
-                    </h2>
-                    <p className="mt-1 text-xs text-scholarly-slate">
-                        {saveLabel}
-                    </p>
-                </div>
-                <div className="flex gap-2">
-                    <Link
-                        href={`/cv-sop-builder/documents/${document.id}/preview`}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-scholarly-border px-3 text-xs font-bold whitespace-nowrap text-scholarly-navy hover:border-scholarly-blue hover:text-scholarly-blue"
-                    >
-                        <Eye className="size-3.5" /> Preview
-                    </Link>
+        <div className="space-y-5">
+            <BuilderHeader
+                mode={mode}
+                onSwitch={switchMode}
+                back={
                     <button
                         type="button"
-                        onClick={onSave}
-                        disabled={saving}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-scholarly-blue px-3 text-xs font-bold whitespace-nowrap text-white transition hover:bg-scholarly-blue-dark disabled:cursor-not-allowed disabled:opacity-60"
+                        onClick={() =>
+                            void leaveFor(`/cv-sop-builder?type=${mode}`)
+                        }
+                        className="inline-flex items-center gap-2 text-sm font-bold text-scholarly-blue"
                     >
-                        {saving ? (
-                            <Loader2 className="size-3.5 animate-spin" />
-                        ) : (
-                            <Save className="size-3.5" />
-                        )}
-                        Save draft
+                        <ArrowLeft className="size-4" />{' '}
+                        {mode === 'cv' ? 'All CVs' : 'All statements'}
                     </button>
-                </div>
-            </div>
-            <div className="grid grid-cols-1 lg:grid-cols-[180px_minmax(0,1fr)]">
-                <nav className="border-b border-scholarly-border p-3 lg:border-r lg:border-b-0">
-                    <p className="px-2 pb-2 text-xs font-bold text-scholarly-slate">
-                        Sections
-                    </p>
-                    <div className="flex gap-1 overflow-x-auto lg:block lg:space-y-1">
-                        {document.sections.map((section, index) => {
-                            const filled = (
-                                draft.sections[section.id] ?? ''
-                            ).trim();
-
-                            return (
-                                <button
-                                    key={section.id}
-                                    type="button"
-                                    onClick={() => onSectionChange(section.id)}
-                                    className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition lg:w-full ${activeSection?.id === section.id ? 'bg-scholarly-blue-soft text-scholarly-blue' : 'text-scholarly-slate hover:bg-scholarly-blue-white hover:text-scholarly-navy'}`}
-                                >
-                                    <span
-                                        className={`flex size-5 shrink-0 items-center justify-center rounded-full text-xs ${activeSection?.id === section.id ? 'bg-scholarly-blue text-white' : 'bg-scholarly-blue-white'}`}
-                                    >
-                                        {filled ? (
-                                            <Check className="size-3" />
-                                        ) : (
-                                            index + 1
-                                        )}
-                                    </span>
-                                    {section.title}
-                                </button>
-                            );
-                        })}
-                        {document.sections.length === 0 && (
-                            <p className="px-2 py-3 text-xs text-scholarly-slate">
-                                Choose a template to add sections.
-                            </p>
-                        )}
+                }
+            />
+            <ProgressStrip progress={saveState.progress} onAct={act} />
+            <div className="@container">
+                <div className="z-20 -mx-1 flex flex-wrap items-center gap-x-3 gap-y-2 bg-scholarly-blue-white px-1 py-3 @3xl:sticky @3xl:top-0">
+                    <div className="min-w-0 flex-1 basis-56">
+                        <input
+                            aria-label="Document name"
+                            value={draft.title}
+                            maxLength={120}
+                            onChange={(event) =>
+                                edit((current) => ({
+                                    ...current,
+                                    title: event.target.value,
+                                }))
+                            }
+                            className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 font-display text-xl outline-none hover:border-scholarly-border focus:border-scholarly-blue focus:bg-scholarly-surface"
+                        />
+                        <div className="px-2">
+                            <SaveStatus state={saveState} />
+                        </div>
                     </div>
-                </nav>
-                <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_240px]">
-                    <div className="space-y-5 p-5 sm:p-6">
-                        {isCv && (
-                            <label className="block">
-                                <span className="mb-2 block text-xs font-bold text-scholarly-navy">
-                                    Full name
-                                </span>
-                                <input
-                                    value={userName}
-                                    readOnly
-                                    className="h-11 w-full rounded-lg border border-scholarly-border bg-scholarly-blue-white/60 px-3 text-sm text-scholarly-slate outline-none"
-                                />
-                                <span className="mt-1.5 block text-xs text-scholarly-slate">
-                                    Taken from your profile settings.
-                                </span>
-                            </label>
-                        )}
-                        <label className="block">
-                            <span className="mb-2 block text-xs font-bold text-scholarly-navy">
-                                {isCv
-                                    ? 'Professional headline'
-                                    : 'Statement headline'}
-                            </span>
-                            <input
-                                value={draft.headline}
-                                onChange={(event) =>
-                                    onHeadlineChange(event.target.value)
+                    <div className="flex flex-wrap gap-2">
+                        <button
+                            type="button"
+                            aria-pressed={showPages}
+                            onClick={() => {
+                                void save();
+                                setShowPages(!showPages);
+                            }}
+                            className={`${toolClass} @5xl:hidden`}
+                        >
+                            <Eye className="size-4" />
+                            {showPages ? 'Back to editing' : 'Preview'}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                void leaveFor(
+                                    `/cv-sop-builder/documents/${document.id}/preview`,
+                                )
+                            }
+                            className={`${toolClass} @max-5xl:hidden`}
+                        >
+                            <Eye className="size-4" /> Preview
+                        </button>
+                        <button
+                            type="button"
+                            disabled={saveState.status === 'saving'}
+                            onClick={() => void save(true)}
+                            className={toolClass}
+                        >
+                            <Save className="size-4" /> Save draft
+                        </button>
+                        <button
+                            type="button"
+                            disabled={downloading}
+                            onClick={() => void download()}
+                            className="inline-flex h-10 items-center gap-2 rounded-xl bg-scholarly-blue px-4 text-sm font-bold text-white transition hover:bg-scholarly-blue-hover disabled:opacity-60"
+                        >
+                            <Download className="size-4" />
+                            {downloading ? 'Preparing…' : 'Download PDF'}
+                        </button>
+                    </div>
+                </div>
+                {saveState.status === 'error' && (
+                    <div
+                        role="alert"
+                        className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-scholarly-coral-soft px-4 py-3 text-sm text-scholarly-coral-dark"
+                    >
+                        <p>
+                            {saveState.message} Your changes are kept in this
+                            browser.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => void save()}
+                            className="font-bold underline"
+                        >
+                            Try again
+                        </button>
+                    </div>
+                )}
+                {saveState.status === 'conflict' && (
+                    <div
+                        role="alert"
+                        className="mb-4 rounded-xl bg-scholarly-gold-soft px-4 py-3 text-sm"
+                    >
+                        <p>
+                            This document was changed in another tab or on
+                            another device, so saving is paused. Which version
+                            do you want?
+                        </p>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                onClick={() => resolveConflict('mine')}
+                                className={toolClass}
+                            >
+                                Keep what is on this screen
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => resolveConflict('theirs')}
+                                className={toolClass}
+                            >
+                                Use the other version
+                            </button>
+                        </div>
+                    </div>
+                )}
+                <div className="grid items-start gap-5 @3xl:grid-cols-[13.5rem_minmax(0,1fr)] @5xl:grid-cols-[13.5rem_minmax(0,1fr)_minmax(0,1fr)]">
+                    <div
+                        className={`@3xl:sticky @3xl:top-24 @3xl:max-h-[calc(100dvh-7rem)] @3xl:overflow-y-auto ${showPages ? 'hidden @3xl:block' : ''}`}
+                    >
+                        <SectionNav
+                            mode={mode}
+                            sections={draft.sections}
+                            completed={saveState.progress.sections}
+                            view={view.name}
+                            onView={(name) => {
+                                setShowPages(false);
+                                open(name);
+                            }}
+                            onReorder={(sections) =>
+                                edit((current) => ({ ...current, sections }))
+                            }
+                            available={available}
+                            onAdd={addSection}
+                        />
+                    </div>
+                    <section
+                        aria-labelledby="builder-part"
+                        className={`min-w-0 rounded-2xl border border-scholarly-border bg-scholarly-surface p-4 sm:p-6 ${showPages ? 'hidden @5xl:block' : ''} ${view.name === 'order' ? 'hidden @3xl:block' : ''}`}
+                    >
+                        <h2
+                            id="builder-part"
+                            className="mb-4 font-display text-2xl break-words"
+                        >
+                            {section
+                                ? section.title || 'Untitled section'
+                                : (headings[view.name] ?? headings.details)}
+                        </h2>
+                        {section && type ? (
+                            <SectionEditor
+                                // Remounts so a shortcut opens the right entry.
+                                key={`${section.key}-${view.entry}`}
+                                section={section}
+                                type={type}
+                                initialEntry={view.entry}
+                                onChange={(change) =>
+                                    editSection(section.key, change)
                                 }
-                                className="h-11 w-full rounded-lg border border-scholarly-border bg-scholarly-blue-white px-3 text-sm outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft"
+                                onRemove={() => {
+                                    edit((current) => ({
+                                        ...current,
+                                        sections: current.sections.filter(
+                                            ({ key }) => key !== section.key,
+                                        ),
+                                    }));
+                                    open('details');
+                                }}
                             />
-                        </label>
-                        <label className="block">
-                            <span className="mb-2 block text-xs font-bold text-scholarly-navy">
-                                {isCv
-                                    ? 'Profile summary'
-                                    : 'Statement overview'}
-                            </span>
-                            <textarea
-                                value={draft.summary}
-                                onChange={(event) =>
-                                    onSummaryChange(event.target.value)
+                        ) : view.name === 'design' ? (
+                            <DesignEditor
+                                draft={draft}
+                                printable={previewed}
+                                hasContent={
+                                    saveState.progress.completedSections > 1
                                 }
-                                rows={isCv ? 5 : 4}
-                                className="w-full resize-none rounded-lg border border-scholarly-border bg-scholarly-blue-white p-3 text-sm leading-6 outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft"
+                                templates={templates}
+                                options={styleOptions}
+                                onChange={(change) =>
+                                    edit((current) => ({
+                                        ...current,
+                                        ...change,
+                                    }))
+                                }
                             />
-                        </label>
-                        {activeSection ? (
-                            <label className="block">
-                                <span className="mb-2 flex items-center justify-between gap-3 text-xs font-bold text-scholarly-navy">
-                                    {activeSection.title}
-                                    <span className="text-xs font-semibold text-scholarly-slate">
-                                        {content.trim()
-                                            ? 'Section complete'
-                                            : 'In progress'}
-                                    </span>
-                                </span>
-                                <textarea
-                                    value={content}
-                                    onChange={(event) =>
-                                        onSectionContentChange(
-                                            activeSection.id,
-                                            event.target.value,
-                                        )
-                                    }
-                                    rows={isCv ? 10 : 13}
-                                    className="w-full resize-none rounded-lg border border-scholarly-border bg-scholarly-blue-white p-3 text-sm leading-6 outline-none focus:border-scholarly-blue focus:ring-4 focus:ring-scholarly-blue-soft"
-                                />
-                                <span className="mt-2 flex items-center justify-between text-xs text-scholarly-slate">
-                                    <span>{words} words</span>
-                                    <span>
-                                        {isCv
-                                            ? 'Keep it specific and results-focused.'
-                                            : 'Recommended: 650–900 words in total.'}
-                                    </span>
-                                </span>
-                            </label>
+                        ) : view.name === 'applications' ? (
+                            <ApplicationsPanel
+                                documentId={document.id}
+                                mode={mode}
+                                applications={applications}
+                                beforeVisit={save}
+                            />
+                        ) : view.name === 'whole' ? (
+                            <TextEditor
+                                id={fieldId('whole', 'content')}
+                                label="Your statement as one text"
+                                value={joinSections(draft.sections)}
+                                tall
+                                onChange={(text) =>
+                                    edit((current) => ({
+                                        ...current,
+                                        sections: applyJoinedEdit(
+                                            current.sections,
+                                            text,
+                                        ),
+                                    }))
+                                }
+                            />
+                        ) : view.name === 'order' ? (
+                            <p className="text-sm text-scholarly-slate">
+                                Drag the sections in the list to change their
+                                order.
+                            </p>
                         ) : (
-                            <div className="rounded-xl border border-dashed border-scholarly-border p-6 text-center text-sm text-scholarly-slate">
-                                Pick a template above to create your sections.
+                            <div className="space-y-5">
+                                {mode === 'cv' && (
+                                    <>
+                                        <label className="block">
+                                            <span className="text-xs font-bold text-scholarly-slate">
+                                                Full name
+                                            </span>
+                                            <input
+                                                value={document.ownerName}
+                                                readOnly
+                                                className={`${controlClass} mt-1.5 h-11 opacity-75`}
+                                            />
+                                            <span className="mt-1 block text-xs text-scholarly-slate">
+                                                This comes from your account.{' '}
+                                                <Link
+                                                    href="/settings/profile"
+                                                    className="font-bold text-scholarly-blue underline"
+                                                >
+                                                    Change your name
+                                                </Link>
+                                            </span>
+                                        </label>
+                                        <PhotoField
+                                            documentId={document.id}
+                                            photoUrl={photoUrl}
+                                            onPhoto={setPhotoUrl}
+                                            isShown={
+                                                draft.details.show_photo !==
+                                                false
+                                            }
+                                            onShown={(isShown) =>
+                                                setDetail('show_photo', isShown)
+                                            }
+                                        />
+                                    </>
+                                )}
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    {detailFields.map((field) => (
+                                        <FieldInput
+                                            key={field.name}
+                                            field={field}
+                                            scope="details"
+                                            values={draft.details}
+                                            onChange={(value) =>
+                                                setDetail(field.name, value)
+                                            }
+                                        />
+                                    ))}
+                                </div>
                             </div>
                         )}
-                    </div>
-                    <aside className="border-t border-scholarly-border bg-scholarly-blue-white/60 p-5 xl:border-t-0 xl:border-l">
-                        <div className="flex size-9 items-center justify-center rounded-lg bg-scholarly-gold-soft text-scholarly-gold-dark">
-                            <Lightbulb className="size-4" />
-                        </div>
-                        <h3 className="mt-4 text-sm font-bold text-scholarly-navy">
-                            A helpful nudge
-                        </h3>
-                        <p className="mt-2 text-xs leading-5 text-scholarly-slate">
-                            {isCv
-                                ? 'Use specific outcomes instead of listing duties. Numbers help your impact feel real.'
-                                : 'Keep the focus on your journey. The best statement connects one clear story to your future goals.'}
-                        </p>
-                        <Link
-                            href={
-                                isCv
-                                    ? '/mentors?expertise=cv-review'
-                                    : '/mentors?expertise=sop-review'
-                            }
-                            className="mt-5 inline-flex items-center gap-1 text-xs font-bold text-scholarly-blue"
-                        >
-                            Get guided feedback{' '}
-                            <ArrowUpRight className="size-3.5" />
-                        </Link>
-                    </aside>
+                        {mode === 'sop' &&
+                            (view.name === 'whole' ||
+                                view.name === 'details' ||
+                                section) && (
+                                <div className="mt-5">
+                                    <WordCount
+                                        text={statement}
+                                        limit={Number(
+                                            textOf(draft.details.word_limit),
+                                        )}
+                                    />
+                                </div>
+                            )}
+                        {(section || view.name === 'whole') && (
+                            <p className="mt-5 text-sm text-scholarly-slate">
+                                Want another pair of eyes?{' '}
+                                <Link
+                                    href="/mentors"
+                                    className="font-bold text-scholarly-blue underline"
+                                >
+                                    Ask a mentor for feedback
+                                </Link>
+                            </p>
+                        )}
+                    </section>
+                    <PdfPreview
+                        source={previewed}
+                        delay={350}
+                        className={`h-[75dvh] @3xl:sticky @3xl:top-24 @3xl:h-[calc(100dvh-7rem)] ${showPages ? '' : 'hidden @5xl:flex'}`}
+                    />
                 </div>
             </div>
-        </section>
+        </div>
     );
 }

@@ -58,6 +58,7 @@ class DocumentReviewSubmissionController extends Controller
 
         DB::transaction(function () use ($application, $deadline, $document, $isUrgent, $now, $review): void {
             $review->fill([
+                'builder_document_id' => $document->builder_document_id,
                 'status' => DocumentReviewStatus::Pending,
                 'priority' => $isUrgent ? DocumentReviewPriority::High : DocumentReviewPriority::Normal,
                 'due_at' => $deadline !== null && $deadline->isFuture()

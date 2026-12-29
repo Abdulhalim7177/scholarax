@@ -31,6 +31,14 @@ class BuilderAttachmentRequest extends FormRequest
                     ->where('student_id', $this->user()?->id)
                     ->whereNull('deleted_at'),
             ],
+            // An attached builder document that this one takes the place of.
+            'replaces' => [
+                'nullable',
+                'integer',
+                Rule::exists('application_documents', 'id')
+                    ->where('application_id', $this->integer('application_id'))
+                    ->whereNotNull('builder_document_id'),
+            ],
         ];
     }
 }

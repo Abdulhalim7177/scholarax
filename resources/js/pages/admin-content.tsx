@@ -20,6 +20,7 @@ import type {
     AdminContentImpactStat,
     AdminContentProps,
     AdminContentTemplate,
+    AdminTemplateLayout,
     AdminContentTestimonial,
     ScholarshipOption,
 } from '@/types/domain';
@@ -121,6 +122,7 @@ export default function AdminContent({
                         <TemplatesManager
                             records={builderTemplates}
                             templateTypes={options.templateTypes}
+                            layouts={options.layouts}
                             tones={options.tones}
                         />
                     )}
@@ -936,10 +938,12 @@ function ContentBlocksManager({
 function TemplatesManager({
     records,
     templateTypes,
+    layouts,
     tones,
 }: {
     records: AdminContentTemplate[];
     templateTypes: ScholarshipOption[];
+    layouts: AdminTemplateLayout[];
     tones: ScholarshipOption[];
 }) {
     const [editing, setEditing] = useState<AdminContentTemplate | null>(null);
@@ -949,6 +953,7 @@ function TemplatesManager({
         slug: '',
         description: '',
         accent: 'blue',
+        layout: 'classic',
         sections: '[]',
         is_recommended: false,
         is_active: true,
@@ -964,6 +969,7 @@ function TemplatesManager({
             slug: '',
             description: '',
             accent: 'blue',
+            layout: 'classic',
             sections: '[]',
             is_recommended: false,
             is_active: true,
@@ -979,6 +985,7 @@ function TemplatesManager({
             slug: record.slug,
             description: record.description,
             accent: record.accent,
+            layout: record.layout,
             sections: JSON.stringify(record.sections ?? [], null, 2),
             is_recommended: record.isRecommended,
             is_active: record.isActive,
@@ -1007,6 +1014,7 @@ function TemplatesManager({
             slug: values.slug || null,
             description: values.description,
             accent: values.accent,
+            layout: values.layout,
             sections,
             is_recommended: values.is_recommended,
             is_active: values.is_active,
@@ -1139,6 +1147,23 @@ function TemplatesManager({
                             setValues((current) => ({
                                 ...current,
                                 type: value,
+                                layout:
+                                    layouts.find(
+                                        (layout) => layout.type === value,
+                                    )?.value ?? current.layout,
+                            }))
+                        }
+                    />
+                    <SelectField
+                        label="Page design"
+                        value={values.layout}
+                        options={layouts.filter(
+                            (layout) => layout.type === values.type,
+                        )}
+                        onChange={(value) =>
+                            setValues((current) => ({
+                                ...current,
+                                layout: value,
                             }))
                         }
                     />

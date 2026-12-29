@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property int $application_document_id
  * @property int $mentor_id
+ * @property int|null $builder_document_id
  * @property DocumentReviewStatus $status
  * @property DocumentReviewPriority $priority
  * @property CarbonImmutable|null $due_at
@@ -29,6 +30,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'application_document_id',
     'mentor_id',
+    'builder_document_id',
     'status',
     'priority',
     'due_at',
@@ -39,6 +41,17 @@ class DocumentReview extends Model
 {
     /** @use HasFactory<DocumentReviewFactory> */
     use HasFactory;
+
+    /**
+     * Remember which builder document a new review is about, because another
+     * one can take its place on the application later.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (DocumentReview $review): void {
+            $review->builder_document_id ??= $review->applicationDocument->builder_document_id;
+        });
+    }
 
     /**
      * Get the attributes that should be cast.

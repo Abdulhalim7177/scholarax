@@ -25,8 +25,10 @@ class CvSopDocumentFactory extends Factory
             'type' => BuilderTemplateType::Cv,
             'title' => 'My CV',
             'builder_template_id' => null,
-            'headline' => null,
-            'summary' => null,
+            'details' => [],
+            'settings' => [],
+            'is_default' => false,
+            'revision' => 0,
             'status' => CvSopDocumentStatus::Draft,
             'last_saved_at' => null,
         ];

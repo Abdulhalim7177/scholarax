@@ -26,7 +26,9 @@ class CvSopDocumentPolicy
         return $document->isOwnedBy($user)
             || $user->role === UserRole::Admin
             || ($document->applicationDocuments()
-                ->whereHas('reviews', fn (Builder $query) => $query->where('mentor_id', $user->id))
+                ->whereHas('reviews', fn (Builder $query) => $query
+                    ->where('mentor_id', $user->id)
+                    ->where('builder_document_id', $document->id))
                 ->exists()
                 && Mentorship::isCurrentBetween($user, $document->user_id));
     }
@@ -36,7 +38,15 @@ class CvSopDocumentPolicy
      */
     public function update(User $user, CvSopDocument $document): bool
     {
-        return $document->isOwnedBy($user) || $user->role === UserRole::Admin;
+        return $document->isOwnedBy($user);
+    }
+
+    /**
+     * Determine whether the user can copy, delete or choose the document as a default.
+     */
+    public function manage(User $user, CvSopDocument $document): bool
+    {
+        return $document->isOwnedBy($user);
     }
 
     /**
@@ -44,6 +54,6 @@ class CvSopDocumentPolicy
      */
     public function attach(User $user, CvSopDocument $document): bool
     {
-        return $document->isOwnedBy($user) || $user->role === UserRole::Admin;
+        return $document->isOwnedBy($user);
     }
 }

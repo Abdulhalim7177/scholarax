@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\BuilderLayout;
 use App\Enums\BuilderTemplateType;
 use App\Enums\CvSopDocumentStatus;
 use Carbon\CarbonImmutable;
@@ -19,8 +20,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property BuilderTemplateType $type
  * @property string $title
  * @property int|null $builder_template_id
- * @property string|null $headline
- * @property string|null $summary
+ * @property array<string, mixed>|null $details
+ * @property array<string, mixed>|null $settings
+ * @property bool $is_default
+ * @property string|null $photo_path
+ * @property int $revision
+ * @property string|null $last_save_id
  * @property CvSopDocumentStatus $status
  * @property CarbonImmutable|null $last_saved_at
  * @property CarbonImmutable|null $created_at
@@ -35,8 +40,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'type',
     'title',
     'builder_template_id',
-    'headline',
-    'summary',
+    'details',
+    'settings',
+    'is_default',
+    'photo_path',
+    'revision',
+    'last_save_id',
     'status',
     'last_saved_at',
 ])]
@@ -55,6 +64,10 @@ class CvSopDocument extends Model
         return [
             'type' => BuilderTemplateType::class,
             'status' => CvSopDocumentStatus::class,
+            'details' => 'array',
+            'settings' => 'array',
+            'is_default' => 'boolean',
+            'revision' => 'integer',
             'last_saved_at' => 'datetime',
         ];
     }
@@ -103,64 +116,11 @@ class CvSopDocument extends Model
     }
 
     /**
-     * Load or create the document for the given user and builder type.
+     * Get the page design the document is printed in.
      */
-    public static function ensureFor(User $user, BuilderTemplateType $type): self
+    public function layout(): BuilderLayout
     {
-        $document = self::query()->firstOrCreate(
-            [
-                'user_id' => $user->id,
-                'type' => $type,
-            ],
-            [
-                'title' => $type->defaultTitle(),
-                'status' => CvSopDocumentStatus::Draft,
-            ],
-        );
-
-        if ($document->builder_template_id === null) {
-            $template = BuilderTemplate::query()
-                ->active()
-                ->forType($type)
-                ->orderByDesc('is_recommended')
-                ->orderBy('sort_order')
-                ->orderBy('id')
-                ->first();
-
-            if ($template instanceof BuilderTemplate) {
-                $document->builder_template_id = $template->id;
-                $document->saveQuietly();
-            }
-        }
-
-        $document->syncSections();
-        $document->load([
-            'sections',
-            'template',
-            'applicationDocuments.application.scholarship',
-        ]);
-
-        return $document;
-    }
-
-    /**
-     * Add any missing sections defined by the document template.
-     */
-    public function syncSections(): void
-    {
-        $this->loadMissing('template');
-
-        $definitions = $this->template?->sectionDefinitions() ?? [];
-
-        foreach ($definitions as $index => $definition) {
-            $this->sections()->firstOrCreate(
-                ['key' => $definition['key']],
-                [
-                    'title' => $definition['title'],
-                    'sort_order' => $index,
-                ],
-            );
-        }
+        return $this->template->layout ?? BuilderLayout::defaultFor($this->type);
     }
 
     /**
@@ -172,28 +132,10 @@ class CvSopDocument extends Model
     }
 
     /**
-     * Derive the document status from its persisted content.
+     * Determine whether the photograph is printed on the document.
      */
-    public function deriveStatus(): CvSopDocumentStatus
+    public function showsPhoto(): bool
     {
-        $sections = $this->sections()->get();
-        $filledSections = $sections->filter(fn (CvSopSection $section): bool => $section->isFilled());
-
-        $hasHeader = trim((string) $this->headline) !== '' || trim((string) $this->summary) !== '';
-
-        if (! $hasHeader && $filledSections->isEmpty()) {
-            return CvSopDocumentStatus::Draft;
-        }
-
-        if (
-            trim((string) $this->headline) !== ''
-            && trim((string) $this->summary) !== ''
-            && $sections->isNotEmpty()
-            && $filledSections->count() === $sections->count()
-        ) {
-            return CvSopDocumentStatus::Complete;
-        }
-
-        return CvSopDocumentStatus::InProgress;
+        return $this->photo_path !== null && ($this->details['show_photo'] ?? true) !== false;
     }
 }
